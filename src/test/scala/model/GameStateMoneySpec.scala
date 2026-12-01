@@ -56,14 +56,14 @@ class GameStateMoneySpec extends AnyWordSpec with Matchers:
       result.players(1).money shouldBe 1600
 
     "preserve the total amount of money" in:
-      val state = initialState
+      val state  = initialState
       val result = state.transferMoney(1, 2, 100)
 
       result.players.map(_.money).sum shouldBe
         state.players.map(_.money).sum
 
     "preserve the original game state" in:
-      val state = initialState
+      val state  = initialState
       val result = state.transferMoney(1, 2, 100)
 
       state.players(0).money shouldBe 1500
@@ -88,3 +88,27 @@ class GameStateMoneySpec extends AnyWordSpec with Matchers:
     "reject negative amounts" in:
       intercept[IllegalArgumentException]:
         initialState.transferMoney(1, 2, -100)
+
+  "Zero amount operations" should:
+
+    "allow crediting zero money" in:
+      val state = initialState
+      state.creditPlayer(1, 0) shouldBe state
+
+    "allow debiting zero money" in:
+      val state = initialState
+      state.debitPlayer(1, 0) shouldBe state
+
+    "allow transferring zero money" in:
+      val state = initialState
+      state.transferMoney(1, 2, 0) shouldBe state
+
+  "Exact balance payments" should:
+
+    "allow paying the entire balance without bankruptcy" in:
+      val result = initialState.debitPlayer(1, 1500)
+
+      result.players(0).money shouldBe 0
+      result.players(0).isBankrupt shouldBe false
+      result.players(1).money shouldBe 1500
+      result.isGameOver shouldBe false

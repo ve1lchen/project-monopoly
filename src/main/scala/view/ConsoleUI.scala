@@ -25,31 +25,34 @@ class ConsoleUI(controller: GameController) extends Observer:
       println("-------------------------------------")
 
   private def getCommand(input: String): Option[GameCommand] =
-    input match {
+    input match
       case "1" => Some(RollDiceCommand(controller))
       case "2" => Some(BuyPropertyCommand(controller))
       case "3" => Some(EndTurnCommand(controller))
-      case _ => None
-    }
+      case _   => None
 
   def run(): Unit =
     var running = true
     render()
 
-    while running do
-
+    while running && !controller.getState.isGameOver do
       val input = readLine(">> ")
 
       input match
         case "0" =>
           running = false
-          exitResults()
+
         case "4" =>
           controller.undoManager.undoStep()
+
         case _ =>
           getCommand(input) match
-            case Some(command) => controller.undoManager.doStep(command)
-            case None          => render()
+            case Some(command) =>
+              controller.undoManager.doStep(command)
+            case None =>
+              render()
+
+    exitResults()
 
   private def render(): Unit =
     val state        = controller.getState
