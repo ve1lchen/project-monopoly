@@ -10,7 +10,7 @@ trait Board:
 
   def getEvents(oldPosition: Int, distance: Int): Vector[EventField] =
     val passedEvents =
-      (0 until distance)
+      (1 until distance)
         .map(position => get(oldPosition + position))
         .collect { case event: OnPassField => event }
         .toVector

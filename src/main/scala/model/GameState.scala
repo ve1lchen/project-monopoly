@@ -55,8 +55,6 @@ case class GameState(
 
     val events = board.getEvents(oldPosition, sumRoll)
 
-    for i <- 0 until events.size - 1 do events(i) match
-      case startField: StartField =>
 
     val updatedPlayers = players.updated(
       currentPlayerIndex,

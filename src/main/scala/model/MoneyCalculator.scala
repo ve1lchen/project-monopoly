@@ -43,6 +43,7 @@ case class DefaultRentFunctions(getLevel: () => DevelopmentLevel,
 
 case class MoneyCalculator(rentFunctions: RentFunctions):
   def calculateMoney(
-    field: RentField[?],
-    context: RentContext): Option[Int] =
+                      field: MoneyField,
+                      context: RentContext
+                    ): Option[Int] =
     field.money(context, rentFunctions)
