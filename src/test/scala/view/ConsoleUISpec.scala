@@ -141,7 +141,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       val (controller, _) = runUi("1\n2\n3\n1\n2\n0\n")
       val state           = controller.getState
       state.currentPlayerIndex shouldBe 1
-      state.players(1).money shouldBe 1500
+      state.players(1).money shouldBe 1475
       state.propertyMap shouldBe Map(5 -> 0)
 
     "switch to the next player after a roll and end of turn" in:
@@ -190,8 +190,8 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
     "show properties in result screen" in:
       val (_, text) = runUi("1\n2\n3\n1\n3\n1\n3\n1\n3\n1\n2\n3\n0\n")
-      text should include("alice || 1100 || properties: 5, 15")
-      text should include("renee || 1500 || properties: ")
+      text should include("alice || 1125 || properties: 5, 15")
+      text should include("renee || 1475 || properties: ")
       text should include("cost: 200 field has no owner")
       text should include("last roll: - current field: start [1] roll")
       text should not include "1, 2, 3"

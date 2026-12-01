@@ -55,7 +55,6 @@ case class GameState(
 
     val events = board.getEvents(oldPosition, sumRoll)
 
-
     val updatedPlayers = players.updated(
       currentPlayerIndex,
       currentPlayer.changePosition(newPosition)
@@ -108,3 +107,42 @@ case class GameState(
     propertyMap.get(getCurrentPlayer.position)
       .flatMap: id =>
         players.find(_.id == id)
+
+  def updatePlayer(player: Player): GameState =
+    copy(
+      players = players.map: current =>
+        if current.id == player.id then player
+        else current
+    )
+
+  def creditPlayer(playerId: Int, amount: Int): GameState =
+    require(amount >= 0)
+
+    players.find(_.id == playerId) match
+      case Some(player) => updatePlayer(player.receive(amount))
+      case None => this
+
+  def debitPlayer(playerId: Int, amount: Int): GameState =
+    require(amount >= 0)
+
+    players.find(_.id == playerId) match
+      case Some(player) => updatePlayer(player.pay(amount))
+      case None => this
+
+  def transferMoney(
+                     fromId: Int,
+                     toId: Int,
+                     amount: Int
+                   ): GameState =
+    require(amount >= 0)
+
+    if fromId == toId then this
+    else
+      (players.find(_.id == fromId),
+        players.find(_.id == toId)) match
+
+        case (Some(sender), Some(receiver)) =>
+          updatePlayer(sender.pay(amount))
+            .updatePlayer(receiver.receive(amount))
+
+        case _ => this
