@@ -21,12 +21,10 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
 
     "buy property for the correct player when players are equal" in:
       val player = Player("Anne", position = 1)
-      val state = GameState( Vector(player, player),
-        currentPlayerIndex = 1
-      )
+      val state  = GameState(Vector(player, player), currentPlayerIndex = 1)
 
       val controller = GameController(state)
-      val command = BuyPropertyCommand(controller)
+      val command    = BuyPropertyCommand(controller)
 
       command.execute()
 

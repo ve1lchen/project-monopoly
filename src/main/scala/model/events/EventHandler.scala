@@ -7,7 +7,6 @@ trait EventHandler:
 
   def setNext(handler: EventHandler): EventHandler
 
-
 abstract class BaseEventHandler extends EventHandler:
 
   private var nextHandler: Option[EventHandler] = None
@@ -21,4 +20,7 @@ abstract class BaseEventHandler extends EventHandler:
       nextHandler.flatMap(_.handle(event, gameState))
     )
 
-  protected def handleEvent(event: Field, gameState: GameState): Option[GameState]
+  protected def handleEvent(
+      event: Field,
+      gameState: GameState
+  ): Option[GameState]

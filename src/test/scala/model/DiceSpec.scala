@@ -10,7 +10,7 @@ class DiceSpec extends AnyWordSpec with Matchers:
       val result = RandomDice().roll
       result._1 should (be >= 1 and be <= 6)
       result._2 should (be >= 1 and be <= 6)
-    
+
   "A FixedDice" should:
     "return 5 and 5" in:
       val result = FixedDice((5, 5)).roll

@@ -5,9 +5,9 @@ import model.*
 class MoneyHandler extends BaseEventHandler:
 
   override protected def handleEvent(
-                                      event: Field,
-                                      gameState: GameState
-                                    ): Option[GameState] =
+      event: Field,
+      gameState: GameState
+  ): Option[GameState] =
     event match
       case field: RentField[?] =>
         Some(handleRent(field, gameState))
@@ -18,15 +18,15 @@ class MoneyHandler extends BaseEventHandler:
       case _ => None
 
   private def handleRent(
-                          field: RentField[?],
-                          state: GameState
-                        ): GameState =
+      field: RentField[?],
+      state: GameState
+  ): GameState =
     val visitor = state.getCurrentPlayer
 
     state.getCurrentFieldOwner match
       case Some(owner) if owner.id != visitor.id =>
         val calculator = createCalculator(state)
-        val context = state.getRentContext(owner.id)
+        val context    = state.getRentContext(owner.id)
 
         calculator.calculateMoney(field, context) match
           case Some(amount) if amount < 0 =>
@@ -37,10 +37,10 @@ class MoneyHandler extends BaseEventHandler:
       case _ => state
 
   private def handleMoney(
-                           field: MoneyField,
-                           state: GameState
-                         ): GameState =
-    val player = state.getCurrentPlayer
+      field: MoneyField,
+      state: GameState
+  ): GameState =
+    val player     = state.getCurrentPlayer
     val calculator = createCalculator(state)
 
     calculator.calculateMoney(field, RentContext()) match
@@ -53,15 +53,19 @@ class MoneyHandler extends BaseEventHandler:
       case _ => state
 
   private def createCalculator(
-                                state: GameState
-                              ): MoneyCalculator =
+      state: GameState
+  ): MoneyCalculator =
     MoneyCalculator(
       DefaultRentFunctions(
-        () => state.getCurrentLevel().getOrElse(
-          DevelopmentLevel.Undeveloped
-        ),
-        () => state.lastRoll
-          .map { case (_, (first, second)) => first + second }
-          .getOrElse(0)
+        () =>
+          state
+            .getCurrentLevel()
+            .getOrElse(
+              DevelopmentLevel.Undeveloped
+            ),
+        () =>
+          state.lastRoll
+            .map { case (_, (first, second)) => first + second }
+            .getOrElse(0)
       )
     )

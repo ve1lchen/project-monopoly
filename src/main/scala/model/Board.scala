@@ -6,7 +6,7 @@ trait Board:
 
   def get(position: Int): Field = fields(relativePosition(position))
   def getAbsolute(position: Int): Option[Field] = fields.lift(position)
-  def relativePosition(position: Int): Int = Math.floorMod(position, size)
+  def relativePosition(position: Int): Int      = Math.floorMod(position, size)
 
   def getEvents(oldPosition: Int, distance: Int): Vector[EventField] =
     val passedEvents =
@@ -14,11 +14,10 @@ trait Board:
         .map(position => get(oldPosition + position))
         .collect { case event: OnPassField => event }
         .toVector
-      
+
     get(oldPosition + distance) match
       case event: OnEnterField => passedEvents :+ event
-      case _ => passedEvents
-    
+      case _                   => passedEvents
 
   require(fields.nonEmpty, "A board cannot be empty.")
 

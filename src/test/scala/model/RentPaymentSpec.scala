@@ -54,7 +54,7 @@ class RentPaymentSpec extends AnyWordSpec with Matchers:
     "charge 200 when the owner has all four stations" in:
       val state = initialState.copy(
         propertyMap = Map(
-          5 -> 2,
+          5  -> 2,
           15 -> 2,
           25 -> 2,
           35 -> 2
@@ -99,7 +99,7 @@ class RentPaymentSpec extends AnyWordSpec with Matchers:
       result.players(0).money shouldBe 1475
       result.players(1).money shouldBe 1525
 
-    "charge base street rent when no development level is stored" in :
+    "charge base street rent when no development level is stored" in:
       val state = initialState.copy(
         propertyMap = Map(3 -> 2)
       )
@@ -109,14 +109,14 @@ class RentPaymentSpec extends AnyWordSpec with Matchers:
       result.players(0).money shouldBe 1496
       result.players(1).money shouldBe 1504
 
-    "calculate street rent according to its development level" in :
+    "calculate street rent according to its development level" in:
       val rentTable = Vector(
         DevelopmentLevel.Undeveloped -> 4,
-        DevelopmentLevel.OneHouse -> 20,
-        DevelopmentLevel.TwoHouses -> 60,
+        DevelopmentLevel.OneHouse    -> 20,
+        DevelopmentLevel.TwoHouses   -> 60,
         DevelopmentLevel.ThreeHouses -> 180,
-        DevelopmentLevel.FourHouses -> 320,
-        DevelopmentLevel.Hotel -> 450
+        DevelopmentLevel.FourHouses  -> 320,
+        DevelopmentLevel.Hotel       -> 450
       )
 
       for (level, rent) <- rentTable do
@@ -130,7 +130,7 @@ class RentPaymentSpec extends AnyWordSpec with Matchers:
         result.players(0).money shouldBe (1500 - rent)
         result.players(1).money shouldBe (1500 + rent)
 
-    "not charge rent for passing an owned street" in :
+    "not charge rent for passing an owned street" in:
       val state = initialState.copy(
         propertyMap = Map(3 -> 2),
         levels = Map(3 -> DevelopmentLevel.Hotel)
