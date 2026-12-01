@@ -13,6 +13,12 @@ case class GameState(
     turnState: TurnState = AwaitingRollState
 ):
 
+  lazy val rentContexts: Map[Int, RentContext] =
+    RentContext.createMap(this)
+
+  def getRentContext(playerId: Int): RentContext =
+    rentContexts.getOrElse(playerId, RentContext())
+
   /**
    * The game is over if there`s only 1 not bankrupted player left
    */
@@ -79,7 +85,7 @@ case class GameState(
     )
 
   /**
-   * Adds new field:player relation to the map
+   * Adds a new field:player relation to the map
    * @param fieldId the id of the field
    * @param playerId the id of the player
    */
