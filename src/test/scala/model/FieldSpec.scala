@@ -6,7 +6,7 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class FieldSpec extends AnyWordSpec with Matchers:
   
-  val rentF = RentFunctions(() => DevelopmentLevel.Undeveloped, () => 7)
+  val rentF = DefaultRentFunctions(() => DevelopmentLevel.Undeveloped, () => 7)
 
   "A normal field" should:
     "have the default name Field" in:
