@@ -1,6 +1,6 @@
 package model
 
-import controller.command.{EndTurnCommand, GameCommand, RollDiceCommand}
+import controller.command.{GameCommand, RollDiceCommand}
 
 class UndoManager:
   private var undoStack: List[GameCommand] = Nil
@@ -9,8 +9,7 @@ class UndoManager:
   def doStep(command: GameCommand): Unit =
     undoStack = command::undoStack
     command.execute()
-    command match
-      case _: EndTurnCommand => redoStack = Nil
+    redoStack = Nil
 
   def undoStep(): Unit =
     undoStack match
