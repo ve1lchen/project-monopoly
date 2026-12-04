@@ -1,5 +1,7 @@
 package model
 
+import model.MoneyField
+import model.events.MoneyHandler
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -60,3 +62,51 @@ class MoneyEventSpec extends AnyWordSpec with Matchers:
       result.players(0).position shouldBe 3
       result.players(0).money shouldBe 1250
       result.players(1).money shouldBe 1950
+
+    "not charge rent when the current player owns the field" in:
+      val state = initialState(3).copy(
+        propertyMap = Map(3 -> 1),
+        levels = Map(3 -> DevelopmentLevel.Hotel)
+      )
+
+      val result = state.movePlayer((0, 0))
+
+      result.players(0).money shouldBe 1500
+      result.players(1).money shouldBe 1500
+
+    "not charge rent when the field is unowned" in:
+      val state = initialState().copy(
+        propertyMap = Map.empty
+      )
+
+      val result = state.movePlayer((1, 2))
+
+      result.players(0).money shouldBe 1500
+      result.players(1).money shouldBe 1500
+
+    "not change money when a rent event calculates to zero" in:
+      val state = initialState().copy(
+        propertyMap = Map(0 -> 2)
+      )
+
+      val handler = MoneyHandler()
+
+      val field = new RentField[Any]:
+        override val rentStrategy: RentStrategy =
+          (context: RentContext, functions: RentFunctions) => Some(0)
+
+      val result = handler.handle(field, state)
+
+      result.get.players(0).money shouldBe 1500
+      result.get.players(1).money shouldBe 1500
+
+    "not change money when a money event calculates to zero" in:
+      val state = initialState()
+      val handler = MoneyHandler()
+
+      val field: MoneyField =
+        (rentContext: RentContext, rentFunctions: RentFunctions) => Some(0)
+
+      val result = handler.handle(field, state)
+
+      result.get.players(0).money shouldBe 1500

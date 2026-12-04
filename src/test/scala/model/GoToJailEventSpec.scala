@@ -1,5 +1,6 @@
 package model
 
+import model.events.GoToJailHandler
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -46,3 +47,10 @@ class GoToJailEventSpec extends AnyWordSpec with Matchers:
       result.players(0).inJail shouldBe false
       result.players(1).inJail shouldBe true
       result.players(1).position shouldBe result.board.fields.indexOf(JailField)
+
+    "not handle unrelated fields" in:
+      val handler = GoToJailHandler()
+
+      val result = handler.handle(StartField(1), initialState())
+
+      result shouldBe None
