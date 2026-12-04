@@ -46,6 +46,8 @@ class ConsoleUI(controller: GameController) extends Observer:
           exitResults()
         case "4" =>
           controller.undoManager.undoStep()
+        case "5" =>
+          controller.undoManager.redoStep()
         case _ =>
           getCommand(input) match
             case Some(command) => controller.undoManager.doStep(command)
@@ -83,6 +85,7 @@ class ConsoleUI(controller: GameController) extends Observer:
          |[2] Buy
          |[3] End turn
          |[4] Undo
+         |[5] Redo
          |
          |[0] Exit
          |""".stripMargin
