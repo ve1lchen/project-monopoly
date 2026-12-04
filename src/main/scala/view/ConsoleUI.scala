@@ -25,37 +25,41 @@ class ConsoleUI(controller: GameController) extends Observer:
       println("-------------------------------------")
 
   private def getCommand(input: String): Option[GameCommand] =
-    input match {
+    input match
       case "1" => Some(RollDiceCommand(controller))
       case "2" => Some(BuyPropertyCommand(controller))
       case "3" => Some(EndTurnCommand(controller))
-      case _ => None
-    }
+      case _   => None
 
   def run(): Unit =
     var running = true
     render()
 
-    while running do
-
+    while running && !controller.getState.isGameOver do
       val input = readLine(">> ")
 
       input match
         case "0" =>
           running = false
-          exitResults()
+
         case "4" =>
           controller.undoManager.undoStep()
+
         case "5" =>
           controller.undoManager.redoStep()
+
         case _ =>
           getCommand(input) match
-            case Some(command) => controller.undoManager.doStep(command)
-            case None          => render()
+            case Some(command) =>
+              controller.undoManager.doStep(command)
+            case None =>
+              render()
 
-  def render(): Unit =
+    exitResults()
+
+  private def render(): Unit =
     val state        = controller.getState
-    val currentField = controller.getCurrentField(state.getCurrentPlayer)
+    val currentField = state.getCurrentField()
 
     val rollText = state.lastRoll match
       case Some(id, (a, b)) => s"${state.players(id).name}: $a & $b"
@@ -63,7 +67,7 @@ class ConsoleUI(controller: GameController) extends Observer:
 
     val propertyInfo = currentField match
       case property: PropertyField =>
-        controller.getCurrentFieldOwner match
+        state.getCurrentFieldOwner match
           case Some(owner) =>
             s"Owner: ${owner.name}"
           case None =>

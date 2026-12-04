@@ -23,7 +23,7 @@ class TurnStateSpec extends AnyWordSpec with Matchers:
       result.get.turnState shouldBe AwaitingActionState
       result.get.getCurrentPlayer.position shouldBe 5
 
-    "move to the next player when no previous roll exists" in :
+    "move to the next player when no previous roll exists" in:
       val state = initialState.copy(
         turnState = AwaitingRollState,
         lastRoll = None
@@ -74,7 +74,7 @@ class TurnStateSpec extends AnyWordSpec with Matchers:
       result.get.currentPlayerIndex shouldBe 0
       result.get.turnState shouldBe AwaitingRollState
 
-    "move to the next player when no previous roll exists" in :
+    "move to the next player when no previous roll exists" in:
       val state = initialState.copy(
         turnState = AwaitingActionState,
         lastRoll = None

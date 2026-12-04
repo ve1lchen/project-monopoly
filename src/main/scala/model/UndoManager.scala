@@ -7,14 +7,14 @@ class UndoManager:
   private var redoStack: List[GameCommand] = Nil
 
   def doStep(command: GameCommand): Unit =
-    undoStack = command::undoStack
+    undoStack = command :: undoStack
     command.execute()
     redoStack = Nil
 
   def undoStep(): Unit =
     undoStack match
-      case Nil =>
-      case head::stack =>
+      case Nil           =>
+      case head :: stack =>
         head match
           case comm: RollDiceCommand =>
             return;

@@ -6,3 +6,5 @@ enum ResultStatus:
   case OwnerIsYou
   case AlreadyOwned
   case InsufficientFunds
+  case PlayerBankrupt
+  case GameOver

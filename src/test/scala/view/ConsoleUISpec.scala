@@ -112,20 +112,21 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       state.getCurrentPlayer.position shouldBe 5
       state.lastRoll shouldBe Some((0, (2, 3)))
       state.turnState shouldBe AwaitingActionState
-      text should include (StandardBoard.get(5).name.toLowerCase)
+      text should include(StandardBoard.get(5).name.toLowerCase)
 
     "ignore a second roll in the same turn" in:
       val (controller, _) = runUi("1\n1\n0\n")
       controller.getState.getCurrentPlayer.position shouldBe 5
 
-    val remainingMoney = 1500 - StandardBoard.get(5).asInstanceOf[PropertyField].price
+    val remainingMoney =
+      1500 - StandardBoard.get(5).asInstanceOf[PropertyField].price
 
     "buy the current property" in:
       val (controller, text) = runUi("1\n2\n0\n")
       val state              = controller.getState
       state.propertyMap shouldBe Map(5 -> 0)
       state.players(0).money shouldBe remainingMoney
-      text should include (remainingMoney.toString)
+      text should include(remainingMoney.toString)
 
     "not charge the player when buying on a non-purchasable field" in:
       val (controller, _) = runUi("2\n0\n")
@@ -141,7 +142,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       val (controller, _) = runUi("1\n2\n3\n1\n2\n0\n")
       val state           = controller.getState
       state.currentPlayerIndex shouldBe 1
-      state.players(1).money shouldBe 1500
+      state.players(1).money shouldBe 1475
       state.propertyMap shouldBe Map(5 -> 0)
 
     "switch to the next player after a roll and end of turn" in:
@@ -177,8 +178,8 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
     "show the money of every player in the results" in:
       val (_, text) = runUi("1\n2\n3\n0\n")
-      text should include (remainingMoney.toString)
-      text should include ("1500")
+      text should include(remainingMoney.toString)
+      text should include("1500")
 
     "show input invitation" in:
       val (_, text) = runUi("0\n")
@@ -190,8 +191,8 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
     "show properties in result screen" in:
       val (_, text) = runUi("1\n2\n3\n1\n3\n1\n3\n1\n3\n1\n2\n3\n0\n")
-      text should include("alice || 1100 || properties: 5, 15")
-      text should include("renee || 1500 || properties: ")
+      text should include("alice || 1125 || properties: 5, 15")
+      text should include("renee || 1475 || properties: ")
       text should include("cost: 200 field has no owner")
       text should include("last roll: - current field: start [1] roll")
       text should not include "1, 2, 3"
@@ -200,6 +201,57 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
     "show field owner" in:
       val (_, text) = runUi("1\n2\n0\n")
       text should include("owner:")
+
+    "automatically exit when a player goes bankrupt" in:
+      val state = newState().copy(
+        players = Vector(
+          Player("Alice", money = 10, id = 0),
+          Player("Renee", id = 1)
+        ),
+        propertyMap = Map(5 -> 1)
+      )
+
+      val (controller, text) = runUi("1\n0\n", state)
+
+      val result = controller.getState
+
+      result.isGameOver shouldBe true
+      result.players(0).isBankrupt shouldBe true
+      result.players(0).money shouldBe 0
+      result.players(1).money shouldBe 1510
+
+      text should include("results")
+      text.sliding(2).count(_ == ">>") shouldBe 1
+
+    "immediately exit if the game is already over" in:
+      val state = newState().copy(isGameOver = true)
+
+      val (controller, text) = runUi("0\n", state)
+
+      controller.getState shouldBe state
+      text should include("results")
+      text should not include ">>"
+
+    "continue the game after bankruptcy if two active players remain" in:
+      val state = newState().copy(
+        players = Vector(
+          Player("Alice", money = 10, id = 0),
+          Player("Renee", id = 1),
+          Player("Charlie", id = 2)
+        ),
+        propertyMap = Map(5 -> 1)
+      )
+
+      val (controller, text) = runUi("1\n3\n0\n", state)
+
+      val result = controller.getState
+
+      result.isGameOver shouldBe false
+      result.players(0).isBankrupt shouldBe true
+      result.currentPlayerIndex shouldBe 1
+      result.turnState shouldBe AwaitingRollState
+
+      text.sliding(2).count(_ == ">>") shouldBe 3
 
     "redo end of turn" in:
       val (controller, _) = runUi("1\n3\n4\n5\n0\n")

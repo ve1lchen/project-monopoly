@@ -6,9 +6,7 @@ class BuyPropertyCommand(controller: GameController) extends GameCommand:
 
   private val (playerIndex, field) =
     val state = controller.getState
-    val player = state.getCurrentPlayer
-    (state.players.indexOf(player), state.board.get(player.position))
-
+    (state.currentPlayerIndex, state.getCurrentField())
 
   override def execute(): Unit =
     controller.buyProperty(playerIndex, field)
