@@ -6,6 +6,13 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class GoToJailEventSpec extends AnyWordSpec with Matchers:
 
+  private val fields = Vector(
+    StartField(1),
+    JailField,
+    StartField(2),
+    JailField
+  )
+
   private def initialState(position: Int = 0, otherPos: Int = 0): GameState =
     GameState(
       players = Vector(
@@ -49,8 +56,15 @@ class GoToJailEventSpec extends AnyWordSpec with Matchers:
       result.players(1).position shouldBe result.board.fields.indexOf(JailField)
 
     "not handle unrelated fields" in:
-      val handler = GoToJailHandler()
-
-      val result = handler.handle(StartField(1), initialState())
+      val result = GoToJailHandler().handle(StartField(1), initialState())
 
       result shouldBe None
+
+    "send the player to the first jail position" in :
+      val state = initialState(28).copy(
+        board = MBoard(fields = fields)
+      )
+
+      val result = GoToJailHandler().handle(GoToJailField, state)
+
+      result.get.players(0).position shouldBe 1
