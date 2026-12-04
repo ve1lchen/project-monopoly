@@ -1,6 +1,6 @@
 import controller.GameController
 import model.{GameState, RandomDice}
-import view.{ConsoleSetup, ConsoleUI}
+import view.{ConsoleSetup, ConsoleUI, MonopolyGUI}
 
 object monopoly:
   def main(args: Array[String]): Unit =
@@ -9,4 +9,6 @@ object monopoly:
     val controller =
       GameController(GameState(players = players), new RandomDice)
     val ui = ConsoleUI(controller)
+    val gui = MonopolyGUI(controller)
     ui.run()
+    gui.visible = true
