@@ -252,3 +252,12 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       result.turnState shouldBe AwaitingRollState
 
       text.sliding(2).count(_ == ">>") shouldBe 3
+
+    "redo end of turn" in:
+      val (controller, _) = runUi("1\n3\n4\n5\n0\n")
+      val state = controller.getState
+
+      state.currentPlayerIndex shouldBe 1
+      state.turnState shouldBe AwaitingRollState
+      state.lastRoll shouldBe Some((0, (2, 3)))
+      state.getCurrentPlayer.name shouldBe "Renee"

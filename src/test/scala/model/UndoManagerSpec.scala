@@ -93,3 +93,85 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoManager.undoStep()
 
       undoBool shouldBe false
+
+  "redo a previously undone command" in:
+    val undoManager = new UndoManager
+    var redoCount = 0
+
+    val command = new GameCommand:
+      override def execute(): Unit = {}
+      override def undo(): Unit = {}
+      override def redo(): Unit =
+        redoCount += 1
+
+    undoManager.doStep(command)
+    undoManager.undoStep()
+    undoManager.redoStep()
+
+    redoCount shouldBe 1
+
+  "move a redone command back to the undo stack" in:
+    val undoManager = new UndoManager
+    var undoCount = 0
+
+    val command = new GameCommand:
+      override def execute(): Unit = {}
+      override def undo(): Unit =
+        undoCount += 1
+
+    undoManager.doStep(command)
+    undoManager.undoStep()
+    undoManager.redoStep()
+    undoManager.undoStep()
+
+    undoCount shouldBe 2
+
+  "remove the command from the redo stack after redoing it" in:
+    val undoManager = new UndoManager
+    var redoCount = 0
+
+    val command = new GameCommand:
+      override def execute(): Unit = {}
+      override def undo(): Unit = {}
+      override def redo(): Unit =
+        redoCount += 1
+
+    undoManager.doStep(command)
+    undoManager.undoStep()
+    undoManager.redoStep()
+    undoManager.redoStep()
+
+    redoCount shouldBe 1
+
+  "do nothing when redoStep is called on an empty stack" in:
+    val undoManager = new UndoManager
+
+    noException should be thrownBy:
+      undoManager.redoStep()
+
+  "redo commands in the correct order" in:
+    val undoManager = new UndoManager
+    var redoOrder = List.empty[Int]
+
+    val command1 = new GameCommand:
+      override def execute(): Unit = {}
+      override def undo(): Unit = {}
+      override def redo(): Unit =
+        redoOrder = redoOrder :+ 1
+
+    val command2 = new GameCommand:
+      override def execute(): Unit = {}
+      override def undo(): Unit = {}
+      override def redo(): Unit =
+        redoOrder = redoOrder :+ 2
+
+    undoManager.doStep(command1)
+    undoManager.doStep(command2)
+
+    undoManager.undoStep()
+    undoManager.undoStep()
+
+    undoManager.redoStep()
+    undoManager.redoStep()
+
+    redoOrder shouldBe List(1, 2)
