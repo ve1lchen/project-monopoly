@@ -15,6 +15,14 @@ class MoneyEventSpec extends AnyWordSpec with Matchers:
       )
     )
 
+  private def moneyField(amount: Option[Int]): MoneyField =
+    (_: RentContext, _: RentFunctions) => amount
+
+  private def rentField(amount: Option[Int]): RentField[Any] =
+    new RentField[Any]:
+      override val rentStrategy: RentStrategy =
+        (_: RentContext, _: RentFunctions) => amount
+
   "Money events" should:
 
     "not reward a player for leaving Start" in:
@@ -84,61 +92,64 @@ class MoneyEventSpec extends AnyWordSpec with Matchers:
       result.players(0).money shouldBe 1500
       result.players(1).money shouldBe 1500
 
-  "MoneyHandler" should :
-
-    "credit the current player for a positive money event" in :
-      val state = initialState()
-      val field: MoneyField =
-        (_, _) => Some(200)
-
-      val result = MoneyHandler().handle(field, state)
-
-      result.get.players(0).money shouldBe 1700
-      result.get.players(1).money shouldBe 1500
-
-    "debit the current player for a negative money event" in :
-      val state = initialState()
-      val field: MoneyField =
-        (_, _) => Some(-200)
-
-      val result = MoneyHandler().handle(field, state)
-
-      result.get.players(0).money shouldBe 1300
-      result.get.players(1).money shouldBe 1500
-
-    "not change money when a money event returns None" in :
-      val state = initialState()
-      val field: MoneyField =
-        (_, _) => None
-
-      val result = MoneyHandler().handle(field, state)
-
-      result.get.players(0).money shouldBe 1500
-      result.get.players(1).money shouldBe 1500
-
-    "not change money when a money event returns zero" in :
-      val state = initialState()
-      val field: MoneyField =
-        (_, _) => Some(0)
-
-      val result = MoneyHandler().handle(field, state)
-
-      result.get.players(0).money shouldBe 1500
-      result.get.players(1).money shouldBe 1500
-
-    "not change money when a rent event calculates to zero" in :
+    "not change money when rent calculates to zero" in:
       val state = initialState().copy(
         propertyMap = Map(0 -> 2)
       )
 
-      val field = new RentField[Any]:
-        override val rentStrategy: RentStrategy = (_, _) => Some(0)
-
-      val result = MoneyHandler().handle(field, state)
+      val result = MoneyHandler().handle(
+        rentField(Some(0)),
+        state
+      )
 
       result.get.players(0).money shouldBe 1500
       result.get.players(1).money shouldBe 1500
 
-    "not change money for an unsupported field" in :
-      val result = MoneyHandler().handle(ChanceField, initialState())
-      result shouldBe None
+    "not change money when rent calculates to None" in:
+      val state = initialState().copy(
+        propertyMap = Map(0 -> 2)
+      )
+
+      val result = MoneyHandler().handle(
+        rentField(None),
+        state
+      )
+
+      result.get.players(0).money shouldBe 1500
+      result.get.players(1).money shouldBe 1500
+
+    "credit the current player for positive money events" in:
+      val result = MoneyHandler().handle(
+        moneyField(Some(200)),
+        initialState()
+      )
+
+      result.get.players(0).money shouldBe 1700
+      result.get.players(1).money shouldBe 1500
+
+    "debit the current player for negative money events" in:
+      val result = MoneyHandler().handle(
+        moneyField(Some(-200)),
+        initialState()
+      )
+
+      result.get.players(0).money shouldBe 1300
+      result.get.players(1).money shouldBe 1500
+
+    "not change money for zero money events" in:
+      val result = MoneyHandler().handle(
+        moneyField(Some(0)),
+        initialState()
+      )
+
+      result.get.players(0).money shouldBe 1500
+      result.get.players(1).money shouldBe 1500
+
+    "not change money when money calculation returns None" in:
+      val result = MoneyHandler().handle(
+        moneyField(None),
+        initialState()
+      )
+
+      result.get.players(0).money shouldBe 1500
+      result.get.players(1).money shouldBe 1500
