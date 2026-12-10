@@ -9,24 +9,17 @@ import scala.swing.*
 import scala.swing.event.ButtonClicked
 
 final class PlayerPanel(controller: GameController) extends BorderPanel:
+
   private val heading = new Label("Players"):
     font = new Font("SansSerif", Font.BOLD, 18)
 
   private val playerList = new BoxPanel(Orientation.Vertical)
-
-  private val status = new TextArea:
-    rows = 5
-    lineWrap = true
-    wordWrap = true
-    editable = false
-    background = new Color(245, 245, 245)
 
   private val rollButton = new Button("Roll dice")
   private val buyButton = new Button("Buy property")
   private val endButton = new Button("End turn")
   private val undoButton = new Button("Undo")
   private val redoButton = new Button("Redo")
-
 
   rollButton.reactions += {
     case ButtonClicked(_) =>
@@ -53,28 +46,20 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
       controller.undoManager.redoStep()
   }
 
-
-  private val actions = new GridPanel(3, 1):
-    contents ++= Seq(
-      rollButton,
-      buyButton,
-      endButton,
-      undoButton,
-      redoButton
-    )
+  private val actions = new FlowPanel(FlowPanel.Alignment.Left)(
+    rollButton,
+    buyButton,
+    endButton,
+    undoButton,
+    redoButton
+  )
 
   private val playerScrollPane = new ScrollPane(playerList):
     preferredSize = new Dimension(220, 230)
 
-  private val gameLog = new BorderPanel:
-    layout(new Label("Game log")) = BorderPanel.Position.North
-    layout(new ScrollPane(status)) = BorderPanel.Position.Center
-
   layout(heading) = BorderPanel.Position.North
   layout(playerScrollPane) = BorderPanel.Position.Center
-  layout(gameLog) = BorderPanel.Position.South
-  layout(actions) = BorderPanel.Position.East
-
+  layout(actions) = BorderPanel.Position.South
 
   def render(state: GameState): Unit =
     playerList.contents.clear()
@@ -103,3 +88,7 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
 
     buyButton.enabled =
       state.getCurrentField().isInstanceOf[PropertyField]
+        && state.getCurrentFieldOwner.isEmpty
+
+    undoButton.enabled = controller.undoManager.canUndo
+    redoButton.enabled = controller.undoManager.canRedo
