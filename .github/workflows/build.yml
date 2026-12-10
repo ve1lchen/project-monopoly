@@ -29,8 +29,11 @@ jobs:
       - name: Set up sbt
         uses: sbt/setup-sbt@v1
 
+      - name: Install Xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth
+
       - name: Run tests with coverage
-        run: sbt clean coverage test coverageReport
+        run: xvfb-run -a sbt clean coverage test coverageReport
 
       - name: Upload coverage to Coveralls
         uses: coverallsapp/github-action@v2
