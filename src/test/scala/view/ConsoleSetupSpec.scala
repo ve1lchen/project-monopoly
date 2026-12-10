@@ -8,12 +8,19 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers:
   private def runSetup(input: String): (Vector[Player], String) =
-    val in  = new ByteArrayInputStream(input.getBytes(UTF_8))
+    val in = new ByteArrayInputStream(input.getBytes(UTF_8))
     val out = new ByteArrayOutputStream()
 
-    val players = scala.Console.withIn(in) {
+    var players = Vector.empty[Player]
+
+    scala.Console.withIn(in) {
       scala.Console.withOut(out) {
-        ConsoleSetup.askPlayers
+        ConsoleSetup.run(
+          isCompleted = () => false,
+          submit = result =>
+            players = result
+            true
+        )
       }
     }
 

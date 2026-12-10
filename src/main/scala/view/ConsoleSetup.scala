@@ -4,6 +4,7 @@ import model.{GameSetup, Player}
 
 import scala.concurrent.{Future, ExecutionContext}
 import scala.io.StdIn.readLine
+import scala.util.{Try, Success}
 
 object ConsoleSetup:
 
@@ -12,25 +13,27 @@ object ConsoleSetup:
       run()
     }
 
-  def run(): Unit =
+  def run(
+           isCompleted: () => Boolean = () => PlayerSelection.isCompleted,
+           submit: Vector[Player] => Boolean = players =>
+             PlayerSelection.submit(players)
+         ): Unit =
     var submitted = false
 
-    while !submitted && !PlayerSelection.isCompleted do
+    while !submitted && !isCompleted() do
+      val count = Try(readLine("Enter players count: ").toInt)
 
-      val count = readLine("Enter players count: ").toIntOption
-
-      if !PlayerSelection.isCompleted then
+      if !isCompleted() then
         count match
-          case Some(number) if GameSetup.isValidPLayerCount(number) =>
-
+          case Success(number) if GameSetup.isValidPLayerCount(number) =>
             val names = Vector.tabulate(number) { index =>
               readLine(s"Enter Player ${index + 1} name: ")
             }
 
-            if !PlayerSelection.isCompleted then
+            if !isCompleted() then
               GameSetup.createPlayers(names) match
                 case Right(players) =>
-                  submitted = PlayerSelection.submit(players)
+                  submitted = submit(players)
 
                 case Left(error) =>
                   println(error)
