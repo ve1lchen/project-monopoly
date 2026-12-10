@@ -20,6 +20,17 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoManager.doStep(command)
       executed shouldBe true
 
+    "allow undo when a normal command is executed" in:
+      val undoManager = new UndoManager
+
+      val command = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+
+      undoManager.doStep(command)
+
+      undoManager.canUndo shouldBe true
+
     "undo the last executed command" in:
       val undoManager = new UndoManager
       var undone      = false
@@ -40,7 +51,6 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
 
       val command = new GameCommand:
         override def execute(): Unit = {}
-
         override def undo(): Unit =
           undoCount += 1
 
@@ -49,6 +59,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoManager.undoStep()
 
       undoCount shouldBe 1
+      undoManager.canUndo shouldBe false
 
     "undo commands in reverse order" in:
       val undoManager = new UndoManager
@@ -56,13 +67,11 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
 
       val command1 = new GameCommand:
         override def execute(): Unit = {}
-
         override def undo(): Unit =
           undoOrder = undoOrder :+ 1
 
       val command2 = new GameCommand:
         override def execute(): Unit = {}
-
         override def undo(): Unit =
           undoOrder = undoOrder :+ 2
 
@@ -93,85 +102,137 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoManager.undoStep()
 
       undoBool shouldBe false
+      undoManager.canUndo shouldBe false
 
-  "redo a previously undone command" in:
-    val undoManager = new UndoManager
-    var redoCount = 0
+    "allow redo after undoing a command" in:
+      val undoManager = new UndoManager
 
-    val command = new GameCommand:
-      override def execute(): Unit = {}
-      override def undo(): Unit = {}
-      override def redo(): Unit =
-        redoCount += 1
+      val command = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
 
-    undoManager.doStep(command)
-    undoManager.undoStep()
-    undoManager.redoStep()
+      undoManager.doStep(command)
+      undoManager.undoStep()
 
-    redoCount shouldBe 1
+      undoManager.canRedo shouldBe true
 
-  "move a redone command back to the undo stack" in:
-    val undoManager = new UndoManager
-    var undoCount = 0
+    "redo a previously undone command" in:
+      val undoManager = new UndoManager
+      var redoCount = 0
 
-    val command = new GameCommand:
-      override def execute(): Unit = {}
-      override def undo(): Unit =
-        undoCount += 1
+      val command = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+        override def redo(): Unit =
+          redoCount += 1
 
-    undoManager.doStep(command)
-    undoManager.undoStep()
-    undoManager.redoStep()
-    undoManager.undoStep()
-
-    undoCount shouldBe 2
-
-  "remove the command from the redo stack after redoing it" in:
-    val undoManager = new UndoManager
-    var redoCount = 0
-
-    val command = new GameCommand:
-      override def execute(): Unit = {}
-      override def undo(): Unit = {}
-      override def redo(): Unit =
-        redoCount += 1
-
-    undoManager.doStep(command)
-    undoManager.undoStep()
-    undoManager.redoStep()
-    undoManager.redoStep()
-
-    redoCount shouldBe 1
-
-  "do nothing when redoStep is called on an empty stack" in:
-    val undoManager = new UndoManager
-
-    noException should be thrownBy:
+      undoManager.doStep(command)
+      undoManager.undoStep()
       undoManager.redoStep()
 
-  "redo commands in the correct order" in:
-    val undoManager = new UndoManager
-    var redoOrder = List.empty[Int]
+      redoCount shouldBe 1
 
-    val command1 = new GameCommand:
-      override def execute(): Unit = {}
-      override def undo(): Unit = {}
-      override def redo(): Unit =
-        redoOrder = redoOrder :+ 1
+    "move a redone command back to the undo stack" in:
+      val undoManager = new UndoManager
+      var undoCount = 0
 
-    val command2 = new GameCommand:
-      override def execute(): Unit = {}
-      override def undo(): Unit = {}
-      override def redo(): Unit =
-        redoOrder = redoOrder :+ 2
+      val command = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit =
+          undoCount += 1
 
-    undoManager.doStep(command1)
-    undoManager.doStep(command2)
+      undoManager.doStep(command)
+      undoManager.undoStep()
+      undoManager.redoStep()
+      undoManager.undoStep()
 
-    undoManager.undoStep()
-    undoManager.undoStep()
+      undoCount shouldBe 2
 
-    undoManager.redoStep()
-    undoManager.redoStep()
+    "remove the command from the redo stack after redoing it" in:
+      val undoManager = new UndoManager
+      var redoCount = 0
 
-    redoOrder shouldBe List(1, 2)
+      val command = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+        override def redo(): Unit =
+          redoCount += 1
+
+      undoManager.doStep(command)
+      undoManager.undoStep()
+      undoManager.redoStep()
+      undoManager.redoStep()
+
+      redoCount shouldBe 1
+      undoManager.canRedo shouldBe false
+
+    "do nothing when redoStep is called on an empty stack" in:
+      val undoManager = new UndoManager
+
+      noException should be thrownBy:
+        undoManager.redoStep()
+
+    "redo commands in the correct order" in:
+      val undoManager = new UndoManager
+      var redoOrder = List.empty[Int]
+
+      val command1 = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+        override def redo(): Unit =
+          redoOrder = redoOrder :+ 1
+
+      val command2 = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+        override def redo(): Unit =
+          redoOrder = redoOrder :+ 2
+
+      undoManager.doStep(command1)
+      undoManager.doStep(command2)
+
+      undoManager.undoStep()
+      undoManager.undoStep()
+
+      undoManager.redoStep()
+      undoManager.redoStep()
+
+      redoOrder shouldBe List(1, 2)
+
+    "clear the redo stack when a new command is executed" in:
+      val undoManager = new UndoManager
+
+      val command1 = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+
+      val command2 = new GameCommand:
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+
+      undoManager.doStep(command1)
+      undoManager.undoStep()
+
+      undoManager.canRedo shouldBe true
+
+      undoManager.doStep(command2)
+
+      undoManager.canRedo shouldBe false
+
+    "not undo a RollDiceCommand or move it to the redo stack" in:
+      val undoManager = new UndoManager
+
+      val command = new RollDiceCommand(GameController(GameState(Vector()))):
+        override def execute(): Unit = {}
+        override def undo(): Unit = {}
+
+      undoManager.doStep(command)
+      undoManager.undoStep()
+
+      undoManager.canRedo shouldBe false
+
+    "report no undo or redo when both stacks are empty" in:
+      val undoManager = new UndoManager
+
+      undoManager.canUndo shouldBe false
+      undoManager.canRedo shouldBe false

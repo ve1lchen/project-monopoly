@@ -5,7 +5,7 @@ import scala.concurrent.{Future, Promise}
 
 object PlayerSelection:
 
-  private val promise = Promise[Vector[Player]]()
+  private var promise = Promise[Vector[Player]]()
 
   def result: Future[Vector[Player]] =
     promise.future
@@ -15,3 +15,6 @@ object PlayerSelection:
 
   def submit(players: Vector[Player]): Boolean =
     promise.trySuccess(players)
+
+  def reset(): Unit =
+    promise = Promise[Vector[Player]]()

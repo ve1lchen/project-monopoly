@@ -4,10 +4,14 @@ package view
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
+import scala.compiletime.uninitialized
 
 object MainMenu:
 
   private var menuFrame: Option[MainFrame] = None
+
+  private[view] var newGameButton: Button = uninitialized
+  private[view] var exitButton: Button = uninitialized
 
   def show(): Unit =
     Swing.onEDT {
@@ -21,8 +25,8 @@ object MainMenu:
             font = new Font("Arial", Font.BOLD, 40)
             foreground = Color.WHITE
 
-          val newGameButton = new Button("New Game")
-          val exitButton = new Button("Exit")
+          newGameButton = new Button("New Game")
+          exitButton = new Button("Exit")
 
           val menuPanel: BoxPanel = new BoxPanel(Orientation.Vertical):
             background = new Color(30, 100, 70)
@@ -42,11 +46,11 @@ object MainMenu:
           listenTo(newGameButton, exitButton)
 
           reactions += {
-            case ButtonClicked(`newGameButton`) =>
+            case ButtonClicked(button) if button == newGameButton =>
               MainMenu.close()
               GUISetup.show()
 
-            case ButtonClicked(`exitButton`) =>
+            case ButtonClicked(button) if button == exitButton =>
               sys.exit(0)
           }
 

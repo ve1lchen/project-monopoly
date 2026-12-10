@@ -1,8 +1,8 @@
 package view
 
-import model.{GameSetup, Player}
+import model.GameSetup
 
-import scala.concurrent.{Future, ExecutionContext}
+import scala.concurrent.{ExecutionContext, Future}
 import scala.io.StdIn.readLine
 
 object ConsoleSetup:
@@ -17,7 +17,7 @@ object ConsoleSetup:
 
     while !submitted && !PlayerSelection.isCompleted do
 
-      val count = readLine("Enter players count: ").toIntOption
+      val count = Option(readLine("Enter players count: ")).flatMap(_.toIntOption)
 
       if !PlayerSelection.isCompleted then
         count match
@@ -37,3 +37,4 @@ object ConsoleSetup:
 
           case _ =>
             println("Enter players count from 2 to 4.")
+            
