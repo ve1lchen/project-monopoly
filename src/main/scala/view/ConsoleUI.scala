@@ -9,6 +9,15 @@ class ConsoleUI(controller: GameController) extends Observer:
 
   controller.addObserver(this)
 
+  def start(): Unit =
+    val consoleThread = new Thread(
+      () => run(),
+      "Monopoly-Console"
+    )
+
+    consoleThread.setDaemon(false)
+    consoleThread.start()
+  
   override def update(): Unit =
     render()
 
