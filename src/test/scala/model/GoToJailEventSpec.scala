@@ -42,13 +42,13 @@ class GoToJailEventSpec extends AnyWordSpec with Matchers:
       result.players(1).inJail shouldBe false
 
     "preserve the player's money when sending them to jail" in:
-      val state = initialState(28)
+      val state  = initialState(28)
       val result = state.movePlayer((1, 1))
 
       result.players(0).money shouldBe state.players(0).money
 
     "send the correct player to jail when it is their turn" in:
-      val state = initialState(otherPos = 28).copy(currentPlayerIndex = 1)
+      val state  = initialState(otherPos = 28).copy(currentPlayerIndex = 1)
       val result = state.movePlayer((1, 1))
 
       result.players(0).inJail shouldBe false
@@ -60,7 +60,7 @@ class GoToJailEventSpec extends AnyWordSpec with Matchers:
 
       result shouldBe None
 
-    "send the player to the first jail position" in :
+    "send the player to the first jail position" in:
       val state = initialState(28).copy(
         board = MBoard(fields = fields)
       )

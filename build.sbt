@@ -4,6 +4,7 @@ lazy val root = (project in file("."))
   .settings(
     name := "project-monopoly",
     libraryDependencies ++= Seq(
-      "org.scalatest" %% "scalatest" % "3.2.20" % Test
+      "org.scalatest" %% "scalatest" % "3.2.20" % Test,
+      "org.scala-lang.modules" %% "scala-swing" % "3.0.0"
     )
   )

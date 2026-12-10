@@ -1,32 +1,51 @@
 package model
 
-import controller.command.{GameCommand, RollDiceCommand}
+import controller.command.GameCommand
 
+/** Manages command history and coordinates undo and redo operations.
+  *
+  * Non-undoable commands act as history barriers. Commands that do not change
+  * the game state are not recorded.
+  */
 class UndoManager:
+
   private var undoStack: List[GameCommand] = Nil
   private var redoStack: List[GameCommand] = Nil
 
+  /** Executes a command and records it only if it changes the game state. A new
+    * successful action clears redo history.
+    */
   def doStep(command: GameCommand): Unit =
-    undoStack = command :: undoStack
     command.execute()
-    redoStack = Nil
 
+    if command.hasChanged then
+      undoStack = command :: undoStack
+      redoStack = Nil
+
+  /** Undoes the latest command if permitted. */
   def undoStep(): Unit =
     undoStack match
-      case Nil           =>
-      case head :: stack =>
-        head match
-          case comm: RollDiceCommand =>
-            return;
-          case _ =>
-        head.undo()
+      case head :: stack if head.isUndoable =>
         undoStack = stack
-        redoStack = head::redoStack
+        redoStack = head :: redoStack
+        head.undo()
 
+      case _ => ()
+
+  /** Restores the most recently undone command. */
   def redoStep(): Unit =
     redoStack match
-      case Nil =>
-      case head::stack =>
-        head.redo()
+      case head :: stack =>
         redoStack = stack
-        undoStack = head::undoStack
+        undoStack = head :: undoStack
+        head.redo()
+
+      case Nil => ()
+
+  /** Indicates whether the latest command can be undone. */
+  def canUndo: Boolean =
+    undoStack.headOption.exists(_.isUndoable)
+
+  /** Indicates whether a previously undone command is available. */
+  def canRedo: Boolean =
+    redoStack.nonEmpty

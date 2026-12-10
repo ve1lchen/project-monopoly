@@ -19,7 +19,7 @@ class ChestEventSpec extends AnyWordSpec with Matchers:
 
     "handle ChestField" in:
       val handler = ChestHandler()
-      val state = initialState
+      val state   = initialState
 
       val result = handler.handle(ChestField, state)
 
@@ -41,7 +41,7 @@ class ChestEventSpec extends AnyWordSpec with Matchers:
 
     "preserve the game state when handling ChestField" in:
       val handler = ChestHandler()
-      val state = initialState
+      val state   = initialState
 
       val result = handler.handle(ChestField, state)
 

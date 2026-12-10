@@ -2,6 +2,7 @@ package controller
 
 import model.ResultStatus.*
 import model.*
+import controller.command.GameCommand
 
 case class GameController(
     initialState: GameState,
@@ -90,3 +91,33 @@ case class GameController(
 
   def getState: GameState =
     state
+
+  /** Restores a previously captured game state and notifies all registered
+    * observers.
+    *
+    * @param snapshot
+    *   game state to restore
+    */
+  def restoreState(snapshot: GameState): Unit =
+    state = snapshot
+    notifyObservers()
+
+  /** Executes a command and refreshes all registered observers. Synchronization
+    * prevents concurrent GUI and TUI actions.
+    */
+  def executeCommand(command: GameCommand): Unit = synchronized {
+    undoManager.doStep(command)
+    notifyObservers()
+  }
+
+  /** Undoes the latest permitted command. */
+  def undo(): Unit = synchronized {
+    undoManager.undoStep()
+    notifyObservers()
+  }
+
+  /** Restores the most recently undone command. */
+  def redo(): Unit = synchronized {
+    undoManager.redoStep()
+    notifyObservers()
+  }

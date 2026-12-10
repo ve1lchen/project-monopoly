@@ -33,3 +33,45 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
       players(0).money shouldBe player.money
       players(1).money shouldBe player.money -
         StandardBoard.get(1).asInstanceOf[PropertyField].price
+
+    "restore the complete game state on undo and redo" in:
+      val initialState = GameState(
+        players = Vector(
+          Player("Alice", position = 1, id = 0),
+          Player("Bob", id = 1)
+        )
+      )
+
+      val controller = GameController(initialState)
+      val manager    = controller.undoManager
+
+      manager.doStep(BuyPropertyCommand(controller))
+      val purchasedState = controller.getState
+
+      purchasedState should not be initialState
+      manager.canUndo shouldBe true
+
+      manager.undoStep()
+      controller.getState shouldBe initialState
+
+      manager.redoStep()
+      controller.getState shouldBe purchasedState
+
+    "not record a failed repeated purchase" in:
+      val initialState = GameState(
+        players = Vector(
+          Player("Alice", position = 1, id = 0),
+          Player("Bob", id = 1)
+        )
+      )
+
+      val controller = GameController(initialState)
+      val manager    = controller.undoManager
+
+      manager.doStep(BuyPropertyCommand(controller))
+      manager.doStep(BuyPropertyCommand(controller))
+
+      manager.undoStep()
+
+      controller.getState shouldBe initialState
+      manager.canUndo shouldBe false
