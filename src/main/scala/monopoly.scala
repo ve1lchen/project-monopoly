@@ -9,6 +9,6 @@ object monopoly:
     val controller =
       GameController(GameState(players = players), new RandomDice)
     val ui = ConsoleUI(controller)
-    val gui = MonopolyGUI(controller)
+    val gui = new MonopolyGUI(controller)
+    gui.main(args)
     ui.run()
-    gui.visible = true
