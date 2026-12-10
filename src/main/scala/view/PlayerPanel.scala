@@ -22,23 +22,23 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
   private val redoButton = new Button("Redo")
 
   rollButton.reactions += { case ButtonClicked(_) =>
-    controller.undoManager.doStep(RollDiceCommand(controller))
+    controller.executeCommand(RollDiceCommand(controller))
   }
 
   buyButton.reactions += { case ButtonClicked(_) =>
-    controller.undoManager.doStep(BuyPropertyCommand(controller))
+    controller.executeCommand(BuyPropertyCommand(controller))
   }
 
   endButton.reactions += { case ButtonClicked(_) =>
-    controller.undoManager.doStep(EndTurnCommand(controller))
+    controller.executeCommand(EndTurnCommand(controller))
   }
 
   undoButton.reactions += { case ButtonClicked(_) =>
-    controller.undoManager.undoStep()
+    controller.undo()
   }
 
   redoButton.reactions += { case ButtonClicked(_) =>
-    controller.undoManager.redoStep()
+    controller.redo()
   }
 
   private val actions = new FlowPanel(FlowPanel.Alignment.Left)(

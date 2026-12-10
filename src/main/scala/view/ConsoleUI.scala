@@ -52,15 +52,15 @@ class ConsoleUI(controller: GameController) extends Observer:
           running = false
 
         case "4" =>
-          controller.undoManager.undoStep()
+          controller.undo()
 
         case "5" =>
-          controller.undoManager.redoStep()
+          controller.redo()
 
         case _ =>
           getCommand(input) match
             case Some(command) =>
-              controller.undoManager.doStep(command)
+              controller.executeCommand(command)
             case None =>
               render()
 
