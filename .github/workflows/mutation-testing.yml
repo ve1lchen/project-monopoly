@@ -22,8 +22,11 @@ jobs:
       - name: Set up sbt
         uses: sbt/setup-sbt@v1
 
+      - name: Install Xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth
+
       - name: Run mutation testing
-        run: sbt stryker
+        run: xvfb-run -a sbt stryker
 
       - name: Upload mutation report
         if: always()
