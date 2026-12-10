@@ -2,14 +2,12 @@ package controller.command
 
 import controller.GameController
 
-class BuyPropertyCommand(controller: GameController) extends GameCommand:
+class BuyPropertyCommand(controller: GameController)
+    extends SnapshotCommand(controller):
 
-  private val (playerIndex, field) =
+  override protected def perform(): Unit =
     val state = controller.getState
-    (state.currentPlayerIndex, state.getCurrentField())
-
-  override def execute(): Unit =
-    controller.buyProperty(playerIndex, field)
-
-  def undo(): Unit =
-    controller.undoBuy(playerIndex, field)
+    controller.buyProperty(
+      state.currentPlayerIndex,
+      state.getCurrentField()
+    )

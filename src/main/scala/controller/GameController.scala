@@ -90,3 +90,13 @@ case class GameController(
 
   def getState: GameState =
     state
+
+  /** Restores a previously captured game state and notifies all registered
+    * observers.
+    *
+    * @param snapshot
+    *   game state to restore
+    */
+  def restoreState(snapshot: GameState): Unit =
+    state = snapshot
+    notifyObservers()

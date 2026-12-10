@@ -1,4 +1,3 @@
-
 package view
 
 import controller.GameController
@@ -11,7 +10,7 @@ final class BoardPanel(controller: GameController) extends GridPanel(11, 11):
 
   private val cells: Array[Component] =
     Array.fill[Component](121) {
-      new Label("") {
+      new Label(""):
         horizontalAlignment = Alignment.Center
         verticalAlignment = Alignment.Center
         opaque = true
@@ -19,7 +18,6 @@ final class BoardPanel(controller: GameController) extends GridPanel(11, 11):
         border = Swing.LineBorder(Color.DARK_GRAY, 1)
         font = new Font("SansSerif", Font.PLAIN, 10)
         preferredSize = new Dimension(68, 58)
-      }
     }
 
   private val spaceCoords: Vector[(Int, Int)] =
@@ -57,14 +55,13 @@ final class BoardPanel(controller: GameController) extends GridPanel(11, 11):
         .mkString(" ")
 
       val price = space match
-        case p: PropertyField if !state.propertyMap.contains(i)
-          => s"$$${p.price}"
-        case _                => ""
+        case p: PropertyField if !state.propertyMap.contains(i) =>
+          s"$$${p.price}"
+        case _ => ""
 
-      tileButtons(i).text =
-        s"<html><center>${space.name}<br>" +
-          s"<small>$price</small><br>" +
-          s"<b>$playerMarkers</b></center></html>"
+      tileButtons(i).text = s"<html><center>${space.name}<br>" +
+        s"<small>$price</small><br>" +
+        s"<b>$playerMarkers</b></center></html>"
 
       tileButtons(i).background = space match
         case _: PropertyField => new Color(245, 240, 220)

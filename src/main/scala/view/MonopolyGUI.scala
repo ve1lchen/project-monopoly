@@ -9,7 +9,7 @@ import scala.swing.*
 final class MonopolyGUI(controller: GameController) extends Observer:
 
   private val board = new BoardPanel(controller)
-  private val side = new PlayerPanel(controller)
+  private val side  = new PlayerPanel(controller)
 
   controller.addObserver(this)
 

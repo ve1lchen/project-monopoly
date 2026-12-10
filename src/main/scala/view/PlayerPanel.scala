@@ -16,34 +16,29 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
   private val playerList = new BoxPanel(Orientation.Vertical)
 
   private val rollButton = new Button("Roll dice")
-  private val buyButton = new Button("Buy property")
-  private val endButton = new Button("End turn")
+  private val buyButton  = new Button("Buy property")
+  private val endButton  = new Button("End turn")
   private val undoButton = new Button("Undo")
   private val redoButton = new Button("Redo")
 
-  rollButton.reactions += {
-    case ButtonClicked(_) =>
-      controller.undoManager.doStep(RollDiceCommand(controller))
+  rollButton.reactions += { case ButtonClicked(_) =>
+    controller.undoManager.doStep(RollDiceCommand(controller))
   }
 
-  buyButton.reactions += {
-    case ButtonClicked(_) =>
-      controller.undoManager.doStep(BuyPropertyCommand(controller))
+  buyButton.reactions += { case ButtonClicked(_) =>
+    controller.undoManager.doStep(BuyPropertyCommand(controller))
   }
 
-  endButton.reactions += {
-    case ButtonClicked(_) =>
-      controller.undoManager.doStep(EndTurnCommand(controller))
+  endButton.reactions += { case ButtonClicked(_) =>
+    controller.undoManager.doStep(EndTurnCommand(controller))
   }
 
-  undoButton.reactions += {
-    case ButtonClicked(_) =>
-      controller.undoManager.undoStep()
+  undoButton.reactions += { case ButtonClicked(_) =>
+    controller.undoManager.undoStep()
   }
 
-  redoButton.reactions += {
-    case ButtonClicked(_) =>
-      controller.undoManager.redoStep()
+  redoButton.reactions += { case ButtonClicked(_) =>
+    controller.undoManager.redoStep()
   }
 
   private val actions = new FlowPanel(FlowPanel.Alignment.Left)(
@@ -67,7 +62,7 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
     state.players.zipWithIndex.foreach { case (player, index) =>
 
       val isCurrentPlayer = index == state.currentPlayerIndex
-      val marker = if isCurrentPlayer then "▶ " else "  "
+      val marker          = if isCurrentPlayer then "▶ " else "  "
 
       val playerLabel = new Label(
         s"$marker${player.name} — ${player.money} — Space ${player.position + 1}"
@@ -86,9 +81,8 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
     playerList.revalidate()
     playerList.repaint()
 
-    buyButton.enabled =
-      state.getCurrentField().isInstanceOf[PropertyField]
-        && state.getCurrentFieldOwner.isEmpty
+    buyButton.enabled = state.getCurrentField().isInstanceOf[PropertyField]
+      && state.getCurrentFieldOwner.isEmpty
 
     undoButton.enabled = controller.undoManager.canUndo
     redoButton.enabled = controller.undoManager.canRedo

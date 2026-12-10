@@ -2,9 +2,8 @@ package controller.command
 
 import controller.GameController
 
-class EndTurnCommand(controller: GameController) extends GameCommand:
-  override def execute(): Unit =
-    controller.endTurn()
+class EndTurnCommand(controller: GameController)
+    extends SnapshotCommand(controller):
 
-  override def undo(): Unit =
-    controller.undoEndTurn()
+  override protected def perform(): Unit =
+    controller.endTurn()

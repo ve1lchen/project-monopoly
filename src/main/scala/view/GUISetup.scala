@@ -50,7 +50,7 @@ object GUISetup:
       nameFields.repaint()
 
     val startButton = new Button("Start Game")
-    val backButton = new Button("Back")
+    val backButton  = new Button("Back")
 
     val mainPanel: BoxPanel = new BoxPanel(Orientation.Vertical):
       background = new Color(30, 100, 70)
@@ -87,8 +87,7 @@ object GUISetup:
 
         GameSetup.createPlayers(names) match
           case Right(players) =>
-            if PlayerSelection.submit(players) then
-              close()
+            if PlayerSelection.submit(players) then close()
             else
               Dialog.showMessage(
                 frame,

@@ -17,7 +17,7 @@ class ConsoleUI(controller: GameController) extends Observer:
 
     consoleThread.setDaemon(false)
     consoleThread.start()
-  
+
   override def update(): Unit =
     render()
 

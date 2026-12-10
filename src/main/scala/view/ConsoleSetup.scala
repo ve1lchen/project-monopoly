@@ -14,10 +14,10 @@ object ConsoleSetup:
     }
 
   def run(
-           isCompleted: () => Boolean = () => PlayerSelection.isCompleted,
-           submit: Vector[Player] => Boolean = players =>
-             PlayerSelection.submit(players)
-         ): Unit =
+      isCompleted: () => Boolean = () => PlayerSelection.isCompleted,
+      submit: Vector[Player] => Boolean = players =>
+        PlayerSelection.submit(players)
+  ): Unit =
     var submitted = false
 
     while !submitted && !isCompleted() do

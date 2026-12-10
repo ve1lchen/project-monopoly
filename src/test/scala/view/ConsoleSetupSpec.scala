@@ -8,7 +8,7 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers:
   private def runSetup(input: String): (Vector[Player], String) =
-    val in = new ByteArrayInputStream(input.getBytes(UTF_8))
+    val in  = new ByteArrayInputStream(input.getBytes(UTF_8))
     val out = new ByteArrayOutputStream()
 
     var players = Vector.empty[Player]

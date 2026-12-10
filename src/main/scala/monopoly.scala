@@ -16,7 +16,6 @@ object monopoly:
     }
 
     PlayerSelection.result.foreach { players =>
-
       val controller =
         GameController(GameState(players = players))
 

@@ -1,4 +1,3 @@
-
 package view
 
 import java.awt.{Color, Dimension, Font}
@@ -22,7 +21,7 @@ object MainMenu:
             foreground = Color.WHITE
 
           val newGameButton = new Button("New Game")
-          val exitButton = new Button("Exit")
+          val exitButton    = new Button("Exit")
 
           val menuPanel: BoxPanel = new BoxPanel(Orientation.Vertical):
             background = new Color(30, 100, 70)

@@ -255,7 +255,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
     "redo end of turn" in:
       val (controller, _) = runUi("1\n3\n4\n5\n0\n")
-      val state = controller.getState
+      val state           = controller.getState
 
       state.currentPlayerIndex shouldBe 1
       state.turnState shouldBe AwaitingRollState
