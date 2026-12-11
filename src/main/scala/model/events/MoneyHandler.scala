@@ -2,12 +2,13 @@ package model.events
 
 import model.*
 
-class MoneyHandler extends BaseEventHandler:
+class MoneyHandler extends EventHandler:
 
-  override protected def handleEvent(
-      event: Field,
-      gameState: GameState
-  ): Option[GameState] =
+  override def handle(
+                       event: Field,
+                       gameState: GameState
+                     ): Option[GameState] =
+
     event match
       case field: RentField[?] =>
         Some(handleRent(field, gameState))
@@ -15,12 +16,13 @@ class MoneyHandler extends BaseEventHandler:
       case field: MoneyField =>
         Some(handleMoney(field, gameState))
 
-      case _ => None
+      case _ =>
+        None
 
   private def handleRent(
-      field: RentField[?],
-      state: GameState
-  ): GameState =
+                          field: RentField[?],
+                          state: GameState
+                        ): GameState =
     val visitor = state.getCurrentPlayer
 
     state.getCurrentFieldOwner match
@@ -32,14 +34,16 @@ class MoneyHandler extends BaseEventHandler:
           case Some(amount) if amount < 0 =>
             state.transferMoney(visitor.id, owner.id, -amount)
 
-          case _ => state
+          case _ =>
+            state
 
-      case _ => state
+      case _ =>
+        state
 
   private def handleMoney(
-      field: MoneyField,
-      state: GameState
-  ): GameState =
+                           field: MoneyField,
+                           state: GameState
+                         ): GameState =
     val player     = state.getCurrentPlayer
     val calculator = createCalculator(state)
 
@@ -50,19 +54,18 @@ class MoneyHandler extends BaseEventHandler:
       case Some(amount) if amount < 0 =>
         state.debitPlayer(player.id, -amount)
 
-      case _ => state
+      case _ =>
+        state
 
   private def createCalculator(
-      state: GameState
-  ): MoneyCalculator =
+                                state: GameState
+                              ): MoneyCalculator =
     MoneyCalculator(
       DefaultRentFunctions(
         () =>
           state
             .getCurrentLevel()
-            .getOrElse(
-              DevelopmentLevel.Undeveloped
-            ),
+            .getOrElse(DevelopmentLevel.Undeveloped),
         () =>
           state.lastRoll
             .map { case (_, (first, second)) => first + second }

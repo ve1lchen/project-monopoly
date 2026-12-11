@@ -2,8 +2,8 @@ package model.events
 
 import model.{ChestField, Field, GameState}
 
-class ChestHandler extends BaseEventHandler:
-  override protected def handleEvent(
+class ChestHandler extends EventHandler:
+  override def handle(
       event: Field,
       gameState: GameState
   ): Option[GameState] =

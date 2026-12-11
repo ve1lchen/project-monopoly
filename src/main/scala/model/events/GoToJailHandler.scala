@@ -2,8 +2,8 @@ package model.events
 
 import model.{Field, GameState, GoToJailField, JailField}
 
-class GoToJailHandler extends BaseEventHandler:
-  override protected def handleEvent(
+class GoToJailHandler extends EventHandler:
+  override def handle(
       event: Field,
       gameState: GameState
   ): Option[GameState] =
