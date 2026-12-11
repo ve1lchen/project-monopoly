@@ -4,14 +4,60 @@ import model.ResultStatus.*
 import model.*
 import controller.command.GameCommand
 
-case class GameController(
-    initialState: GameState,
-    dice: Dice = RandomDice(),
-    undoManager: UndoManager = UndoManager()
-) extends Observable:
+trait Controller extends Observable:
 
-  private var state: GameState = initialState
-  private val board: Board     = state.board
+  protected var state: GameState
+
+  protected val undoManager: UndoManager
+
+  protected def initialState: GameState
+
+  protected def board: Board = state.board
+
+  /** Returns the current game state. */
+  def getState: GameState =
+    state
+
+  /** Restores a previously captured game state and notifies all registered
+   * observers.
+   *
+   * @param snapshot
+   *   game state to restore
+   */
+  def restoreState(snapshot: GameState): Unit =
+    state = snapshot
+    notifyObservers()
+
+  /** Executes a command and refreshes all registered observers. Synchronization
+   * prevents concurrent GUI and TUI actions.
+   */
+  def executeCommand(command: GameCommand): Unit = synchronized:
+    if undoManager.doStep(command) then
+      notifyObservers()
+
+  /** Undoes the latest permitted command. */
+  def undo(): Unit = synchronized:
+    undoManager.undoStep()
+    notifyObservers()
+
+  def canUndo: Boolean = undoManager.canUndo
+
+  /** Restores the most recently undone command. */
+  def redo(): Unit = synchronized:
+    undoManager.redoStep()
+    notifyObservers()
+
+  def canRedo: Boolean = undoManager.canRedo
+
+
+case class GameController(
+                           protected val initialState: GameState,
+                           dice: Dice = RandomDice(),
+                           protected val undoManager: UndoManager = UndoManager()
+                         ) extends Controller:
+
+  protected var state: GameState = initialState
+  private val board: Board = state.board
 
   /** Rolls dices -> saves the travel -> processes the field
     */
@@ -88,36 +134,3 @@ case class GameController(
           .removePropertyMap(fieldId)
         notifyObservers()
       case _ => ()
-
-  def getState: GameState =
-    state
-
-  /** Restores a previously captured game state and notifies all registered
-    * observers.
-    *
-    * @param snapshot
-    *   game state to restore
-    */
-  def restoreState(snapshot: GameState): Unit =
-    state = snapshot
-    notifyObservers()
-
-  /** Executes a command and refreshes all registered observers. Synchronization
-    * prevents concurrent GUI and TUI actions.
-    */
-  def executeCommand(command: GameCommand): Unit = synchronized {
-    undoManager.doStep(command)
-    notifyObservers()
-  }
-
-  /** Undoes the latest permitted command. */
-  def undo(): Unit = synchronized {
-    undoManager.undoStep()
-    notifyObservers()
-  }
-
-  /** Restores the most recently undone command. */
-  def redo(): Unit = synchronized {
-    undoManager.redoStep()
-    notifyObservers()
-  }

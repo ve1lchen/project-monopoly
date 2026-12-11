@@ -85,5 +85,5 @@ final class PlayerPanel(controller: GameController)
     buyButton.enabled = state.getCurrentField().isInstanceOf[PropertyField]
       && state.getCurrentFieldOwner.isEmpty
 
-    undoButton.enabled = controller.undoManager.canUndo
-    redoButton.enabled = controller.undoManager.canRedo
+    undoButton.enabled = controller.canUndo
+    redoButton.enabled = controller.canRedo

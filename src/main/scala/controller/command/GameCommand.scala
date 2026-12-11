@@ -2,7 +2,8 @@ package controller.command
 
 /** Represents an executable game action with undo and redo support. */
 trait GameCommand:
-  def execute(): Unit
+  /** Returns whether state has changed.*/
+  def execute(): Boolean
   def undo(): Unit
   def redo(): Unit = execute()
 
@@ -10,4 +11,4 @@ trait GameCommand:
   def isUndoable: Boolean = true
 
   /** Indicates whether execution changed the game state. */
-  def hasChanged: Boolean = true
+  def hasChanged: Boolean

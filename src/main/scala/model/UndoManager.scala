@@ -12,15 +12,23 @@ class UndoManager:
   private var undoStack: List[GameCommand] = Nil
   private var redoStack: List[GameCommand] = Nil
 
-  /** Executes a command and records it only if it changes the game state. A new
-    * successful action clears redo history.
-    */
-  def doStep(command: GameCommand): Unit =
-    command.execute()
+  /**
+   * Executes a command and records it only if it changes the game state.
+   *
+   * @return
+   *   true if the command changed the game state
+   */
+  def doStep(command: GameCommand): Boolean =
+    if command.execute() then
+      if command.isUndoable then
+        undoStack = command :: undoStack
+      else
+        undoStack = Nil
 
-    if command.hasChanged then
-      undoStack = command :: undoStack
       redoStack = Nil
+      true
+    else
+      false
 
   /** Undoes the latest command if permitted. */
   def undoStep(): Unit =

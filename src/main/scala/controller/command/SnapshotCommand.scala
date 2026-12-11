@@ -21,10 +21,11 @@ abstract class SnapshotCommand(controller: GameController) extends GameCommand:
   protected def perform(): Unit
 
   /** Executes the action and captures both state snapshots. */
-  final override def execute(): Unit =
+  final override def execute(): Boolean =
     before = Some(controller.getState)
     perform()
     after = Some(controller.getState)
+    hasChanged
 
   /** Restores the state before command execution. */
   final override def undo(): Unit =

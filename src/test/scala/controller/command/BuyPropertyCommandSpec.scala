@@ -1,7 +1,7 @@
 package controller.command
 
 import controller.GameController
-import model.{FixedDice, GameState, Player, PropertyField, StandardBoard}
+import model.{FixedDice, GameState, Player, PropertyField, StandardBoard, UndoManager}
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -42,8 +42,8 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
         )
       )
 
-      val controller = GameController(initialState)
-      val manager    = controller.undoManager
+      val manager    = UndoManager()
+      val controller = GameController(initialState, undoManager = manager)
 
       manager.doStep(BuyPropertyCommand(controller))
       val purchasedState = controller.getState
@@ -65,8 +65,8 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
         )
       )
 
-      val controller = GameController(initialState)
-      val manager    = controller.undoManager
+      val manager    = UndoManager()
+      val controller = GameController(initialState, undoManager = manager)
 
       manager.doStep(BuyPropertyCommand(controller))
       manager.doStep(BuyPropertyCommand(controller))
