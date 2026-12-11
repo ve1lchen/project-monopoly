@@ -75,10 +75,19 @@ class ConsoleUI(controller: Controller) extends Observer:
       case property: PropertyField =>
         state.getCurrentFieldOwner match
           case Some(owner) =>
-            s"Owner: ${owner.name}"
+            s"\nOwner: ${owner.name}"
           case None =>
-            s"Cost: ${property.price}\nField has no owner"
+            s"\nCost: ${property.price}\nField has no owner"
       case _ => ""
+
+    val menu =
+      List(
+        if state.canRoll then Some("[1] Roll") else None,
+        if state.canBuy then Some("[2] Buy") else None,
+        if state.canEnd then Some("[3] End turn") else None,
+        if controller.canUndo then Some("[4] Undo") else None,
+        if controller.canRedo then Some("[5] Redo") else None,
+      ).flatten.mkString("\n")
 
     val field =
       s"""
@@ -88,14 +97,9 @@ class ConsoleUI(controller: Controller) extends Observer:
          |Money: ${state.getCurrentPlayer.money}
          |Last roll: $rollText
          |
-         |Current field: ${currentField.name}
-         |$propertyInfo
+         |Current field: ${currentField.name}$propertyInfo
          |
-         |[1] Roll
-         |[2] Buy
-         |[3] End turn
-         |[4] Undo
-         |[5] Redo
+         |$menu
          |
          |[0] Exit
          |""".stripMargin

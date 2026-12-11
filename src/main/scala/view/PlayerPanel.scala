@@ -1,7 +1,7 @@
 package view
 
 import controller.Controller
-import model.{GameState, PropertyField}
+import model.GameState
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
@@ -81,8 +81,9 @@ final class PlayerPanel(controller: Controller)
     playerList.revalidate()
     playerList.repaint()
 
-    buyButton.enabled = state.getCurrentField().isInstanceOf[PropertyField]
-      && state.getCurrentFieldOwner.isEmpty
+    buyButton.enabled = state.canBuy
 
+    rollButton.enabled = state.canRoll
+    endButton.enabled = state.canEnd
     undoButton.enabled = controller.canUndo
     redoButton.enabled = controller.canRedo

@@ -160,6 +160,12 @@ case class GameState(
       .get(getCurrentPlayer.position)
       .flatMap: id =>
         players.find(_.id == id)
+        
+  def canBuy: Boolean = getCurrentFieldOwner.isEmpty
+    && getCurrentField().isInstanceOf[PropertyField]
+  
+  def canRoll: Boolean = turnState == AwaitingRollState
+  def canEnd: Boolean = turnState == AwaitingActionState
 
   def updatePlayer(player: Player): GameState =
     copy(
