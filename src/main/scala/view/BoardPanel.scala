@@ -1,12 +1,11 @@
 package view
 
-import controller.GameController
 import model.{ChanceField, GameState, PropertyField, TaxField}
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-final class BoardPanel(controller: GameController) extends GridPanel(11, 11):
+final class BoardPanel extends GridPanel(11, 11) with Renderable:
 
   private val cells: Array[Component] =
     Array.fill[Component](121) {
@@ -46,7 +45,7 @@ final class BoardPanel(controller: GameController) extends GridPanel(11, 11):
 
   contents ++= cells
 
-  def render(state: GameState): Unit =
+  override def render(state: GameState): Unit =
     state.board.fields.zipWithIndex.foreach { case (space, i) =>
 
       val playerMarkers = state.players

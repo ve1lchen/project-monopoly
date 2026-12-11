@@ -8,7 +8,8 @@ import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-final class PlayerPanel(controller: GameController) extends BorderPanel:
+final class PlayerPanel(controller: GameController)
+  extends BorderPanel with Renderable:
 
   private val heading = new Label("Players"):
     font = new Font("SansSerif", Font.BOLD, 18)
@@ -56,7 +57,7 @@ final class PlayerPanel(controller: GameController) extends BorderPanel:
   layout(playerScrollPane) = BorderPanel.Position.Center
   layout(actions) = BorderPanel.Position.South
 
-  def render(state: GameState): Unit =
+  override def render(state: GameState): Unit =
     playerList.contents.clear()
 
     state.players.zipWithIndex.foreach { case (player, index) =>

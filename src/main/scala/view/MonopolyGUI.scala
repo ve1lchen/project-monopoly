@@ -6,10 +6,15 @@ import model.GameState
 import java.awt.Dimension
 import scala.swing.*
 
+trait Renderable:
+  def render(state: GameState): Unit
+
 final class MonopolyGUI(controller: GameController) extends Observer:
 
-  private val board = new BoardPanel(controller)
+  private val board = new BoardPanel
   private val side  = new PlayerPanel(controller)
+
+  private val renders = Vector(board, side)
 
   controller.addObserver(this)
 
@@ -25,22 +30,18 @@ final class MonopolyGUI(controller: GameController) extends Observer:
   refresh(controller.getState)
 
   def show(): Unit =
-    Swing.onEDT {
+    Swing.onEDT:
       frame.pack()
       frame.centerOnScreen()
       frame.visible = true
-    }
 
   def close(): Unit =
-    Swing.onEDT {
+    Swing.onEDT:
       frame.visible = false
-    }
 
   private def refresh(state: GameState): Unit =
-    board.render(state)
-    side.render(state)
+    renders.foreach(_.render(state))
 
   override def update(): Unit =
-    Swing.onEDT {
+    Swing.onEDT:
       refresh(controller.getState)
-    }
