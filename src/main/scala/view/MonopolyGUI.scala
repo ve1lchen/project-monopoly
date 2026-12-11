@@ -1,6 +1,6 @@
 package view
 
-import controller.{GameController, Observer}
+import controller.{Controller, Observer}
 import model.GameState
 
 import java.awt.Dimension
@@ -9,7 +9,7 @@ import scala.swing.*
 trait Renderable:
   def render(state: GameState): Unit
 
-final class MonopolyGUI(controller: GameController) extends Observer:
+final class MonopolyGUI(controller: Controller) extends Observer:
 
   private val board = new BoardPanel
   private val side  = new PlayerPanel(controller)

@@ -1,5 +1,6 @@
 package model
 
+import model.ResultStatus.*
 import model.events.EventHandlerChain
 
 case class GameState(
@@ -13,7 +14,7 @@ case class GameState(
     turnState: TurnState = AwaitingRollState
 ):
 
-  lazy val rentContexts: Map[Int, RentContext] =
+  private lazy val rentContexts: Map[Int, RentContext] =
     RentContext.createMap(this)
 
   def getRentContext(playerId: Int): RentContext =
@@ -90,6 +91,44 @@ case class GameState(
       players = updatedPlayers,
       turnState = AwaitingRollState
     )
+  
+  def buyProperty(
+                   playerIndex: Int = currentPlayerIndex,
+                   fieldId: Int = getCurrentPlayer.position
+                 ): Either[ResultStatus, GameState] =
+
+    val player = players(playerIndex)
+
+    if isGameOver then
+      Left(GameOver)
+    else if player.isBankrupt then
+      Left(PlayerBankrupt)
+    else
+      propertyMap.get(fieldId) match
+        case Some(ownerId) if ownerId == player.id =>
+          Left(OwnerIsYou)
+
+        case Some(_) =>
+          Left(AlreadyOwned)
+
+        case None =>
+          board.fields(fieldId) match
+            case property: PropertyField =>
+              if player.money < property.price then
+                Left(InsufficientFunds)
+              else
+                val updatedPlayers = players.updated(
+                  playerIndex,
+                  player.pay(property.price)
+                )
+
+                Right(
+                  copy(players = updatedPlayers)
+                    .updatePropertyMap(fieldId, player.id)
+                )
+
+            case _ =>
+              Left(NotPurchasable)
 
   /** Adds a new field:player relation to the map
     * @param fieldId

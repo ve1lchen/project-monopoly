@@ -1,4 +1,4 @@
-package controller.command
+package model.command
 
 import controller.GameController
 import model.{FixedDice, GameState, Player}
@@ -14,8 +14,7 @@ class RollDiceCommandSpec extends AnyWordSpec with Matchers:
         players = Vector(Player("Alice", id = 0), Player("Renee", id = 1))
       )
       val controller = GameController(state, dice)
-      val command    = RollDiceCommand(controller)
 
-      command.execute()
+      controller.rollDice()
 
       controller.getState.players.head.position shouldBe 5

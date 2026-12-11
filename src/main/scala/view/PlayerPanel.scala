@@ -1,14 +1,13 @@
 package view
 
-import controller.GameController
-import controller.command.{BuyPropertyCommand, EndTurnCommand, RollDiceCommand}
+import controller.Controller
 import model.{GameState, PropertyField}
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-final class PlayerPanel(controller: GameController)
+final class PlayerPanel(controller: Controller)
   extends BorderPanel with Renderable:
 
   private val heading = new Label("Players"):
@@ -23,15 +22,15 @@ final class PlayerPanel(controller: GameController)
   private val redoButton = new Button("Redo")
 
   rollButton.reactions += { case ButtonClicked(_) =>
-    controller.executeCommand(RollDiceCommand(controller))
+    controller.rollDice()
   }
 
   buyButton.reactions += { case ButtonClicked(_) =>
-    controller.executeCommand(BuyPropertyCommand(controller))
+    controller.buyProperty()
   }
 
   endButton.reactions += { case ButtonClicked(_) =>
-    controller.executeCommand(EndTurnCommand(controller))
+    controller.endTurn()
   }
 
   undoButton.reactions += { case ButtonClicked(_) =>

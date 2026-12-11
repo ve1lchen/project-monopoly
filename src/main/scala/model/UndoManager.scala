@@ -1,6 +1,6 @@
 package model
 
-import controller.command.GameCommand
+import model.command.GameCommand
 
 /** Manages command history and coordinates undo and redo operations.
   *
@@ -18,37 +18,41 @@ class UndoManager:
    * @return
    *   true if the command changed the game state
    */
-  def doStep(command: GameCommand): Boolean =
-    if command.execute() then
-      if command.isUndoable then
-        undoStack = command :: undoStack
-      else
-        undoStack = Nil
+  def doStep(command: GameCommand, state: GameState): Option[GameState] =
+    command.execute(state) match
+      case Some(updatedState) if command.hasChanged =>
+        if command.isUndoable then
+          undoStack = command :: undoStack
+        else
+          undoStack = Nil
 
-      redoStack = Nil
-      true
-    else
-      false
+        redoStack = Nil
+        Some(updatedState)
+
+      case _ =>
+        None
 
   /** Undoes the latest command if permitted. */
-  def undoStep(): Unit =
+  def undoStep(): Option[GameState] =
     undoStack match
       case head :: stack if head.isUndoable =>
         undoStack = stack
         redoStack = head :: redoStack
         head.undo()
 
-      case _ => ()
+      case _ =>
+        None
 
   /** Restores the most recently undone command. */
-  def redoStep(): Unit =
+  def redoStep(): Option[GameState] =
     redoStack match
       case head :: stack =>
         redoStack = stack
         undoStack = head :: undoStack
         head.redo()
 
-      case Nil => ()
+      case Nil =>
+        None
 
   /** Indicates whether the latest command can be undone. */
   def canUndo: Boolean =

@@ -1,4 +1,4 @@
-package controller.command
+package model.command
 
 import controller.GameController
 import model.{AwaitingActionState, FixedDice, GameState, Player}
@@ -14,9 +14,8 @@ class EndTurnCommandSpec extends AnyWordSpec with Matchers:
         turnState = AwaitingActionState
       )
       val controller = GameController(state, new FixedDice((2, 3)))
-      val command    = EndTurnCommand(controller)
 
-      command.execute()
+      controller.endTurn()
 
       controller.getState.currentPlayerIndex shouldBe 1
       controller.getState.turnState shouldBe model.AwaitingRollState

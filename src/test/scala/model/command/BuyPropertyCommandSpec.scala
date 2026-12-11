@@ -1,9 +1,10 @@
-package controller.command
+package model.command
 
 import controller.GameController
-import model.{FixedDice, GameState, Player, PropertyField, StandardBoard, UndoManager}
-import org.scalatest.wordspec.AnyWordSpec
+import model.*
+import model.command.BuyPropertyCommand
 import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 
 class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
 
@@ -12,23 +13,14 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
       val state = GameState(
         players = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
       )
-      val controller = GameController(state, new FixedDice((2, 3)))
-      val command    = BuyPropertyCommand(controller)
 
-      command.execute()
-
-      controller.getState shouldBe state
+      BuyPropertyCommand().execute(state) shouldBe None
 
     "buy property for the correct player when players are equal" in:
       val player = Player("Anne", position = 1)
       val state  = GameState(Vector(player, player), currentPlayerIndex = 1)
 
-      val controller = GameController(state)
-      val command    = BuyPropertyCommand(controller)
-
-      command.execute()
-
-      val players = controller.getState.players
+      val players = BuyPropertyCommand().execute(state).get.players
 
       players(0).money shouldBe player.money
       players(1).money shouldBe player.money -
@@ -45,16 +37,16 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
       val manager    = UndoManager()
       val controller = GameController(initialState, undoManager = manager)
 
-      manager.doStep(BuyPropertyCommand(controller))
+      controller.buyProperty()
       val purchasedState = controller.getState
 
       purchasedState should not be initialState
       manager.canUndo shouldBe true
 
-      manager.undoStep()
+      controller.undo()
       controller.getState shouldBe initialState
 
-      manager.redoStep()
+      controller.redo()
       controller.getState shouldBe purchasedState
 
     "not record a failed repeated purchase" in:
@@ -68,10 +60,10 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
       val manager    = UndoManager()
       val controller = GameController(initialState, undoManager = manager)
 
-      manager.doStep(BuyPropertyCommand(controller))
-      manager.doStep(BuyPropertyCommand(controller))
+      controller.buyProperty()
+      controller.buyProperty()
 
-      manager.undoStep()
+      controller.undo()
 
       controller.getState shouldBe initialState
       manager.canUndo shouldBe false

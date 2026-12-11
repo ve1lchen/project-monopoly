@@ -1,11 +1,10 @@
 package view
-import controller.{GameController, Observer}
-import controller.command.*
+import controller.{Controller, Observer}
 import model.PropertyField
 
 import scala.io.StdIn.readLine
 
-class ConsoleUI(controller: GameController) extends Observer:
+class ConsoleUI(controller: Controller) extends Observer:
 
   controller.addObserver(this)
 
@@ -33,13 +32,6 @@ class ConsoleUI(controller: GameController) extends Observer:
       println(s"   Properties: ${property.mkString(", ")}")
       println("-------------------------------------")
 
-  private def getCommand(input: String): Option[GameCommand] =
-    input match
-      case "1" => Some(RollDiceCommand(controller))
-      case "2" => Some(BuyPropertyCommand(controller))
-      case "3" => Some(EndTurnCommand(controller))
-      case _   => None
-
   def run(): Unit =
     var running = true
     render()
@@ -51,6 +43,15 @@ class ConsoleUI(controller: GameController) extends Observer:
         case "0" =>
           running = false
 
+        case "1" =>
+          controller.rollDice()
+
+        case "2" =>
+          controller.buyProperty()
+
+        case "3" =>
+          controller.endTurn()
+
         case "4" =>
           controller.undo()
 
@@ -58,11 +59,7 @@ class ConsoleUI(controller: GameController) extends Observer:
           controller.redo()
 
         case _ =>
-          getCommand(input) match
-            case Some(command) =>
-              controller.executeCommand(command)
-            case None =>
-              render()
+          render()
 
     exitResults()
 

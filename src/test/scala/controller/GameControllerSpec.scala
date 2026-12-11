@@ -1,7 +1,5 @@
 package controller
 
-import controller.GameController
-import controller.command.{BuyPropertyCommand, EndTurnCommand, RollDiceCommand}
 import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -10,140 +8,177 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
 
   "A controller.GameController" should:
     "initialize with correct players" in:
-      val players: Vector[Player] = Vector(Player("Alice"), Player("Renee"))
-      val controller = GameController(GameState(players), new RandomDice)
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.getState.players shouldBe players
 
     "normally use RandomDice" in:
-      val players: Vector[Player] = Vector(Player("Alice"), Player("Renee"))
+      val players = Vector(Player("Alice"), Player("Renee"))
       GameController(GameState(players)).dice shouldBe a[RandomDice]
+  
+    "return the board from its current game state" in:
+      val initialState = GameState(Vector(Player("A")),
+        board = MBoard(Vector(StartField(1), ChanceField, FreeParkingField)))
+      val controller = GameController(initialState)
+
+      controller.getState.board shouldBe initialState.board
+
+    "return the updated board after updating the game state" in:
+      val initialState = GameState(Vector(Player("A")),
+        board = MBoard(Vector(StartField(1), ChanceField, FreeParkingField)))
+      val controller = GameController(initialState)
+
+      val newState = GameState(Vector(Player("A")),
+        board = MBoard(Vector(StartField(2), ChanceField, FreeParkingField)))
+      controller.updateState(newState)
+
+      controller.getState.board shouldBe newState.board
+
+    "update state and notify observers" in:
+        val players = Vector(Player("Alice"), Player("Renee"))
+        val controller = GameController(GameState(players))
+        val newState = GameState(players, currentPlayerIndex = 1)
+  
+        var notified = false
+        controller.addObserver(() => notified = true)
+  
+        controller.updateState(newState)
+  
+        controller.getState shouldBe newState
+        notified shouldBe true
+
+    "execute a dice roll" in:
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 4)))
+
+      controller.rollDice()
+
+      controller.getState.players(0).position shouldBe 7
 
     "manage turn" in:
-      val players: Vector[Player] = Vector(Player("Alice"), Player("Renee"))
-      val controller = GameController(GameState(players), new FixedDice((3, 4)))
-      RollDiceCommand(controller).execute()
-      val endTurn = EndTurnCommand(controller)
-      endTurn.execute()
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 4)))
+
+      controller.rollDice()
+      controller.endTurn()
+
       val updatedState = controller.getState
       updatedState.currentPlayerIndex shouldBe 1
-      updatedState
-        .players(updatedState.currentPlayerIndex - 1)
-        .position shouldBe 7
-      endTurn.undo()
-      val newState = controller.getState
-      newState.currentPlayerIndex shouldBe 0
-      newState
-        .players(newState.currentPlayerIndex + 1)
-        .position shouldBe 0
+      updatedState.players(0).position shouldBe 7
 
-    "undo dice roll" in:
-      val players: Vector[Player] = Vector(Player("Alice"), Player("Renee"))
-      val controller = GameController(GameState(players), new FixedDice((3, 4)))
-      val command    = RollDiceCommand(controller)
-      command.execute()
-      val state = controller.getState
-      state
-        .players(state.currentPlayerIndex)
-        .position shouldBe 7
-      command.undo()
-      val newState = controller.getState
-      newState
-        .players(newState.currentPlayerIndex)
-        .position shouldBe 0
+    "not undo a dice roll" in:
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 4)))
 
-    "undo buying the correct field" in:
-      val street = StreetField(1, RentStructure(1, 2, 3, 4, 5, 6), 1, "s")
-      val board  = MBoard(Vector(street, street))
-      val players: Vector[Player] =
-        Vector(Player("Alice", id = 0), Player("Renee", id = 1))
-      val controller = GameController(
-        GameState(players, propertyMap = Map(0 -> 1, 1 -> 1), board = board)
-      )
-      controller.undoBuy(1, street)
+      controller.rollDice()
 
-      controller.getState.propertyMap shouldBe Map(1 -> 1)
+      controller.getState.players(0).position shouldBe 7
+      controller.canUndo shouldBe false
+      controller.canRedo shouldBe false
 
-    "manage turn with double" in:
-      val players: Vector[Player] = Vector(Player("Alice"), Player("Renee"))
-      val controller = GameController(GameState(players), new FixedDice((3, 3)))
-      RollDiceCommand(controller).execute()
-      val command = EndTurnCommand(controller)
-      command.execute()
-      val updatedState = controller.getState
-      updatedState.currentPlayerIndex shouldBe 0
-      updatedState.players(updatedState.currentPlayerIndex).position shouldBe 6
-      command.undo()
-      val newState = controller.getState
-      newState.currentPlayerIndex shouldBe 0
-      newState.players(newState.currentPlayerIndex).position shouldBe 6
+    "redo a dice roll" in:
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 4)))
 
-    "manage turn with START crossing" in:
-      val players: Vector[Player] =
-        Vector(Player("Alice", position = 40), Player("Renee"))
-      val controller = GameController(GameState(players), new FixedDice((2, 3)))
-      RollDiceCommand(controller).execute()
+      controller.rollDice()
+      controller.undo()
+      controller.redo()
+
+      controller.getState.players(0).position shouldBe 7
+
+    "undo the latest permitted command" in:
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 4)))
+
+      controller.rollDice()
       controller.endTurn()
-      val updatedState = controller.getState
-      updatedState.players(0).position shouldBe updatedState.board
-        .relativePosition(40 + 2 + 3)
 
-    "be able to buy property" in:
-      val players: Vector[Player] =
-        Vector(Player("Alice", position = 3, id = 0), Player("Renee", id = 1))
-      val controller = GameController(GameState(players), new FixedDice((2, 1)))
-      val command    = BuyPropertyCommand(controller)
-      command.execute()
+      controller.getState.currentPlayerIndex shouldBe 1
+
+      controller.undo()
+
+      controller.getState.currentPlayerIndex shouldBe 0
+      controller.getState.players(0).position shouldBe 7
+
+    "manage turn with doubles" in:
+      val players = Vector(Player("Alice"), Player("Renee"))
+      val controller = GameController(GameState(players), FixedDice((3, 3)))
+
+      controller.rollDice()
+      controller.endTurn()
+
+      val updatedState = controller.getState
+
+      updatedState.currentPlayerIndex shouldBe 0
+      updatedState.players(0).position shouldBe 6
+
+    "manage turn when crossing START" in:
+      val players = Vector(
+        Player("Alice", position = 40),
+        Player("Renee")
+      )
+      val controller = GameController(GameState(players), FixedDice((2, 3)))
+
+      controller.rollDice()
+      controller.endTurn()
+
+      val updatedState = controller.getState
+
+      updatedState.players(0).position shouldBe
+        updatedState.board.relativePosition(40 + 2 + 3)
+
+    "allow buying property" in:
+      val players = Vector(
+        Player("Alice", position = 3, id = 0),
+        Player("Renee", id = 1)
+      )
+      val controller = GameController(GameState(players))
+
+      controller.buyProperty() shouldBe ResultStatus.Success
 
       val state = controller.getState
       state.propertyMap should contain(3 -> 0)
-      state.players(1).money shouldBe 1500
-      state.players(0).money shouldBe 1500 - StandardBoard
-        .get(3)
-        .asInstanceOf[PropertyField]
-        .price
 
-      command.undo()
+      val price = state.board.get(3)
+        .asInstanceOf[PropertyField].price
+
+      state.players(0).money shouldBe 1500 - price
+
+      controller.undo()
+
       val newState = controller.getState
       newState.propertyMap shouldBe Map.empty
-      newState.players(1).money shouldBe 1500
       newState.players(0).money shouldBe 1500
 
-    "invalid buy not change state" in:
-      val players: Vector[Player] =
-        Vector(Player("Alice", id = 0), Player("Renee", id = 1))
-      val controller = GameController(GameState(players))
-      val oldState   = controller.getState
-      val command    = BuyPropertyCommand(controller)
-      command.execute()
-      controller.getState shouldBe oldState
-      command.undo()
-      controller.getState shouldBe oldState
-
-    "not be able to buy property with insufficient money" in:
-      val players: Vector[Player] =
-        Vector(Player("Alice", money = 0, position = 3), Player("Renee"))
+    "not change state when buying an invalid property" in:
+      val players = Vector(Player("Alice"), Player("Renee"))
       val initialState = GameState(players)
-      val controller   = GameController(initialState, new FixedDice((2, 1)))
-      BuyPropertyCommand(controller).execute()
+      val controller = GameController(initialState)
 
+      controller.buyProperty() shouldBe ResultStatus.NotPurchasable
       controller.getState shouldBe initialState
 
-    "not be able to buy property with an owner" in:
-      val players: Vector[Player] =
-        Vector(Player("Alice", position = 3, id = 0), Player("Renee", id = 1))
+    "not allow buying property with insufficient money" in:
+      val players = Vector(
+        Player("Alice", money = 0, position = 3),
+        Player("Renee")
+      )
+      val initialState = GameState(players)
+      val controller = GameController(initialState)
+
+      controller.buyProperty() shouldBe ResultStatus.InsufficientFunds
+      controller.getState shouldBe initialState
+
+    "not allow buying property already owned by another player" in:
+      val players = Vector(
+        Player("Alice", position = 3, id = 0),
+        Player("Renee", id = 1)
+      )
       val initialState = GameState(players, propertyMap = Map(3 -> 1))
-      val controller   = GameController(initialState, new FixedDice((2, 1)))
-      BuyPropertyCommand(controller).execute()
+      val controller = GameController(initialState)
 
-      controller.getState shouldBe initialState
-
-    "not be able to buy Start field" in:
-      val players: Vector[Player] = Vector(Player("Alice"), Player("Renee"))
-      val initialState            = GameState(players)
-      val controller = GameController(initialState, new FixedDice((2, 1)))
-      BuyPropertyCommand(controller).execute()
-
+      controller.buyProperty() shouldBe ResultStatus.AlreadyOwned
       controller.getState shouldBe initialState
 
     "distinguish own property from another player's property" in:
@@ -153,44 +188,30 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       )
 
       val ownController = GameController(
-        GameState(players, propertyMap = Map(3 -> 0)),
-        new FixedDice((2, 1))
+        GameState(players, propertyMap = Map(3 -> 0))
       )
 
-      ownController.buyProperty(
-        players.head.id,
-        ownController.getState.board.get(players.head.position)
-      ) shouldBe model.ResultStatus.OwnerIsYou
+      ownController.buyProperty() shouldBe ResultStatus.OwnerIsYou
 
       val otherController = GameController(
-        GameState(players, propertyMap = Map(3 -> 1)),
-        new FixedDice((2, 1))
+        GameState(players, propertyMap = Map(3 -> 1))
       )
 
-      otherController.buyProperty(
-        players.head.id,
-        otherController.getState.board.get(players.head.position)
-      ) shouldBe model.ResultStatus.AlreadyOwned
-
+      otherController.buyProperty() shouldBe ResultStatus.AlreadyOwned
       otherController.getState.getCurrentFieldOwner shouldBe Some(players(1))
 
     "allow buying property with exactly enough money" in:
       val position = 3
-      val field    = StandardBoard.get(position).asInstanceOf[PropertyField]
-      val players  = Vector(
+      val field = StandardBoard.get(position).asInstanceOf[PropertyField]
+
+      val players = Vector(
         Player("Alice", money = field.price, position = position, id = 0),
         Player("Renee", id = 1)
       )
 
-      val controller = GameController(
-        GameState(players),
-        new FixedDice((2, 1))
-      )
+      val controller = GameController(GameState(players))
 
-      controller.buyProperty(
-        players.head.id,
-        field
-      ) shouldBe model.ResultStatus.Success
+      controller.buyProperty() shouldBe ResultStatus.Success
       controller.getState.players(0).money shouldBe 0
       controller.getState.propertyMap should contain(3 -> 0)
 
@@ -203,19 +224,14 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       val initialState = GameState(
         players,
         lastRoll = None,
-        turnState = model.AwaitingActionState
+        turnState = AwaitingActionState
       )
 
-      val controller = GameController(
-        initialState,
-        new FixedDice((3, 3))
-      )
+      val controller = GameController(initialState, FixedDice((3, 3)))
 
       controller.endTurn()
 
       controller.getState.currentPlayerIndex shouldBe 1
-
-  "GameController purchase restrictions" should:
 
     "prevent a bankrupt player from buying property" in:
       val state = GameState(
@@ -228,9 +244,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
 
       val controller = GameController(state)
 
-      controller.buyProperty(0, state.board.get(5)) shouldBe
-        ResultStatus.PlayerBankrupt
-
+      controller.buyProperty() shouldBe ResultStatus.PlayerBankrupt
       controller.getState shouldBe state
 
     "prevent buying property after game over" in:
@@ -244,7 +258,5 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
 
       val controller = GameController(state)
 
-      controller.buyProperty(0, state.board.get(5)) shouldBe
-        ResultStatus.GameOver
-
+      controller.buyProperty() shouldBe ResultStatus.GameOver
       controller.getState shouldBe state
