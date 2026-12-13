@@ -8,17 +8,16 @@ object monopoly:
 
     val application =
       new GameApplication(
-        selectionUIFactories = submit =>
+        selectionUIFactories = (submit, exit) =>
           Vector(
-            new GUIApplication(submit),
+            new GUIApplication(submit, onExit = exit),
             new ConsolePlayerSelection(submit)
           ),
         gameUIs = controller =>
           Vector(
             new ConsoleUI(controller),
-            new MonopolyGUI(controller)
+            MonopolyGUI(controller)
           )
       )
 
     application.start()
-    

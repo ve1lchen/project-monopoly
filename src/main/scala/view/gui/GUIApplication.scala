@@ -1,32 +1,46 @@
 package view.gui
 
 import model.Player
-import view.PlayerSelection
+import view.{ManagedLifecycle, PlayerSelection}
 
 final class GUIApplication(
-                            onPlayersSelected: Vector[Player] => Unit
-                          ) extends PlayerSelection:
+                            onPlayersSelected: Vector[Player] => Unit,
+                            onExit: () => Unit = () => ()
+                          ) extends ManagedLifecycle, PlayerSelection:
 
   private lazy val mainMenu =
     new MainMenu(
-      onNewGame = () => showPlayerSetup()
+      onNewGame = () => showSetup(),
+      onExit = () => onExit()
     )
 
   private lazy val setup: GUISetup =
     new GUISetup(
       onPlayersSelected = onPlayersSelected,
-      onBack = () =>
-        setup.hide()
-        mainMenu.show()
+      onBack = () => showMainMenu()
     )
 
-  override def start(): Unit =
-    mainMenu.show()
+  private var activeScreen: Option[ManagedLifecycle] = None
 
-  override def stop(): Unit =
-    mainMenu.hide()
-    setup.hide()
+  override protected def doStart(): Unit =
+    showMainMenu()
 
-  private def showPlayerSetup(): Unit =
-    mainMenu.hide()
-    setup.show()
+  override protected def doStop(): Unit =
+    activeScreen.foreach(_.stop())
+    activeScreen = None
+
+  private def switchTo(
+                        next: ManagedLifecycle
+                      ): Unit =
+    if !activeScreen.contains(next) then
+      activeScreen.foreach(_.stop())
+      activeScreen = None
+
+      next.start()
+      activeScreen = Some(next)
+
+  private def showMainMenu(): Unit =
+    switchTo(mainMenu)
+
+  private def showSetup(): Unit =
+    switchTo(setup)

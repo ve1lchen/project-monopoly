@@ -2,31 +2,52 @@ package view
 
 import controller.{Controller, Observer}
 
+import scala.swing.Swing
+
+trait UiScheduler:
+  def execute(task: () => Unit): Unit
+
+object ImmediateScheduler extends UiScheduler:
+  override def execute(task: () => Unit): Unit =
+    task()
+
+object SwingScheduler extends UiScheduler:
+  override def execute(task: () => Unit): Unit =
+    Swing.onEDT(task())
+
 final class GamePresenter(
                            controller: Controller,
-                           renderers: Seq[StateRenderer],
-                           schedule: (() => Unit) => Unit
-                         ) extends Observer:
+                           renderer: StateRenderer,
+                           scheduler: UiScheduler = ImmediateScheduler
+                         ) extends ManagedLifecycle with Observer:
 
   @volatile
   private var running = false
 
   private def refresh(): Unit =
     if running then
-      val viewState = controller.getViewState
-      renderers.foreach(_.render(viewState))
+      renderer.render(controller.getViewState)
 
   override def update(): Unit =
-    schedule(() => refresh())
+    scheduler.execute(() => refresh())
 
-  def start(): Unit =
-    if !running then
-      running = true
+  override protected def doStart(): Unit =
+    running = true
+
+    try
       controller.addObserver(this)
       update()
+    catch
+      case error: Throwable =>
+        running = false
 
-  def stop(): Unit =
-    if running then
-      running = false
-      controller.removeObserver(this)
-      
+        try controller.removeObserver(this)
+        catch
+          case cleanupError: Throwable =>
+            error.addSuppressed(cleanupError)
+
+        throw error
+
+  override protected def doStop(): Unit =
+    running = false
+    controller.removeObserver(this)

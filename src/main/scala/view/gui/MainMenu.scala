@@ -1,12 +1,15 @@
 package view.gui
 
+import view.ManagedLifecycle
+
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
 final class MainMenu(
-                      onNewGame: () => Unit
-                    ) extends FrameView:
+                      onNewGame: () => Unit,
+                      onExit: () => Unit = () => ()
+                    ) extends ManagedLifecycle:
 
   private[view] val newGameButton: Button = new Button("New Game")
   private[view] val exitButton: Button    = new Button("Exit")
@@ -27,16 +30,18 @@ final class MainMenu(
       exitButton
     )
 
-  override protected val frame: MainFrame = new MainFrame:
+  private val frame: MainFrame = new MainFrame:
     title = "Monopoly"
     preferredSize = new Dimension(500, 400)
     resizable = false
 
     contents = menuPanel
 
+  private val window = new SwingWindow(frame)
+
   initialize()
 
-  private def initialize() =
+  private def initialize(): Unit =
     frame.listenTo(newGameButton, exitButton)
 
     frame.reactions += {
@@ -44,5 +49,11 @@ final class MainMenu(
         onNewGame()
 
       case ButtonClicked(`exitButton`) =>
-        sys.exit(0)
+        onExit()
     }
+
+  override protected def doStart(): Unit =
+    window.start()
+
+  override protected def doStop(): Unit =
+    window.stop()

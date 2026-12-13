@@ -4,7 +4,8 @@ import controller.Controller
 import model.Player
 
 final class GameApplication(
-                             selectionUIFactories: (Vector[Player] => Unit) => Vector[PlayerSelection],
+                             selectionUIFactories: (Vector[Player] => Unit,
+                               () => Unit) => Vector[PlayerSelection],
                              gameUIs: Controller => Vector[GameUI]
                            ):
   private val launcher = new GameLauncher
@@ -13,7 +14,8 @@ final class GameApplication(
     new PlayerSelectionSession(startGame)
 
   private val selectionUIs =
-    selectionUIFactories(selectionSession.submit)
+    selectionUIFactories(selectionSession.submit,
+      () => selectionSession.stop())
 
   def start(): Unit =
     selectionUIs.foreach(selectionSession.attach)

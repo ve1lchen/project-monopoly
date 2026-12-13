@@ -1,7 +1,7 @@
-
 package view.gui
 
 import model.{GameSetup, Player}
+import view.ManagedLifecycle
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
@@ -10,7 +10,7 @@ import scala.swing.event.{ButtonClicked, SelectionChanged}
 final class GUISetup(
                       onPlayersSelected: Vector[Player] => Unit,
                       onBack: () => Unit
-                    ) extends GUIPlayerSelection:
+                    ) extends ManagedLifecycle:
 
   private val playerNamePanel = new PlayerNamePanel
 
@@ -43,13 +43,15 @@ final class GUISetup(
       backButton
     )
 
-  override protected val frame: MainFrame =
+  private val frame: MainFrame =
     new MainFrame:
       title = "Monopoly - Player Setup"
       preferredSize = new Dimension(500, 450)
       resizable = false
       contents = mainPanel
 
+  private val window = new SwingWindow(frame)
+  
   initialize()
 
   private def initialize(): Unit =
@@ -65,7 +67,6 @@ final class GUISetup(
         playerNamePanel.setPlayerCount(
           playerCount.selection.item
         )
-        configureFrame()
 
       case ButtonClicked(`startButton`) =>
         val names = playerNamePanel.playerNames
@@ -85,3 +86,9 @@ final class GUISetup(
       case ButtonClicked(`backButton`) =>
         onBack()
     }
+
+  override protected def doStart(): Unit =
+    window.start()
+
+  override protected def doStop(): Unit =
+    window.stop()

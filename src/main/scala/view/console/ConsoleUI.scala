@@ -1,42 +1,44 @@
 package view.console
 
 import controller.Controller
-import view.{CommandHandler, GamePresenter, GameUI}
+import view.*
 
 import scala.io.StdIn.readLine
 
-final class ConsoleUI(controller: Controller) extends GameUI:
+final class ConsoleUI(
+                       controller: Controller
+                     ) extends PresentedGameUI(
+  GamePresenter(controller, ConsoleRenderer)
+):
 
   private val renderer = ConsoleRenderer
 
-  private val presenter =
-    GamePresenter(controller, Seq(renderer), task => task())
-
-  private val commandHandler =
-    CommandHandler(controller)
+  private val commandHandler = CommandHandler(controller)
 
   @volatile
   private var running = false
 
   private var consoleThread: Option[Thread] = None
 
-  override def start(): Unit =
-    if !running then
-      running = true
-      presenter.start()
+  override protected def initialize(): Unit =
+    running = true
 
-      val thread = new Thread(
-        () => run(),
-        "Monopoly-Console"
-      )
+    val thread = new Thread(
+      () => run(),
+      "Monopoly-Console"
+    )
 
-      consoleThread = Some(thread)
-      thread.start()
+    consoleThread = Some(thread)
+    thread.start()
 
-  override def stop(): Unit =
+  override protected def shutdown(): Unit =
     running = false
-    consoleThread.foreach(_.interrupt())
-    presenter.stop()
+
+    consoleThread.foreach: thread =>
+      if thread != Thread.currentThread() then
+        thread.interrupt()
+
+    consoleThread = None
 
   private def run(): Unit =
     try
@@ -44,6 +46,9 @@ final class ConsoleUI(controller: Controller) extends GameUI:
         readLine(">> ") match
           case null =>
             running = false
+
+          case "" =>
+            ()
 
           case input =>
             input.trim match
@@ -55,12 +60,10 @@ final class ConsoleUI(controller: Controller) extends GameUI:
                   case Some(command) =>
                     commandHandler.execute(command)
 
-                  case None =>
-                    renderer.render(controller.getViewState)
+                  case None => ()
 
     finally
       if controller.getState.isGameOver then
         renderer.renderResults(controller.getViewState)
 
-      presenter.stop()
-      running = false
+      stop()

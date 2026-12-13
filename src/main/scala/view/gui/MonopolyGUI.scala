@@ -1,34 +1,48 @@
 package view.gui
 
 import controller.Controller
-import view.{CommandHandler, GamePresenter}
+import view.*
 
 import java.awt.Dimension
 import scala.swing.*
 
-final class MonopolyGUI(controller: Controller) extends GUIGameUI:
+final class MonopolyGUI private (
+                                  controller: Controller,
+                                  board: BoardPanel,
+                                  side: PlayerPanel,
+                                  frame: MainFrame
+                                ) extends PresentedGameUI(
+  new GamePresenter(
+    controller,
+    CompositeRenderer(Seq(board, side)),
+    SwingScheduler
+  )
+):
 
-  private val commandHandler = CommandHandler(controller)
+  private val window = new SwingWindow(frame)
 
-  private val board = new BoardPanel
-  private val side  = new PlayerPanel(commandHandler)
+  override protected def initialize(): Unit =
+    window.start()
 
-  private val presenter = GamePresenter(
-    controller, Seq(board, side), task => Swing.onEDT(task()))
+  override protected def shutdown(): Unit =
+    window.stop()
 
-  override protected val frame: MainFrame = new MainFrame:
-    title = "Monopoly"
-    preferredSize = new Dimension(1120, 760)
-    minimumSize = new Dimension(900, 650)
 
-    contents = new BorderPanel:
-      layout(board) = BorderPanel.Position.Center
-      layout(side) = BorderPanel.Position.East
+object MonopolyGUI:
 
-  override def start(): Unit =
-    presenter.start()
-    super.start()
+  def apply(controller: Controller): MonopolyGUI =
+    val commandHandler = CommandHandler(controller)
 
-  override def stop(): Unit =
-    presenter.stop()
-    super.stop()
+    val board = new BoardPanel
+    val side = new PlayerPanel(commandHandler)
+
+    val frame = new MainFrame:
+      title = "Monopoly"
+      preferredSize = new Dimension(1120, 760)
+      minimumSize = new Dimension(900, 650)
+
+      contents = new BorderPanel:
+        layout(board) = BorderPanel.Position.Center
+        layout(side) = BorderPanel.Position.East
+
+    new MonopolyGUI(controller, board, side, frame)
