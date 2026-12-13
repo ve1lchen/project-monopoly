@@ -1,32 +1,24 @@
-import controller.GameController
-import model.GameState
-import view.*
-
-import scala.concurrent.ExecutionContext.Implicits.global
-import scala.swing.Swing
+import view.GameApplication
+import view.console.{ConsolePlayerSelection, ConsoleUI}
+import view.gui.{GUIApplication, MonopolyGUI}
 
 object monopoly:
 
   def main(args: Array[String]): Unit =
 
-    ConsoleSetup.start()
+    val application =
+      new GameApplication(
+        selectionUIFactories = submit =>
+          Vector(
+            new GUIApplication(submit),
+            new ConsolePlayerSelection(submit)
+          ),
+        gameUIs = session =>
+          Vector(
+            new ConsoleUI(session.controller),
+            new MonopolyGUI(session.controller)
+          )
+      )
 
-    Swing.onEDT {
-      MainMenu.show()
-    }
-
-    PlayerSelection.result.foreach { players =>
-      val controller =
-        GameController(GameState(players = players))
-
-      val ui = ConsoleUI(controller)
-      ui.start()
-
-      Swing.onEDT {
-        GUISetup.close()
-        MainMenu.close()
-
-        val gui = MonopolyGUI(controller)
-        gui.show()
-      }
-    }
+    application.start()
+    

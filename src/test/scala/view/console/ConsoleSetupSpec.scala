@@ -1,10 +1,11 @@
-package view
+package view.console
 
-import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
-import java.nio.charset.StandardCharsets.UTF_8
 import model.Player
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
+import java.nio.charset.StandardCharsets.UTF_8
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers:
   private def runSetup(input: String): (Vector[Player], String) =

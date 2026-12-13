@@ -1,7 +1,9 @@
-package view
+package view.gui
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.MainMenu
+
 import scala.swing.*
 
 class MainMenuSpec extends AnyWordSpec with Matchers:
@@ -15,7 +17,7 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
         MainMenu.newGameButton.text shouldBe "New Game"
       }
 
-      MainMenu.close()
+      MainMenu.hide()
 
     "display an Exit button" in:
       MainMenu.show()
@@ -24,4 +26,4 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
         MainMenu.exitButton.text shouldBe "Exit"
       }
 
-      MainMenu.close()
+      MainMenu.hide()

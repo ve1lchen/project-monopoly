@@ -1,8 +1,9 @@
-package view
+package view.gui
 
 import org.scalatest.BeforeAndAfterEach
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.GUISetup
 
 class GUISetupSpec extends AnyWordSpec with Matchers with BeforeAndAfterEach:
 
@@ -13,6 +14,6 @@ class GUISetupSpec extends AnyWordSpec with Matchers with BeforeAndAfterEach:
 
     "close the player setup window" in:
       GUISetup.show()
-      GUISetup.close()
+      GUISetup.hide()
 
       succeed

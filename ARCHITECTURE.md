@@ -11,7 +11,7 @@ A GUI and further game rules are planned.
 
 ```mermaid
 flowchart TD
-    Main["monopoly.main"] --> UI["view.ConsoleUI"]
+    Main["monopoly.main"] --> UI["view.console.ConsoleUI"]
     Main --> GC["controller.GameController"]
     UI --> GC
     UI -. "implements" .-> O["controller.Observer"]

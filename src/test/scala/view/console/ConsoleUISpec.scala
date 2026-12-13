@@ -1,12 +1,10 @@
-package view
+package view.console
 
 import controller.GameController
 import model.*
-import model.{FixedDice, GameState, Player}
-import model.{AwaitingActionState, AwaitingRollState}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.ConsoleUI
+import view.console.ConsoleUI
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream, PrintStream}
 import java.nio.charset.StandardCharsets.UTF_8

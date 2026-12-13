@@ -9,5 +9,8 @@ trait Observable:
   def addObserver(observer: Observer): Unit =
     observers = observers :+ observer
 
+  def removeObserver(observer: Observer): Unit =
+    observers = observers.filterNot(_ == observer)
+
   protected def notifyObservers(): Unit =
     observers.foreach(_.update())

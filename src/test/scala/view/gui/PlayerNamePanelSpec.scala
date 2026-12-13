@@ -1,12 +1,13 @@
-package view
+package view.gui
 
-import org.scalatest.wordspec.AnyWordSpec
-import org.scalatest.matchers.should.Matchers
 import org.scalatest.BeforeAndAfterEach
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
+import view.gui.PlayerNamePanel
 
-import scala.swing.*
-import scala.compiletime.uninitialized
 import java.awt.Color
+import scala.compiletime.uninitialized
+import scala.swing.*
 
 class PlayerNamePanelSpec
   extends AnyWordSpec
@@ -23,12 +24,12 @@ class PlayerNamePanelSpec
       sut.component.background shouldBe new Color(30, 100, 70)
 
     "initially contain no player fields" in:
-      sut.getNames shouldBe Vector.empty
+      sut.playerNames shouldBe Vector.empty
 
     "create exactly one player field when the count is one" in:
-      sut.updatePlayerCount(1)
+      sut.setPlayerCount(1)
 
-      sut.getNames shouldBe Vector("Player 1")
+      sut.playerNames shouldBe Vector("Player 1")
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
@@ -47,9 +48,9 @@ class PlayerNamePanelSpec
       field.columns shouldBe 15
 
     "create the correct number of fields for multiple players" in:
-      sut.updatePlayerCount(3)
+      sut.setPlayerCount(3)
 
-      sut.getNames shouldBe Vector(
+      sut.playerNames shouldBe Vector(
         "Player 1",
         "Player 2",
         "Player 3"
@@ -82,7 +83,7 @@ class PlayerNamePanelSpec
       fields.foreach(_.columns shouldBe 15)
 
     "place each label before its corresponding text field" in:
-      sut.updatePlayerCount(3)
+      sut.setPlayerCount(3)
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
@@ -93,7 +94,7 @@ class PlayerNamePanelSpec
       }
 
     "insert a vertical strut of 10 pixels after every player field" in:
-      sut.updatePlayerCount(3)
+      sut.setPlayerCount(3)
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
@@ -105,7 +106,7 @@ class PlayerNamePanelSpec
       }
 
     "return the current field values in player order" in:
-      sut.updatePlayerCount(3)
+      sut.setPlayerCount(3)
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
@@ -116,10 +117,10 @@ class PlayerNamePanelSpec
       fields(1).text = "Bob"
       fields(2).text = "Charlie"
 
-      sut.getNames shouldBe Vector("Alice", "Bob", "Charlie")
+      sut.playerNames shouldBe Vector("Alice", "Bob", "Charlie")
 
     "trim leading and trailing whitespace from player names" in:
-      sut.updatePlayerCount(3)
+      sut.setPlayerCount(3)
 
       val fields = sut.component.asInstanceOf[BoxPanel]
         .contents.collect { case field: TextField => field }
@@ -128,10 +129,10 @@ class PlayerNamePanelSpec
       fields(1).text = "\tBob\t"
       fields(2).text = " Charlie "
 
-      sut.getNames shouldBe Vector("Alice", "Bob", "Charlie")
+      sut.playerNames shouldBe Vector("Alice", "Bob", "Charlie")
 
     "return empty strings when player fields contain only whitespace" in:
-      sut.updatePlayerCount(2)
+      sut.setPlayerCount(2)
 
       val fields = sut.component.asInstanceOf[BoxPanel]
         .contents.collect { case field: TextField => field }
@@ -139,10 +140,10 @@ class PlayerNamePanelSpec
       fields.head.text = "   "
       fields(1).text = "\t\n"
 
-      sut.getNames shouldBe Vector("", "")
+      sut.playerNames shouldBe Vector("", "")
 
     "replace the previous fields when the player count increases" in:
-      sut.updatePlayerCount(2)
+      sut.setPlayerCount(2)
 
       val oldFields = sut.component.asInstanceOf[BoxPanel]
         .contents.collect { case field: TextField => field }
@@ -150,9 +151,9 @@ class PlayerNamePanelSpec
       oldFields.head.text = "Alice"
       oldFields(1).text = "Bob"
 
-      sut.updatePlayerCount(4)
+      sut.setPlayerCount(4)
 
-      sut.getNames shouldBe Vector(
+      sut.playerNames shouldBe Vector(
         "Player 1",
         "Player 2",
         "Player 3",
@@ -165,10 +166,10 @@ class PlayerNamePanelSpec
       panel.contents.collect { case _: TextField => 1 }.size shouldBe 4
 
     "replace the previous fields when the player count decreases" in:
-      sut.updatePlayerCount(4)
-      sut.updatePlayerCount(2)
+      sut.setPlayerCount(4)
+      sut.setPlayerCount(2)
 
-      sut.getNames shouldBe Vector("Player 1", "Player 2")
+      sut.playerNames shouldBe Vector("Player 1", "Player 2")
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
@@ -177,7 +178,7 @@ class PlayerNamePanelSpec
       panel.contents.collect { case _: Label => 1 }.size shouldBe 2
 
     "discard previously entered names when the player count is updated" in:
-      sut.updatePlayerCount(2)
+      sut.setPlayerCount(2)
 
       val fields = sut.component.asInstanceOf[BoxPanel]
         .contents.collect { case field: TextField => field }
@@ -185,17 +186,17 @@ class PlayerNamePanelSpec
       fields.head.text = "Alice"
       fields(1).text = "Bob"
 
-      sut.updatePlayerCount(2)
+      sut.setPlayerCount(2)
 
-      sut.getNames shouldBe Vector("Player 1", "Player 2")
+      sut.playerNames shouldBe Vector("Player 1", "Player 2")
 
     "allow updating the player count repeatedly" in:
-      sut.updatePlayerCount(2)
-      sut.updatePlayerCount(5)
-      sut.updatePlayerCount(1)
-      sut.updatePlayerCount(3)
+      sut.setPlayerCount(2)
+      sut.setPlayerCount(5)
+      sut.setPlayerCount(1)
+      sut.setPlayerCount(3)
 
-      sut.getNames shouldBe Vector(
+      sut.playerNames shouldBe Vector(
         "Player 1",
         "Player 2",
         "Player 3"
@@ -205,20 +206,20 @@ class PlayerNamePanelSpec
 
     "reject a player count of zero" in:
       val exception = intercept[IllegalArgumentException] {
-        sut.updatePlayerCount(0)
+        sut.setPlayerCount(0)
       }
 
       exception.getMessage should include("Player count must be positive")
 
     "reject negative player counts" in:
       val exception = intercept[IllegalArgumentException] {
-        sut.updatePlayerCount(-1)
+        sut.setPlayerCount(-1)
       }
 
       exception.getMessage should include("Player count must be positive")
 
     "reject invalid updates without destroying the existing state" in:
-      sut.updatePlayerCount(2)
+      sut.setPlayerCount(2)
 
       val fields = sut.component.asInstanceOf[BoxPanel]
         .contents.collect { case field: TextField => field }
@@ -227,10 +228,10 @@ class PlayerNamePanelSpec
       fields(1).text = "Bob"
 
       intercept[IllegalArgumentException] {
-        sut.updatePlayerCount(0)
+        sut.setPlayerCount(0)
       }
 
-      sut.getNames shouldBe Vector("Alice", "Bob")
+      sut.playerNames shouldBe Vector("Alice", "Bob")
 
       val panel = sut.component.asInstanceOf[BoxPanel]
       panel.contents.size shouldBe 6

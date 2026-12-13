@@ -1,14 +1,15 @@
-package view
+package view.gui
 
 import controller.Controller
 import model.GameState
+import view.gui.GameStateRenderer
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
 final class PlayerPanel(controller: Controller)
-  extends BorderPanel with Renderable:
+  extends BorderPanel with GameStateRenderer:
 
   private val heading = new Label("Players"):
     font = new Font("SansSerif", Font.BOLD, 18)

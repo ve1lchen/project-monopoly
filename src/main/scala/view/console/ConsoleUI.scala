@@ -1,14 +1,16 @@
-package view
+package view.console
+
 import controller.{Controller, Observer}
 import model.PropertyField
+import view.GameUI
 
 import scala.io.StdIn.readLine
 
-class ConsoleUI(controller: Controller) extends Observer:
+class ConsoleUI(controller: Controller) extends GameUI with Observer:
 
   controller.addObserver(this)
 
-  def start(): Unit =
+  override def start(): Unit =
     val consoleThread = new Thread(
       () => run(),
       "Monopoly-Console"
@@ -16,6 +18,8 @@ class ConsoleUI(controller: Controller) extends Observer:
 
     consoleThread.setDaemon(false)
     consoleThread.start()
+
+  override def stop(): Unit = exitResults()
 
   override def update(): Unit =
     render()
