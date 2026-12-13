@@ -1,67 +1,101 @@
 package view.console
 
 import model.{GameSetup, Player}
-import view.PlayerSelection
+import view.{ManagedLifecycle, PlayerSelection}
 
 import java.util.concurrent.atomic.AtomicBoolean
+import scala.annotation.tailrec
 import scala.io.StdIn.readLine
 import scala.util.Try
 
 final class ConsolePlayerSelection(
                                     onPlayersSelected: Vector[Player] => Unit
-                                  ) extends PlayerSelection:
+                                  ) extends ManagedLifecycle with PlayerSelection:
 
   private val running = new AtomicBoolean(false)
 
-  override def start(): Unit =
-    if running.compareAndSet(false, true) then
-      val worker = new Thread(
-        () => run(),
-        "Monopoly-Player-Selection"
-      )
+  override protected def doStart(): Unit =
+    running.set(true)
 
-      worker.setDaemon(true)
-      worker.start()
+    val worker = new Thread(
+      () => run(),
+      "Monopoly-Player-Selection"
+    )
 
-  override def stop(): Unit =
+    worker.setDaemon(true)
+    worker.start()
+
+  override protected def doStop(): Unit =
     running.set(false)
 
   private def run(): Unit =
     try
-      selectPlayers().foreach { players =>
-        if running.compareAndSet(true, false) then
-          onPlayersSelected(players)
-      }
+      selectPlayers() match
+        case Some(players) =>
+          if running.compareAndSet(true, false) then
+            onPlayersSelected(players)
+
+        case None => ()
     finally
       running.set(false)
 
   private def selectPlayers(): Option[Vector[Player]] =
-    readPlayerCount().flatMap { count =>
-      val names = Vector.tabulate(count) { index =>
-        readLine(s"Enter Player ${index + 1} name: ")
-      }
+    readPlayerCount() match
+      case Some(count) =>
+        readPlayerNames(count) match
+          case Some(names) if running.get() =>
+            GameSetup.createPlayers(names) match
+              case Right(players) =>
+                Some(players)
 
-      if running.get() then
-        GameSetup.createPlayers(names) match
-          case Right(players) => Some(players)
-          case Left(error) =>
-            println(error)
+              case Left(error) =>
+                if running.get() then
+                  println(error)
+                None
+
+          case _ =>
             None
-      else
+
+      case None =>
         None
-    }
 
+  @tailrec
   private def readPlayerCount(): Option[Int] =
-    while running.get() do
-      val count = Try(
-        readLine("Enter players count: ").toInt
-      ).toOption
+    if !running.get() then
+      None
+    else
+      val input = readLine("Enter players count: ")
 
-      count match
-        case Some(number) if GameSetup.isValidPLayerCount(number) =>
-          return Some(number)
+      if !running.get() then
+        None
+      else
+        Try(input.toInt).toOption match
+          case Some(number) if GameSetup.isValidPLayerCount(number) =>
+            Some(number)
 
-        case _ =>
-          println("Enter players count from 2 to 4.")
+          case _ =>
+            if running.get() then
+              println("Enter players count from 2 to 4.")
 
-    None
+            readPlayerCount()
+
+  private def readPlayerNames(count: Int): Option[Vector[String]] =
+    val names = Vector.newBuilder[String]
+
+    var index = 0
+    var cancelled = false
+
+    while index < count && !cancelled do
+      if !running.get() then
+        cancelled = true
+      else
+        val name = readLine(s"Enter Player ${index + 1} name: ")
+
+        if !running.get() then
+          cancelled = true
+        else
+          names += name
+          index += 1
+
+    if cancelled then None
+    else Some(names.result())
