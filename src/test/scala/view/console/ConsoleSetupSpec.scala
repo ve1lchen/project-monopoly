@@ -1,35 +1,40 @@
 package view.console
 
-import model.Player
+import model.{GameSetup, Player}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 import java.nio.charset.StandardCharsets.UTF_8
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers:
-  private def runSetup(input: String): (Vector[Player], String) =
+  private def runSelection(input: String): (Vector[Player], String) =
     val in  = new ByteArrayInputStream(input.getBytes(UTF_8))
     val out = new ByteArrayOutputStream()
+    val selected = new CountDownLatch(1)
 
     var players = Vector.empty[Player]
+    val selection = new ConsolePlayerSelection(
+      result =>
+        players = result
+        selected.countDown()
+    )
 
     scala.Console.withIn(in) {
       scala.Console.withOut(out) {
-        ConsoleSetup.run(
-          isCompleted = () => false,
-          submit = result =>
-            players = result
-            true
-        )
+        selection.start()
+        selected.await(5, TimeUnit.SECONDS) shouldBe true
       }
     }
 
+    selection.stop()
     (players, out.toString(UTF_8))
 
-  "ConsoleSetup" should:
+  "ConsolePlayerSelection" should:
     "read player names" in:
-      val (players, output) = runSetup("2\nAlice\nRenee\n")
+      val (players, output) = runSelection("2\nAlice\nRenee\n")
 
       players shouldBe Vector(
         Player(name = "Alice", id = 0),
@@ -41,7 +46,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       output should include("Enter Player 2 name:")
 
     "ask again after non-numeric input" in:
-      val (players, output) = runSetup("abc\n2\nAlice\nRenee\n")
+      val (players, output) = runSelection("abc\n2\nAlice\nRenee\n")
 
       players.map(_.name) shouldBe Vector("Alice", "Renee")
       output should include("Enter players count from 2 to 4.")
@@ -49,13 +54,11 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
     "ask again after a number outside the allowed range" in:
       for invalidCount <- Vector(1, 5) do
         val (players, output) =
-          runSetup(s"$invalidCount\n2\nAlice\nRenee\n")
+          runSelection(s"$invalidCount\n2\nAlice\nRenee\n")
 
         players.map(_.name) shouldBe Vector("Alice", "Renee")
         output should include("Enter players count from 2 to 4.")
 
-    "show an error and ask again when a name is empty" in:
-      val (players, output) = runSetup("2\n\nRenee\n2\nAlice\nRenee\n")
-
-      output should include("Player names must not be empty.")
-      players.map(_.name) shouldBe Vector("Alice", "Renee")
+    "reject empty names during setup validation" in:
+      GameSetup.createPlayers(Vector("", "Renee")) shouldBe
+        Left("Player names must not be empty.")

@@ -1,19 +1,20 @@
 package view.gui
 
-import org.scalatest.BeforeAndAfterEach
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.GUISetup
 
-class GUISetupSpec extends AnyWordSpec with Matchers with BeforeAndAfterEach:
+class GUISetupSpec extends AnyWordSpec with Matchers:
 
   "GUISetup" should:
 
     "open the player setup window" in:
-      GUISetup.show()
+      val setup = new GUISetup(_ => (), () => ())
+      setup.start()
+      setup.stop()
 
     "close the player setup window" in:
-      GUISetup.show()
-      GUISetup.hide()
+      val setup = new GUISetup(_ => (), () => ())
+      setup.start()
+      setup.stop()
 
       succeed

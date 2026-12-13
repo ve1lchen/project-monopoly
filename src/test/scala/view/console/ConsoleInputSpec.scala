@@ -1,0 +1,83 @@
+package view.console
+
+import controller.GameController
+import model.*
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
+import view.Command
+
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+class ConsoleInputSpec extends AnyWordSpec with Matchers:
+
+  private def newController(): GameController =
+    GameController(
+      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      new FixedDice((2, 3))
+    )
+
+  "ConsoleCommandParser" should:
+    "map every supported input to its command" in:
+      List(
+        "1" -> Command.Roll,
+        "2" -> Command.Buy,
+        "3" -> Command.EndTurn,
+        "4" -> Command.Undo,
+        "5" -> Command.Redo
+      ).foreach: (input, command) =>
+        ConsoleCommandParser.parse(input) shouldBe Some(command)
+
+  "ConsoleInput" should:
+    "dispatch parsed commands and finish cleanly on exit" in:
+      val controller = newController()
+      val inputs = Iterator("1", "0", "2")
+      val finished = new CountDownLatch(1)
+      val input = ConsoleInput(
+        controller,
+        () => finished.countDown(),
+        () => inputs.next()
+      )
+
+      input.start()
+      finished.await(5, TimeUnit.SECONDS) shouldBe true
+      input.awaitTermination()
+      input.stop()
+
+      controller.getState.lastRoll shouldBe Some((0, (2, 3)))
+      inputs.toList shouldBe List("2")
+
+    "finish cleanly when input reaches end of file" in:
+      val controller = newController()
+      val finished = new CountDownLatch(1)
+      val input = ConsoleInput(
+        controller,
+        () => finished.countDown(),
+        () => null
+      )
+
+      input.start()
+      finished.await(5, TimeUnit.SECONDS) shouldBe true
+      input.awaitTermination()
+      input.stop()
+
+      controller.getState shouldBe newController().getState
+
+    "stop cleanly while waiting for input" in:
+      val controller = newController()
+      val waiting = new CountDownLatch(1)
+      val finished = new CountDownLatch(1)
+      val input = ConsoleInput(
+        controller,
+        () => finished.countDown(),
+        () =>
+          waiting.countDown()
+          new CountDownLatch(1).await()
+          null
+      )
+
+      input.start()
+      waiting.await(5, TimeUnit.SECONDS) shouldBe true
+      input.stop()
+      finished.await(5, TimeUnit.SECONDS) shouldBe true
+      input.awaitTermination()

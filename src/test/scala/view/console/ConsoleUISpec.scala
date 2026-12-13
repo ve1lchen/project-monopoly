@@ -14,12 +14,15 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
   private def newState(): GameState =
     GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
 
-  /*
-  Feeds the given lines to the UI as stdin and returns the controller (to check
-  the resulting game state) and the printed text. The text is normalized: ANSI escape
-  codes are removed, whitespace is collapsed and everything is lower-cased. So
-  spaces, line breaks, colors and letter case in the layout do not matter.
-  The input must end with "0", otherwise the UI loop never stops.
+  /**Feeds the given lines to the UI as stdin and returns the controller (to check
+   the resulting game state) and the printed text. The text is normalized: ANSI escape
+   codes are removed, whitespace is collapsed and everything is lower-cased. So
+   spaces, line breaks, colors and letter case in the layout do not matter.
+   The input must end with "0" or EOF so the UI input component can stop.
+   * @param input the commands
+   * @param state the state
+   * @param dice the dice
+   * @return
    */
   private def runUi(
       input: String,
@@ -34,7 +37,8 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
     scala.Console.withIn(in):
       scala.Console.withOut(printer):
-        ui.run()
+        ui.start()
+        ui.awaitInputTermination()
 
     (controller, normalize(out.toString(UTF_8)))
 
@@ -62,15 +66,16 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
       scala.Console.withIn(input) {
         scala.Console.withOut(printer) {
-          ui.run()
+          ui.start()
+          ui.awaitInputTermination()
         }
       }
 
       output.toString(UTF_8) should include("\u001b[H\u001b[2J\u001b[3J")
 
-    "show results when the user exits" in:
+    "show results when the game is over" in:
       val controller = GameController(
-        GameState(Vector(Player("Alice"), Player("Renee"))),
+        GameState(Vector(Player("Alice"), Player("Renee"))).copy(isGameOver = true),
         new FixedDice((2, 3))
       )
       val ui      = ConsoleUI(controller)
@@ -80,17 +85,18 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
       scala.Console.withIn(input):
         scala.Console.withOut(printer):
-          ui.run()
+          ui.start()
+          ui.awaitInputTermination()
 
       val text = output.toString(UTF_8)
       text should include("RESULTS")
       text should include("Alice")
       text should include("Renee")
 
-    "print the names of all players when the user exits" in:
+    "not show results when the user exits before the game is over" in:
       val (_, text) = runUi("0\n")
       text should include("alice")
-      text should include("renee")
+      text should not include "results"
 
     "show the current player and his money on the first screen" in:
       val (controller, text) = runUi("0\n")
@@ -172,9 +178,9 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       val (controller, text) = runUi("abc\n9\n\n0\n")
       controller.getState shouldBe newState()
       text should include("alice")
-      text should include("renee")
+      text.sliding(2).count(_ == ">>") shouldBe 4
 
-    "show the money of every player in the results" in:
+    "display the money of every player" in:
       val (_, text) = runUi("1\n2\n3\n0\n")
       text should include(remainingMoney.toString)
       text should include("1500")
@@ -188,13 +194,13 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       text should include("last roll: -")
 
     "show properties in result screen" in:
-      val (_, text) = runUi("1\n2\n3\n1\n3\n1\n3\n1\n3\n1\n2\n3\n0\n")
-      text should include("alice || 1125 || properties: 5, 15")
-      text should include("renee || 1475 || properties: ")
-      text should include("cost: 200 field has no owner")
-      text should include("last roll: - current field: start [1] roll")
-      text should not include "1, 2, 3"
-      text should include("------")
+      val state = newState().copy(
+        propertyMap = Map(5 -> 0, 15 -> 0),
+        isGameOver = true
+      )
+      val (_, text) = runUi("0\n", state)
+      text should include("alice || 1500 || properties: 5, 15")
+      text should include("renee || 1500 || properties: ")
 
     "show field owner" in:
       val (_, text) = runUi("1\n2\n0\n")

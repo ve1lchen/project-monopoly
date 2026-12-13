@@ -9,6 +9,7 @@ project/project/
 # IntelliJ IDEA
 .idea/
 *.iml
+.junie
 
 # Scala
 .metals/

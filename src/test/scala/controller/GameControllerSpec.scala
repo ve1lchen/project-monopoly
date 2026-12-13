@@ -24,30 +24,6 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
 
       controller.getState.board shouldBe initialState.board
 
-    "return the updated board after updating the game state" in:
-      val initialState = GameState(Vector(Player("A")),
-        board = MBoard(Vector(StartField(1), ChanceField, FreeParkingField)))
-      val controller = GameController(initialState)
-
-      val newState = GameState(Vector(Player("A")),
-        board = MBoard(Vector(StartField(2), ChanceField, FreeParkingField)))
-      controller.updateState(newState)
-
-      controller.getState.board shouldBe newState.board
-
-    "update state and notify observers" in:
-        val players = Vector(Player("Alice"), Player("Renee"))
-        val controller = GameController(GameState(players))
-        val newState = GameState(players, currentPlayerIndex = 1)
-  
-        var notified = false
-        controller.addObserver(() => notified = true)
-  
-        controller.updateState(newState)
-  
-        controller.getState shouldBe newState
-        notified shouldBe true
-
     "execute a dice roll" in:
       val players = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))

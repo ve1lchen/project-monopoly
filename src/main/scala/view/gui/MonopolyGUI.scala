@@ -9,12 +9,13 @@ import scala.swing.*
 final class MonopolyGUI private (
                                   controller: Controller,
                                   board: BoardPanel,
-                                  side: PlayerPanel,
+                                  players: PlayerPanel,
+                                  actions: GameActionPanel,
                                   frame: MainFrame
                                 ) extends PresentedGameUI(
   new GamePresenter(
     controller,
-    CompositeRenderer(Seq(board, side)),
+    CompositeRenderer(Seq(board, players, actions)),
     SwingScheduler
   )
 ):
@@ -34,7 +35,12 @@ object MonopolyGUI:
     val commandHandler = CommandHandler(controller)
 
     val board = new BoardPanel
-    val side = new PlayerPanel(commandHandler)
+    val players = new PlayerPanel
+    val actions = new GameActionPanel(commandHandler)
+
+    val side = new BorderPanel:
+      layout(players) = BorderPanel.Position.Center
+      layout(actions) = BorderPanel.Position.South
 
     val frame = new MainFrame:
       title = "Monopoly"
@@ -45,4 +51,4 @@ object MonopolyGUI:
         layout(board) = BorderPanel.Position.Center
         layout(side) = BorderPanel.Position.East
 
-    new MonopolyGUI(controller, board, side, frame)
+    new MonopolyGUI(controller, board, players, actions, frame)

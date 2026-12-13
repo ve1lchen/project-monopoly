@@ -2,7 +2,6 @@ package view.gui
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.MainMenu
 
 import scala.swing.*
 
@@ -11,19 +10,29 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
   "The MainMenu" should:
 
     "display a New Game button" in:
-      MainMenu.show()
+      var newGameStarted = false
+      val menu = new MainMenu(() => newGameStarted = true)
+      menu.start()
 
-      Swing.onEDTWait {
-        MainMenu.newGameButton.text shouldBe "New Game"
-      }
-
-      MainMenu.hide()
+      try
+        Swing.onEDTWait {
+          menu.newGameButton.text shouldBe "New Game"
+          menu.newGameButton.peer.doClick()
+        }
+        newGameStarted shouldBe true
+      finally
+        menu.stop()
 
     "display an Exit button" in:
-      MainMenu.show()
+      var exited = false
+      val menu = new MainMenu(() => (), () => exited = true)
+      menu.start()
 
-      Swing.onEDTWait {
-        MainMenu.exitButton.text shouldBe "Exit"
-      }
-
-      MainMenu.hide()
+      try
+        Swing.onEDTWait {
+          menu.exitButton.text shouldBe "Exit"
+          menu.exitButton.peer.doClick()
+        }
+        exited shouldBe true
+      finally
+        menu.stop()

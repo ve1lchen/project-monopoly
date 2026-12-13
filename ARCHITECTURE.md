@@ -3,41 +3,85 @@
 ## Current Scope
 
 This university project implements Monopoly in Scala 3 with sbt and ScalaTest.
-The current console prototype supports rolling dice, moving around a board,
-buying properties, switching turns and displaying results when the user exits.
-A GUI and further game rules are planned.
+The view layer provides console and Swing front ends, player selection, a Swing
+menu and setup flow, a rendered game board, player status, and shared command
+handling. Both game front ends use the same controller and view-state updates;
+additional game rules remain incomplete.
 
 ## Components and Dependencies
 
 ```mermaid
-flowchart TD
-    Main["monopoly.main"] --> UI["view.console.ConsoleUI"]
-    Main --> GC["controller.GameController"]
-    UI --> GC
-    UI -. "implements" .-> O["controller.Observer"]
-    GC --> O
-    GC --> D["model.Dice"]
-    GC --> GS["model.GameState"]
-    GC --> B["model.Board"]
-    GC --> F["model.Field"]
-    GS --> P["model.Player"]
-    GS --> B
-    B --> F
-    DB["model.DummyBoard (temporary)"] -. "implements" .-> B
-    DF["model.DummyField (temporary)"] -. "implements" .-> F
-    DB --> DF
+flowchart LR
+    Main["monopoly.main"] --> App["GameApplication"]
+    App --> Selection["PlayerSelectionSession"]
+    App --> Launcher["GameLauncher"]
+    Selection --> ConsoleSelect["ConsolePlayerSelection"]
+    Selection --> GUIApp["GUIApplication"]
+    GUIApp --> Menu["MainMenu"]
+    GUIApp --> Setup["GUISetup"]
+    Setup --> Names["PlayerNamePanel"]
+    Launcher --> Session["GameSession"]
+    Session --> Controller["Controller / GameController"]
+    Session --> ConsoleUI["ConsoleUI"]
+    Session --> SwingUI["MonopolyGUI"]
+    ConsoleUI --> Input["ConsoleInput"]
+    ConsoleUI --> Presenter["GamePresenter"]
+    Input --> Parser["ConsoleCommandParser"]
+    Input --> Handler["CommandHandler"]
+    SwingUI --> Presenter
+    SwingUI --> Board["BoardPanel"]
+    SwingUI --> Players["PlayerPanel"]
+    SwingUI --> Actions["GameActionPanel"]
+    Actions --> Handler
+    Handler --> Controller
+    Controller -. "notifies" .-> Presenter
+    Presenter --> ConsoleRenderer["ConsoleRenderer"]
+    Presenter --> Composite["CompositeRenderer"]
+    Composite --> Board
+    Composite --> Players
+    Composite --> Actions
+    ConsoleRenderer -. "implements" .-> Renderer["StateRenderer"]
+    Composite -. "implements" .-> Renderer
+    Board -. "implements" .-> Renderer
+    Players -. "implements" .-> Renderer
+    Actions -. "implements" .-> Renderer
+    Controller --> Dice["Dice"]
+    Controller --> State["GameState"]
+    State --> Player["Player"]
+    State --> BoardModel["Board"]
+    BoardModel --> Field["Field"]
 ```
 
-Solid arrows show dependencies; dashed arrows show interface implementations.
+Solid arrows show composition or dependencies; dashed arrows show observer or
+renderer-contract relationships. `ConsoleInput` parses console keys and dispatches
+the shared commands; Swing actions dispatch those same commands directly.
 
 | Component | Current responsibility and status |
 |---|---|
+| `GameApplication` | Composition root that wires player-selection components, launches game sessions and attaches both active game front ends. |
+| `PlayerSelectionSession` | Coordinates selection UIs; the first valid submission stops the selection components and starts the game flow. |
+| `GameLauncher` / `GameSession` | Create the controller for selected players and manage the attached game UIs' lifecycle. |
+| `ManagedLifecycle` / `ManagedSession` | Provide idempotent component lifecycle and lifecycle coordination for attached screens and game UIs. |
+| `GUIApplication` | Switches between the Swing main menu and player setup screens. |
+| `MainMenu` / `GUISetup` | Provide menu and player setup screens; `PlayerNamePanel` manages the editable player-name fields. |
+| `ConsolePlayerSelection` | Reads and validates console player count and names before submitting a selection. |
+| `ConsoleUI` | Composes console input, the shared presenter and console rendering, and owns the front-end lifecycle. |
+| `ConsoleInput` | Owns the console read/parse/dispatch loop and stops on exit, EOF or game over. |
+| `ConsoleCommandParser` | Maps console keys `1`–`5` to the shared `Command` values. |
+| `CommandHandler` | Maps shared commands to controller operations for both front ends. |
+| `MonopolyGUI` | Composes the Swing board, player display and action controls with the shared presenter. |
+| `BoardPanel` | Renders board fields, prices and player markers. |
+| `PlayerPanel` | Renders player names, balances, positions and the current-player marker. |
+| `GameActionPanel` | Binds Swing buttons to shared commands and updates their enabled state from `ViewState`. |
+| `GamePresenter` | Observes controller changes and sends the current `ViewState` to the configured renderer. |
+| `CompositeRenderer` / `StateRenderer` | Fan out and define the shared state-rendering contract; Swing composes board, player and action renderers. |
+| `ViewState` | Shared snapshot of the current `GameState` and undo/redo availability used by renderers. |
+| `ConsoleRenderer` | Renders the console game screen and the results screen when the game is over. |
 | `Player` | Immutable player data; `pay`, `receive` and `changePosition`. Jail, vacation and bankruptcy flags are stored, but their rules are unfinished. |
 | `Dice` | Interface for rolling two dice. `RandomDice` generates values; `FixedDice` supplies deterministic values for tests. |
 | `GameState` | Immutable players, current player index, property ownership, board, last roll and turn phase. Includes a standalone game-over check. |
 | `GameController` | Holds the current state, coordinates rolls, turn changes and purchases, and notifies observers after successful state changes. Further rules are unfinished. |
 | `Observer` | Defines `update(): Unit` for change notifications. |
-| `ConsoleUI` | Reads commands, observes the controller, renders the current state and displays results on exit. |
 | `Board` | Interface exposing `size: Int` and `getField(position: Int): Field`. |
 | `Field` | Interface exposing `cost`, `rent`, `name` and `fieldType`. |
 | `FieldType` | Initial enum of field categories; most category-specific actions are not implemented. |
@@ -49,31 +93,40 @@ The turn phases are `TurnPhase.turnPhases.AwaitingRoll` and `AwaitingAction`.
 
 ```mermaid
 sequenceDiagram
-    participant UI as ConsoleUI
-    participant C as GameController
+    participant I as ConsoleInput / GameActionPanel
+    participant H as CommandHandler
+    participant C as Controller
     participant D as Dice
     participant S as GameState
+    participant P as GamePresenter
+    participant R as StateRenderer
 
-    UI->>C: rollDice()
+    I->>H: execute(Command.Roll)
+    H->>C: rollDice()
     Note over C: Only in AwaitingRoll
     C->>D: roll()
     D-->>C: (3, 4)
     C->>S: movePlayer((3, 4))
     S-->>C: Updated state in AwaitingAction
-    C->>UI: update()
-    UI->>C: getState / field queries
-    Note over UI: Render updated state
+    C-->>P: update()
+    P->>C: getViewState()
+    P->>R: render(ViewState)
+    Note over R: ConsoleRenderer or the Swing renderer composition
     opt Buy current property
-        UI->>C: buyProperty()
+        I->>H: execute(Command.Buy)
+        H->>C: buyProperty()
         Note over C: Validate ownership, field type and funds
         Note over C: On success, replace state and notify observers
-        C-->>UI: ResultStatus
+        C-->>P: update()
+        P->>R: render(ViewState)
     end
-    UI->>C: endTurn()
+    I->>H: execute(Command.EndTurn)
+    H->>C: endTurn()
     Note over C: Only in AwaitingAction
     C->>S: nextTurn(isDouble)
     S-->>C: Updated state in AwaitingRoll
-    C->>UI: update()
+    C-->>P: update()
+    P->>R: render(ViewState)
 ```
 
 Movement wraps using `board.size`. A double keeps the current player for another
@@ -110,10 +163,10 @@ uses this default. Tests also rely on the placeholder layout and prices.
 
 ## Testing and Build
 
-Tests use ScalaTest `AnyWordSpec` and `Matchers`. Model, controller and view tests
-are organized into matching packages; `MonopolySpec` tests the entry point.
-UI tests provide input streams and capture output. `FixedDice` makes movement
-deterministic.
+Tests use ScalaTest `AnyWordSpec` and `Matchers`. View tests cover console input,
+command dispatch, rendering, lifecycle cleanup, Swing action controls and menu
+screens. Console tests provide input streams and capture output; `FixedDice`
+makes movement deterministic.
 
 ```sh
 sbt test
@@ -137,4 +190,3 @@ guarantee that all edge cases and game rules have been tested.
 - Validate player identity and state inputs, and clarify the `lastRoll` contract.
 - Validate initial `FixedDice` values consistently with `setValues`.
 - Add tests for these edge cases and observer notifications.
-- Add a main menu, full board rendering and a GUI in later stages.
