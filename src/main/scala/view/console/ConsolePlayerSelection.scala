@@ -13,8 +13,6 @@ final class ConsolePlayerSelection(
 
   private val running = new AtomicBoolean(false)
 
-  private var thread: Option[Thread] = None
-
   override def start(): Unit =
     if running.compareAndSet(false, true) then
       val worker = new Thread(
@@ -23,38 +21,47 @@ final class ConsolePlayerSelection(
       )
 
       worker.setDaemon(true)
-      thread = Some(worker)
       worker.start()
 
   override def stop(): Unit =
     running.set(false)
-    thread.foreach(_.interrupt())
-    thread = None
 
   private def run(): Unit =
-    while running.get() do
+    try
+      selectPlayers().foreach { players =>
+        if running.compareAndSet(true, false) then
+          onPlayersSelected(players)
+      }
+    finally
+      running.set(false)
 
+  private def selectPlayers(): Option[Vector[Player]] =
+    readPlayerCount().flatMap { count =>
+      val names = Vector.tabulate(count) { index =>
+        readLine(s"Enter Player ${index + 1} name: ")
+      }
+
+      if running.get() then
+        GameSetup.createPlayers(names) match
+          case Right(players) => Some(players)
+          case Left(error) =>
+            println(error)
+            None
+      else
+        None
+    }
+
+  private def readPlayerCount(): Option[Int] =
+    while running.get() do
       val count = Try(
         readLine("Enter players count: ").toInt
-      )
+      ).toOption
 
       count match
-
-        case scala.util.Success(number)
-          if GameSetup.isValidPLayerCount(number) =>
-
-          val names = Vector.tabulate(number) { index =>
-            readLine(s"Enter Player ${index + 1} name: ")
-          }
-
-          if running.get() then
-            GameSetup.createPlayers(names) match
-              case Right(players) =>
-                running.set(false)
-                onPlayersSelected(players)
-
-              case Left(error) =>
-                println(error)
+        case Some(number) if GameSetup.isValidPLayerCount(number) =>
+          return Some(number)
 
         case _ =>
           println("Enter players count from 2 to 4.")
+
+    None

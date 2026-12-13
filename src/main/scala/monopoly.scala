@@ -13,10 +13,10 @@ object monopoly:
             new GUIApplication(submit),
             new ConsolePlayerSelection(submit)
           ),
-        gameUIs = session =>
+        gameUIs = controller =>
           Vector(
-            new ConsoleUI(session.controller),
-            new MonopolyGUI(session.controller)
+            new ConsoleUI(controller),
+            new MonopolyGUI(controller)
           )
       )
 

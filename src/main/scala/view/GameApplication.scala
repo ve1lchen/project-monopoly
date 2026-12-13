@@ -1,10 +1,11 @@
 package view
 
+import controller.Controller
 import model.Player
 
 final class GameApplication(
                              selectionUIFactories: (Vector[Player] => Unit) => Vector[PlayerSelection],
-                             gameUIs: GameSession => Vector[GameUI]
+                             gameUIs: Controller => Vector[GameUI]
                            ):
   private val launcher = new GameLauncher
 
@@ -20,6 +21,6 @@ final class GameApplication(
 
   private def startGame(players: Vector[Player]): Unit =
     val session = launcher.launch(players)
-    gameUIs(session).foreach(session.attach)
+    gameUIs(session.controller).foreach(session.attach)
     session.start()
     

@@ -160,9 +160,19 @@ case class GameState(
       .get(getCurrentPlayer.position)
       .flatMap: id =>
         players.find(_.id == id)
-        
-  def canBuy: Boolean = getCurrentFieldOwner.isEmpty
-    && getCurrentField().isInstanceOf[PropertyField]
+
+  def canBuy: Boolean =
+    val player = getCurrentPlayer
+
+    !isGameOver &&
+      !player.isBankrupt &&
+      getCurrentFieldOwner.isEmpty &&
+      (getCurrentField() match
+        case property: PropertyField =>
+          player.money >= property.price
+        case _ =>
+          false
+        )
   
   def canRoll: Boolean = turnState == AwaitingRollState
   def canEnd: Boolean = turnState == AwaitingActionState

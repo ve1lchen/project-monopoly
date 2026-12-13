@@ -2,14 +2,15 @@ package view.gui
 
 import controller.Controller
 import model.GameState
-import view.gui.GameStateRenderer
+import view.Command.*
+import view.{Command, CommandHandler, StateRenderer, ViewState}
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-final class PlayerPanel(controller: Controller)
-  extends BorderPanel with GameStateRenderer:
+final class PlayerPanel(commandHandler: CommandHandler)
+  extends BorderPanel with StateRenderer:
 
   private val heading = new Label("Players"):
     font = new Font("SansSerif", Font.BOLD, 18)
@@ -22,25 +23,20 @@ final class PlayerPanel(controller: Controller)
   private val undoButton = new Button("Undo")
   private val redoButton = new Button("Redo")
 
-  rollButton.reactions += { case ButtonClicked(_) =>
-    controller.rollDice()
-  }
+  private def bind(
+                    button: Button,
+                    command: Command
+                  ): Unit =
+    button.reactions += {
+      case ButtonClicked(_) =>
+        commandHandler.execute(command)
+    }
 
-  buyButton.reactions += { case ButtonClicked(_) =>
-    controller.buyProperty()
-  }
-
-  endButton.reactions += { case ButtonClicked(_) =>
-    controller.endTurn()
-  }
-
-  undoButton.reactions += { case ButtonClicked(_) =>
-    controller.undo()
-  }
-
-  redoButton.reactions += { case ButtonClicked(_) =>
-    controller.redo()
-  }
+  bind(rollButton, Command.Roll)
+  bind(buyButton, Command.Buy)
+  bind(endButton, Command.EndTurn)
+  bind(undoButton, Command.Undo)
+  bind(redoButton, Command.Redo)
 
   private val actions = new FlowPanel(FlowPanel.Alignment.Left)(
     rollButton,
@@ -57,8 +53,10 @@ final class PlayerPanel(controller: Controller)
   layout(playerScrollPane) = BorderPanel.Position.Center
   layout(actions) = BorderPanel.Position.South
 
-  override def render(state: GameState): Unit =
+  override def render(viewState: ViewState): Unit =
     playerList.contents.clear()
+
+    val state = viewState.gameState
 
     state.players.zipWithIndex.foreach { case (player, index) =>
 
@@ -86,5 +84,5 @@ final class PlayerPanel(controller: Controller)
 
     rollButton.enabled = state.canRoll
     endButton.enabled = state.canEnd
-    undoButton.enabled = controller.canUndo
-    redoButton.enabled = controller.canRedo
+    undoButton.enabled = viewState.canUndo
+    redoButton.enabled = viewState.canRedo

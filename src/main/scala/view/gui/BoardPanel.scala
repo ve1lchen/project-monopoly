@@ -1,12 +1,12 @@
 package view.gui
 
 import model.{ChanceField, GameState, PropertyField, TaxField}
-import view.gui.GameStateRenderer
+import view.{StateRenderer, ViewState}
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-final class BoardPanel extends GridPanel(11, 11) with GameStateRenderer:
+final class BoardPanel extends GridPanel(11, 11) with StateRenderer:
 
   private val cells: Array[Component] =
     Array.fill[Component](121) {
@@ -46,34 +46,35 @@ final class BoardPanel extends GridPanel(11, 11) with GameStateRenderer:
 
   contents ++= cells
 
-  override def render(state: GameState): Unit =
-    Swing.onEDT {
-      state.board.fields.zipWithIndex.foreach { case (space, i) =>
+  override def render(viewState: ViewState): Unit =
+    render(viewState.gameState)
 
-        if i < tileButtons.size then
+  private def render(state: GameState): Unit =
+    state.board.fields.zipWithIndex.foreach { case (space, i) =>
 
-          val playerMarkers =
-            state.players
-              .filter(_.position == i)
-              .map(_.name.take(1).toUpperCase)
-              .mkString(" ")
+      if i < tileButtons.size then
 
-          val price = space match
-            case p: PropertyField if !state.propertyMap.contains(i) =>
-              s"$$${p.price}"
-            case _ => ""
+        val playerMarkers =
+          state.players
+            .filter(_.position == i)
+            .map(_.name.take(1).toUpperCase)
+            .mkString(" ")
 
-          val button = tileButtons(i)
+        val price = space match
+          case p: PropertyField if !state.propertyMap.contains(i) =>
+            s"$$${p.price}"
+          case _ => ""
 
-          button.text =
-            s"<html><center>${space.name}<br>" +
-              s"<small>$price</small><br>" +
-              s"<b>$playerMarkers</b></center></html>"
+        val button = tileButtons(i)
 
-          button.background = space match
-            case _: PropertyField => new Color(245, 240, 220)
-            case ChanceField      => new Color(255, 190, 90)
-            case _: TaxField      => new Color(245, 210, 210)
-            case _                => new Color(250, 250, 240)
-      }
+        button.text =
+          s"<html><center>${space.name}<br>" +
+            s"<small>$price</small><br>" +
+            s"<b>$playerMarkers</b></center></html>"
+
+        button.background = space match
+          case _: PropertyField => new Color(245, 240, 220)
+          case ChanceField      => new Color(255, 190, 90)
+          case _: TaxField      => new Color(245, 210, 210)
+          case _                => new Color(250, 250, 240)
     }

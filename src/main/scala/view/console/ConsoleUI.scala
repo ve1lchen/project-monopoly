@@ -1,116 +1,66 @@
 package view.console
 
-import controller.{Controller, Observer}
-import model.PropertyField
-import view.GameUI
+import controller.Controller
+import view.{CommandHandler, GamePresenter, GameUI}
 
 import scala.io.StdIn.readLine
 
-class ConsoleUI(controller: Controller) extends GameUI with Observer:
+final class ConsoleUI(controller: Controller) extends GameUI:
 
-  controller.addObserver(this)
+  private val renderer = ConsoleRenderer
+
+  private val presenter =
+    GamePresenter(controller, Seq(renderer), task => task())
+
+  private val commandHandler =
+    CommandHandler(controller)
+
+  @volatile
+  private var running = false
+
+  private var consoleThread: Option[Thread] = None
 
   override def start(): Unit =
-    val consoleThread = new Thread(
-      () => run(),
-      "Monopoly-Console"
-    )
+    if !running then
+      running = true
+      presenter.start()
 
-    consoleThread.setDaemon(false)
-    consoleThread.start()
+      val thread = new Thread(
+        () => run(),
+        "Monopoly-Console"
+      )
 
-  override def stop(): Unit = exitResults()
+      consoleThread = Some(thread)
+      thread.start()
 
-  override def update(): Unit =
-    render()
+  override def stop(): Unit =
+    running = false
+    consoleThread.foreach(_.interrupt())
+    presenter.stop()
 
-  private def exitResults(): Unit =
-    val state = controller.getState
+  private def run(): Unit =
+    try
+      while running && !controller.getState.isGameOver do
+        readLine(">> ") match
+          case null =>
+            running = false
 
-    clearScreen()
-    println("============= RESULTS ============")
-    for player <- state.players do
-      println(s" ${player.name} || ${player.money} ||")
-      val property = state.propertyMap.collect:
-        case (fieldId, ownerId) if ownerId == player.id => fieldId
-      println(s"   Properties: ${property.mkString(", ")}")
-      println("-------------------------------------")
+          case input =>
+            input.trim match
+              case "0" =>
+                running = false
 
-  def run(): Unit =
-    var running = true
-    render()
+              case other =>
+                ConsoleCommandParser.parse(other) match
+                  case Some(command) =>
+                    commandHandler.execute(command)
 
-    while running && !controller.getState.isGameOver do
-      val input = readLine(">> ")
+                  case None =>
+                    renderer.render(controller.getViewState)
 
-      input match
-        case "0" =>
-          running = false
+    finally
+      if controller.getState.isGameOver then
+        renderer.renderResults(controller.getViewState)
 
-        case "1" =>
-          controller.rollDice()
-
-        case "2" =>
-          controller.buyProperty()
-
-        case "3" =>
-          controller.endTurn()
-
-        case "4" =>
-          controller.undo()
-
-        case "5" =>
-          controller.redo()
-
-        case _ =>
-          render()
-
-    exitResults()
-
-  private def render(): Unit =
-    val state        = controller.getState
-    val currentField = state.getCurrentField()
-
-    val rollText = state.lastRoll match
-      case Some(id, (a, b)) => s"${state.players(id).name}: $a & $b"
-      case None             => "-"
-
-    val propertyInfo = currentField match
-      case property: PropertyField =>
-        state.getCurrentFieldOwner match
-          case Some(owner) =>
-            s"\nOwner: ${owner.name}"
-          case None =>
-            s"\nCost: ${property.price}\nField has no owner"
-      case _ => ""
-
-    val menu =
-      List(
-        if state.canRoll then Some("[1] Roll") else None,
-        if state.canBuy then Some("[2] Buy") else None,
-        if state.canEnd then Some("[3] End turn") else None,
-        if controller.canUndo then Some("[4] Undo") else None,
-        if controller.canRedo then Some("[5] Redo") else None,
-      ).flatten.mkString("\n")
-
-    val field =
-      s"""
-         |======================== MONOPOLY ========================
-         |
-         |Current turn: ${state.getCurrentPlayer.name}
-         |Money: ${state.getCurrentPlayer.money}
-         |Last roll: $rollText
-         |
-         |Current field: ${currentField.name}$propertyInfo
-         |
-         |$menu
-         |
-         |[0] Exit
-         |""".stripMargin
-
-    clearScreen()
-    print(field)
-
-  private def clearScreen(): Unit =
-    print("\u001b[H\u001b[2J\u001b[3J")
-    Console.flush()
+      presenter.stop()
+      running = false

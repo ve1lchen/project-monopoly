@@ -1,50 +1,20 @@
 package view.gui
 
-import controller.{Controller, Observer}
-import model.GameState
+import controller.Controller
+import view.{CommandHandler, GamePresenter}
 
 import java.awt.Dimension
 import scala.swing.*
 
-trait GameStateRenderer:
-  def render(state: GameState): Unit
-
-
-final class GamePresenter(
-                           controller: Controller,
-                           renderers: Seq[GameStateRenderer]
-                         ) extends Observer:
-
-  @volatile
-  private var disposed = false
-
-  controller.addObserver(this)
-
-  Swing.onEDT {
-    refresh()
-  }
-
-  private def refresh(): Unit =
-    if !disposed then
-      val state = controller.getState
-      renderers.foreach(_.render(state))
-
-  override def update(): Unit =
-    Swing.onEDT {
-      refresh()
-    }
-
-  def dispose(): Unit =
-    disposed = true
-    controller.removeObserver(this)
-
-
 final class MonopolyGUI(controller: Controller) extends GUIGameUI:
 
-  private val board = new BoardPanel
-  private val side  = new PlayerPanel(controller)
+  private val commandHandler = CommandHandler(controller)
 
-  private val presenter = GamePresenter(controller, Seq(board, side))
+  private val board = new BoardPanel
+  private val side  = new PlayerPanel(commandHandler)
+
+  private val presenter = GamePresenter(
+    controller, Seq(board, side), task => Swing.onEDT(task()))
 
   override protected val frame: MainFrame = new MainFrame:
     title = "Monopoly"
@@ -55,6 +25,10 @@ final class MonopolyGUI(controller: Controller) extends GUIGameUI:
       layout(board) = BorderPanel.Position.Center
       layout(side) = BorderPanel.Position.East
 
+  override def start(): Unit =
+    presenter.start()
+    super.start()
+
   override def stop(): Unit =
-    presenter.dispose()
+    presenter.stop()
     super.stop()
