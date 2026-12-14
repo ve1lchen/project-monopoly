@@ -8,39 +8,25 @@ final class GUIApplication(
                             onExit: () => Unit = () => ()
                           ) extends ManagedLifecycle, PlayerSelection:
 
-  private lazy val mainMenu =
+  private lazy val mainMenu: MainMenu =
     new MainMenu(
-      onNewGame = () => showSetup(),
+      onNewGame = () => screenHost.showSetup(),
       onExit = () => onExit()
     )
 
   private lazy val setup: GUISetup =
     new GUISetup(
       onPlayersSelected = onPlayersSelected,
-      onBack = () => showMainMenu()
+      onBack = () => screenHost.showMainMenu()
     )
 
-  private var activeScreen: Option[ManagedLifecycle] = None
+  private lazy val screenHost = new ExclusiveScreenHost(
+    () => mainMenu,
+    () => setup
+  )
 
   override protected def doStart(): Unit =
-    showMainMenu()
+    screenHost.start()
 
   override protected def doStop(): Unit =
-    activeScreen.foreach(_.stop())
-    activeScreen = None
-
-  private def switchTo(
-                        next: ManagedLifecycle
-                      ): Unit =
-    if !activeScreen.contains(next) then
-      activeScreen.foreach(_.stop())
-      activeScreen = None
-
-      next.start()
-      activeScreen = Some(next)
-
-  private def showMainMenu(): Unit =
-    switchTo(mainMenu)
-
-  private def showSetup(): Unit =
-    switchTo(setup)
+    screenHost.stop()

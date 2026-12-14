@@ -10,13 +10,13 @@ final class ConsoleUI(
 ):
 
   private val renderer = ConsoleRenderer
-  private val input = ConsoleInput(controller, () => inputFinished())
+  private val input = ConsoleInput(
+    controller,
+    CommandHandler(controller),
+    () => inputFinished()
+  )
 
-  override protected def initialize(): Unit =
-    input.start()
-
-  override protected def shutdown(): Unit =
-    input.stop()
+  override protected def frontendLifecycle: Lifecycle = input
 
   private def inputFinished(): Unit =
     if controller.getState.isGameOver then

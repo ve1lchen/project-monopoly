@@ -1,11 +1,12 @@
 package view.gui
 
-import view.{Command, CommandHandler, StateRenderer, ViewState}
+import controller.ViewState
+import view.{Command, CommandHandler, StateRenderer}
 
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-final class GameActionPanel(commandHandler: CommandHandler)
+private[gui] final class GameActionPanel(commandHandler: CommandHandler)
   extends FlowPanel(FlowPanel.Alignment.Left)() with StateRenderer:
 
   private val buttonEntries = Vector(

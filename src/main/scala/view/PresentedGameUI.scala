@@ -1,31 +1,17 @@
 package view
 
-abstract class PresentedGameUI(
+private[view] abstract class PresentedGameUI(
                                 protected val presenter: GamePresenter
                               ) extends ManagedLifecycle, GameUI:
 
-  protected def initialize(): Unit
-  protected def shutdown(): Unit
+  protected def frontendLifecycle: Lifecycle
+
+  private lazy val lifecycle = CompositeLifecycle(
+    Seq(presenter, frontendLifecycle)
+  )
 
   override protected final def doStart(): Unit =
-    presenter.start()
-
-    try
-      initialize()
-    catch
-      case error: Throwable =>
-        try shutdown()
-        catch
-          case cleanupError: Throwable =>
-            error.addSuppressed(cleanupError)
-
-        try presenter.stop()
-        catch
-          case cleanupError: Throwable =>
-            error.addSuppressed(cleanupError)
-
-        throw error
+    lifecycle.start()
 
   override protected final def doStop(): Unit =
-    try shutdown()
-    finally presenter.stop()
+    lifecycle.stop()

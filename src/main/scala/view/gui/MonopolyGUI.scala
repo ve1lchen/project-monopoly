@@ -22,11 +22,7 @@ final class MonopolyGUI private (
 
   private val window = new SwingWindow(frame)
 
-  override protected def initialize(): Unit =
-    window.start()
-
-  override protected def shutdown(): Unit =
-    window.stop()
+  override protected def frontendLifecycle: Lifecycle = window
 
 
 object MonopolyGUI:

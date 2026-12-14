@@ -4,7 +4,7 @@ import scala.swing.*
 
 import view.ManagedLifecycle
 
-final class SwingWindow(
+private[gui] final class SwingWindow(
                          frame: MainFrame
                        ) extends ManagedLifecycle:
 

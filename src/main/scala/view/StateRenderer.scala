@@ -1,9 +1,11 @@
 package view
 
-trait StateRenderer:
+import controller.ViewState
+
+private[view] trait StateRenderer:
   def render(viewState: ViewState): Unit
 
-final class CompositeRenderer(
+private[view] final class CompositeRenderer(
                                renderers: Seq[StateRenderer]
                              ) extends StateRenderer:
 

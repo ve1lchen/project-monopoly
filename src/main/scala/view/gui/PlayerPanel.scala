@@ -1,11 +1,12 @@
 package view.gui
 
-import view.{StateRenderer, ViewState}
+import controller.ViewState
+import view.StateRenderer
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-final class PlayerPanel
+private[gui] final class PlayerPanel
   extends BorderPanel with StateRenderer:
 
   private val heading = new Label("Players"):

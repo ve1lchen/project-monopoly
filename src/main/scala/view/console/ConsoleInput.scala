@@ -5,13 +5,12 @@ import view.*
 
 import scala.io.StdIn.readLine
 
-final class ConsoleInput(
+private[console] final class ConsoleInput(
                           controller: Controller,
+                          commandHandler: CommandHandler,
                           onFinished: () => Unit,
                           readInput: () => String = () => readLine(">> ")
                         ) extends ManagedLifecycle:
-
-  private val commandHandler = CommandHandler(controller)
 
   @volatile
   private var running = false

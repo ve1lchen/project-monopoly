@@ -4,18 +4,18 @@ import controller.{Controller, Observer}
 
 import scala.swing.Swing
 
-trait UiScheduler:
+private[view] trait UiScheduler:
   def execute(task: () => Unit): Unit
 
-object ImmediateScheduler extends UiScheduler:
+private[view] object ImmediateScheduler extends UiScheduler:
   override def execute(task: () => Unit): Unit =
     task()
 
-object SwingScheduler extends UiScheduler:
+private[view] object SwingScheduler extends UiScheduler:
   override def execute(task: () => Unit): Unit =
     Swing.onEDT(task())
 
-final class GamePresenter(
+private[view] final class GamePresenter(
                            controller: Controller,
                            renderer: StateRenderer,
                            scheduler: UiScheduler = ImmediateScheduler

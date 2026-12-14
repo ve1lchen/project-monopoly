@@ -15,6 +15,17 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
     )
 
   "GameActionPanel" should:
+    "dispatch commands through the CommandHandler abstraction" in:
+      var dispatched = Vector.empty[Command]
+      val commandHandler = new CommandHandler:
+        override def execute(command: Command): Unit =
+          dispatched :+= command
+      val panel = GameActionPanel(commandHandler)
+
+      Command.values.foreach(command => panel.buttons(command).peer.doClick())
+
+      dispatched shouldBe Command.values.toVector
+
     "bind each button to its command" in:
       val controller = newController()
       val panel = GameActionPanel(CommandHandler(controller))

@@ -9,10 +9,14 @@ import scala.io.StdIn.readLine
 import scala.util.Try
 
 final class ConsolePlayerSelection(
-                                    onPlayersSelected: Vector[Player] => Unit
+                                    onPlayersSelected: Vector[Player] => Unit,
+                                    readInput: String => String = prompt => readLine(prompt),
+                                    createPlayers: Vector[String] => Either[String, Vector[Player]] =
+                                      names => GameSetup.createPlayers(names)
                                   ) extends ManagedLifecycle with PlayerSelection:
 
   private val running = new AtomicBoolean(false)
+  private var selectionThread: Option[Thread] = None
 
   override protected def doStart(): Unit =
     running.set(true)
@@ -23,10 +27,14 @@ final class ConsolePlayerSelection(
     )
 
     worker.setDaemon(true)
+    selectionThread = Some(worker)
     worker.start()
 
   override protected def doStop(): Unit =
     running.set(false)
+
+  private[console] def awaitTermination(): Unit =
+    selectionThread.foreach(_.join())
 
   private def run(): Unit =
     try
@@ -44,7 +52,7 @@ final class ConsolePlayerSelection(
       case Some(count) =>
         readPlayerNames(count) match
           case Some(names) if running.get() =>
-            GameSetup.createPlayers(names) match
+            createPlayers(names) match
               case Right(players) =>
                 Some(players)
 
@@ -64,9 +72,9 @@ final class ConsolePlayerSelection(
     if !running.get() then
       None
     else
-      val input = readLine("Enter players count: ")
+      val input = readInput("Enter players count: ")
 
-      if !running.get() then
+      if !running.get() || input == null then
         None
       else
         Try(input.toInt).toOption match
@@ -85,17 +93,14 @@ final class ConsolePlayerSelection(
     var index = 0
     var cancelled = false
 
-    while index < count && !cancelled do
-      if !running.get() then
+    while index < count && !cancelled && running.get() do
+      val name = readInput(s"Enter Player ${index + 1} name: ")
+
+      if !running.get() || name == null then
         cancelled = true
       else
-        val name = readLine(s"Enter Player ${index + 1} name: ")
+        names += name
+        index += 1
 
-        if !running.get() then
-          cancelled = true
-        else
-          names += name
-          index += 1
-
-    if cancelled then None
+    if cancelled || !running.get() then None
     else Some(names.result())

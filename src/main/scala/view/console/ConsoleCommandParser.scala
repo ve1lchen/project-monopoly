@@ -2,7 +2,7 @@ package view.console
 
 import view.Command
 
-object ConsoleCommandParser:
+private[console] object ConsoleCommandParser:
 
   def parse(input: String): Option[Command] =
     input match

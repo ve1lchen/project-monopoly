@@ -36,3 +36,16 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
         exited shouldBe true
       finally
         menu.stop()
+
+    "keep the default Exit callback harmless" in:
+      val menu = new MainMenu(() => ())
+      menu.start()
+
+      try
+        Swing.onEDTWait {
+          menu.exitButton.peer.doClick()
+        }
+
+        succeed
+      finally
+        menu.stop()

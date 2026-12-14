@@ -2,7 +2,6 @@ package controller
 
 import model.*
 import model.command.{BuyPropertyCommand, EndTurnCommand, GameCommand, RollDiceCommand}
-import view.ViewState
 
 trait Controller(initialState: GameState) extends Observable:
 

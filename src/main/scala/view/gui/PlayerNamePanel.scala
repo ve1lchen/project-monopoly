@@ -3,7 +3,7 @@ package view.gui
 import java.awt.Color
 import scala.swing.*
 
-final class PlayerNamePanel:
+private[gui] final class PlayerNamePanel:
 
   private val panel = new BoxPanel(Orientation.Vertical):
     background = new Color(30, 100, 70)

@@ -1,11 +1,12 @@
-package view
+package view.application
 
 import model.Player
+import view.PlayerSelection
 
 private enum SelectionSessionStatus:
   case Created, Running, Completed, Stopped
 
-final class PlayerSelectionSession(
+private[view] final class PlayerSelectionSession(
                                     onSelected: Vector[Player] => Unit
                                   ) extends ManagedSession[PlayerSelection, SelectionSessionStatus](
   SelectionSessionStatus.Created,

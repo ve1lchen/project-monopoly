@@ -4,10 +4,11 @@ import controller.GameController
 import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.Command
+import view.{Command, CommandHandler}
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import scala.collection.mutable.ArrayBuffer
 
 class ConsoleInputSpec extends AnyWordSpec with Matchers:
 
@@ -29,12 +30,36 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
         ConsoleCommandParser.parse(input) shouldBe Some(command)
 
   "ConsoleInput" should:
+    "dispatch commands through the injected CommandHandler interface" in:
+      val controller = newController()
+      val inputs = Iterator("1", "0")
+      val dispatched = ArrayBuffer.empty[Command]
+      val finished = new CountDownLatch(1)
+      val commandHandler = new CommandHandler:
+        override def execute(command: Command): Unit =
+          dispatched += command
+      val input = ConsoleInput(
+        controller,
+        commandHandler,
+        () => finished.countDown(),
+        () => inputs.next()
+      )
+
+      input.start()
+      finished.await(5, TimeUnit.SECONDS) shouldBe true
+      input.awaitTermination()
+      input.stop()
+
+      dispatched.toVector shouldBe Vector(Command.Roll)
+      controller.getState shouldBe newController().getState
+
     "dispatch parsed commands and finish cleanly on exit" in:
       val controller = newController()
       val inputs = Iterator("1", "0", "2")
       val finished = new CountDownLatch(1)
       val input = ConsoleInput(
         controller,
+        CommandHandler(controller),
         () => finished.countDown(),
         () => inputs.next()
       )
@@ -52,6 +77,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       val finished = new CountDownLatch(1)
       val input = ConsoleInput(
         controller,
+        CommandHandler(controller),
         () => finished.countDown(),
         () => null
       )
@@ -69,6 +95,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       val finished = new CountDownLatch(1)
       val input = ConsoleInput(
         controller,
+        CommandHandler(controller),
         () => finished.countDown(),
         () =>
           waiting.countDown()

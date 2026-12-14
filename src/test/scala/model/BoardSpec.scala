@@ -21,6 +21,12 @@ class BoardSpec extends AnyWordSpec with Matchers:
         for i <- vec.size until vec.size * 2 do
           board.get(i) shouldBe vec(i - vec.size)
 
+      "wrap negative positions and reject invalid absolute positions" in:
+        board.relativePosition(-1) shouldBe vec.size - 1
+        board.get(-1) shouldBe vec.last
+        board.getAbsolute(-1) shouldBe None
+        board.getAbsolute(vec.size) shouldBe None
+
     "set with an empty field" should:
       "throw an IllegalArgumentException" in:
         val err = intercept[IllegalArgumentException]:
@@ -43,3 +49,9 @@ class BoardSpec extends AnyWordSpec with Matchers:
       val events = StandardBoard.getEvents(38, 2)
 
       events.count(_.isInstanceOf[StartField]) shouldBe 1
+
+    "return passed events when landing on a field without enter events" in:
+      val start = StartField(200)
+      val board = MBoard(Vector[Field](start, FreeParkingField))
+
+      board.getEvents(3, 2) shouldBe Vector(start)

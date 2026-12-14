@@ -1,4 +1,4 @@
-import view.GameApplication
+import view.application.GameApplication
 import view.console.{ConsolePlayerSelection, ConsoleUI}
 import view.gui.{GUIApplication, MonopolyGUI}
 

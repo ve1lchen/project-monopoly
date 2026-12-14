@@ -1,7 +1,8 @@
-package view
+package view.application
 
 import controller.Controller
 import model.Player
+import view.{GameUI, PlayerSelection}
 
 final class GameApplication(
                              selectionUIFactories: (Vector[Player] => Unit,

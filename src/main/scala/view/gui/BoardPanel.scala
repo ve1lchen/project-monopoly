@@ -1,12 +1,13 @@
 package view.gui
 
+import controller.ViewState
 import model.{ChanceField, GameState, PropertyField, TaxField}
-import view.{StateRenderer, ViewState}
+import view.StateRenderer
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-final class BoardPanel extends GridPanel(11, 11) with StateRenderer:
+private[gui] final class BoardPanel extends GridPanel(11, 11) with StateRenderer:
 
   private val cells: Array[Component] =
     Array.fill[Component](121) {

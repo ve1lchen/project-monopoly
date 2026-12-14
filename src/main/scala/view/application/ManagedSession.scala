@@ -1,8 +1,9 @@
-package view
+package view.application
 
+import view.Lifecycle
 import scala.collection.mutable
 
-abstract class ManagedSession[C <: Lifecycle, S](
+private[view] abstract class ManagedSession[C <: Lifecycle, S](
                                                   initialState: S,
                                                   runningState: S,
                                                   stoppedState: S,

@@ -6,7 +6,7 @@ import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-final class MainMenu(
+private[gui] final class MainMenu(
                       onNewGame: () => Unit,
                       onExit: () => Unit = () => ()
                     ) extends ManagedLifecycle:

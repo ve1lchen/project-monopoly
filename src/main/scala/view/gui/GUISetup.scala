@@ -1,22 +1,22 @@
 package view.gui
 
 import model.{GameSetup, Player}
-import view.{ManagedLifecycle, PlayerSelection}
+import view.ManagedLifecycle
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.{ButtonClicked, SelectionChanged}
 
-final class GUISetup(
+private[gui] final class GUISetup(
                       onPlayersSelected: Vector[Player] => Unit,
                       onBack: () => Unit
-                    ) extends ManagedLifecycle with PlayerSelection:
+                    ) extends ManagedLifecycle:
 
-  private val playerNamePanel = new PlayerNamePanel
+  private[gui] val playerNamePanel = new PlayerNamePanel
 
-  private val playerCount = new ComboBox(Seq(2, 3, 4))
-  private val startButton = new Button("Start Game")
-  private val backButton = new Button("Back")
+  private[gui] val playerCount = new ComboBox(Seq(2, 3, 4))
+  private[gui] val startButton = new Button("Start Game")
+  private[gui] val backButton = new Button("Back")
 
   private val titleLabel = new Label("PLAYER SETUP"):
     font = new Font("Arial", Font.BOLD, 30)

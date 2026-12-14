@@ -4,7 +4,7 @@ trait Lifecycle:
   def start(): Unit
   def stop(): Unit
 
-abstract class ManagedLifecycle extends Lifecycle:
+private[view] abstract class ManagedLifecycle extends Lifecycle:
 
   private var started = false
 
@@ -21,7 +21,7 @@ abstract class ManagedLifecycle extends Lifecycle:
       started = false
       doStop()
 
-final class CompositeLifecycle(
+private[view] final class CompositeLifecycle(
                                 components: Seq[Lifecycle]
                               ) extends ManagedLifecycle:
 
@@ -64,8 +64,6 @@ final class CompositeLifecycle(
     if originalError.isEmpty then
       failure.foreach(throw _)
 
-trait ApplicationUI extends Lifecycle
+trait GameUI extends Lifecycle
 
-trait GameUI extends ApplicationUI
-
-trait PlayerSelection extends ApplicationUI
+trait PlayerSelection extends Lifecycle

@@ -2,15 +2,21 @@ package view
 
 import controller.Controller
 
-enum Command:
+private[view] enum Command:
   case Roll
   case Buy
   case EndTurn
   case Undo
   case Redo
 
-final class CommandHandler(controller: Controller):
+private[view] trait CommandHandler:
+  def execute(command: Command): Unit
 
+private[view] object CommandHandler:
+  def apply(controller: Controller): CommandHandler =
+    new ControllerCommandAdapter(controller)
+
+private[view] final class ControllerCommandAdapter(controller: Controller) extends CommandHandler:
   def execute(command: Command): Unit =
     command match
       case Command.Roll    => controller.rollDice()
