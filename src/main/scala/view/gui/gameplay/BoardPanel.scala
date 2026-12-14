@@ -1,14 +1,18 @@
 package view.gui.gameplay
 
 import controller.ViewState
-import model.{ChanceField, GameState, PropertyField, TaxField}
+import model.{ChanceField, Field, GameState, PropertyField, TaxField}
 import view.StateRenderer
 import view.gui.GUITheme
 
-import java.awt.{Dimension, Font}
+import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
 private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
+
+  private case class TilePresentation(text: String, background: Color)
+
+  private val tileSize = new Dimension(74, 68)
 
   background = GUITheme.background
   border = Swing.EmptyBorder(GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding)
@@ -35,47 +39,41 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
     if tileButtons.size != fields.size then rebuildGrid(fields.size)
 
     fields.zipWithIndex.foreach { case (space, i) =>
-
-      val playerMarkers =
-        state.players
-          .filter(_.position == i)
-          .map(_.name.take(1).toUpperCase)
-          .mkString(" ")
-
-      val price = space match
-        case p: PropertyField if !state.propertyMap.contains(i) =>
-          s"$$${p.price}"
-        case _ => ""
-
       val button = tileButtons(i)
-
-      button.text =
-        s"<html><center>${space.name}<br><small>$price</small><br><b>$playerMarkers</b></center></html>"
-
-      button.background = space match
-        case _: PropertyField => GUITheme.tileProperty
-        case ChanceField      => GUITheme.tileChance
-        case _: TaxField      => GUITheme.tileTax
-        case _                => GUITheme.tileNeutral
+      val presentation = tilePresentation(space, i, state)
+      button.text = presentation.text
+      button.background = presentation.background
     }
 
+  private def tilePresentation(field: Field, index: Int, state: GameState): TilePresentation =
+    val playerMarkers =
+      state.players
+        .filter(_.position == index)
+        .map(_.name.take(1).toUpperCase)
+        .mkString(" ")
+
+    val price = field match
+      case p: PropertyField if !state.propertyMap.contains(index) =>
+        s"$$${p.price}"
+      case _ => ""
+
+    val background = field match
+      case _: PropertyField => GUITheme.tileProperty
+      case ChanceField      => GUITheme.tileChance
+      case _: TaxField      => GUITheme.tileTax
+      case _                => GUITheme.tileNeutral
+
+    TilePresentation(
+      s"<html><center>${field.name}<br><small>$price</small><br><b>$playerMarkers</b></center></html>",
+      background
+    )
+
   private def rebuildGrid(fieldCount: Int): Unit =
-    val side = (fieldCount + 3) / 4 + 1
+    val side = gridSideLength(fieldCount)
     val cells = Array.fill[Component](side * side)(createEmptyCell())
     val positions = perimeterPositions(side)
 
-    tileButtons = Vector.tabulate(fieldCount) { _ =>
-      val button = new Button("")
-      button.font = GUITheme.tileFont
-      button.preferredSize = new Dimension(68, 58)
-      button.background = GUITheme.tileNeutral
-      button.foreground = GUITheme.ink
-      button.opaque = true
-      button.peer.setContentAreaFilled(true)
-      button.peer.setFocusPainted(false)
-      button.border = Swing.LineBorder(GUITheme.ink, 1)
-      button
-    }
+    tileButtons = Vector.fill(fieldCount)(createTileButton())
 
     positions.zip(tileButtons).foreach { case ((row, column), button) =>
       cells(row * side + column) = button
@@ -89,6 +87,21 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
     boardScrollPane.revalidate()
     revalidate()
     repaint()
+
+  private def gridSideLength(fieldCount: Int): Int =
+    (fieldCount + 3) / 4 + 1
+
+  private def createTileButton(): Button =
+    val button = new Button("")
+    button.font = GUITheme.tileFont
+    button.preferredSize = tileSize
+    button.background = GUITheme.tileNeutral
+    button.foreground = GUITheme.ink
+    button.opaque = true
+    button.peer.setContentAreaFilled(true)
+    button.peer.setFocusPainted(false)
+    button.border = Swing.LineBorder(GUITheme.ink, 1)
+    button
 
   private def perimeterPositions(side: Int): Vector[(Int, Int)] =
     val last = side - 1
@@ -111,4 +124,4 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
       foreground = GUITheme.ink
       border = Swing.EmptyBorder(0, 0, 0, 0)
       font = new Font("SansSerif", Font.PLAIN, 10)
-      preferredSize = new Dimension(68, 58)
+      preferredSize = tileSize
