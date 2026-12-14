@@ -206,6 +206,38 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       val (_, text) = runUi("1\n2\n0\n")
       text should include("owner:")
 
+    "show the unowned property's price and ownership status" in:
+      val state = newState().copy(
+        players = Vector(
+          Player("Alice", position = 1, id = 0),
+          Player("Renee", id = 1)
+        )
+      )
+
+      val (_, text) = runUi("0\n", state)
+
+      text should include("cost: 60")
+      text should include("field has no owner")
+      text should not include "owner:"
+
+    "show only the commands available in each turn state" in:
+      val (_, initialText) = runUi("0\n")
+      initialText should include("[1] roll")
+      initialText should not include "[2] buy"
+      initialText should not include "[3] end turn"
+      initialText should not include "[4] undo"
+      initialText should not include "[5] redo"
+
+      val (_, actionText) = runUi("1\n0\n")
+      actionText should include("[2] buy")
+      actionText should include("[3] end turn")
+      actionText should not include "[4] undo"
+      actionText should not include "[5] redo"
+
+      val (_, historyText) = runUi("1\n3\n4\n5\n0\n")
+      historyText should include("[4] undo")
+      historyText should include("[5] redo")
+
     "automatically exit when a player goes bankrupt" in:
       val state = newState().copy(
         players = Vector(

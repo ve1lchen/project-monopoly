@@ -118,6 +118,16 @@ class MoneyEventSpec extends AnyWordSpec with Matchers:
       result.get.players(0).money shouldBe 1500
       result.get.players(1).money shouldBe 1500
 
+    "transfer negative rent from the visitor to the owner only" in:
+      val state = initialState(position = 1).copy(propertyMap = Map(1 -> 2))
+
+      val charged = MoneyHandler().handle(rentField(Some(200)), state).get
+      val positive = MoneyHandler().handle(rentField(Some(-200)), state).get
+
+      charged.players(0).money shouldBe 1300
+      charged.players(1).money shouldBe 1700
+      positive shouldBe state
+
     "credit the current player for positive money events" in:
       val result = MoneyHandler().handle(
         moneyField(Some(200)),

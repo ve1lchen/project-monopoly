@@ -4,13 +4,38 @@ import model.Player
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-import java.awt.Window
-import javax.swing.{JDialog, Timer}
+import java.awt.{Component, Container, Dimension, Window}
+import javax.swing.{JDialog, JFrame, JLabel, Timer}
 import scala.swing.{BoxPanel, Swing, TextField}
 
 class GUISetupSpec extends AnyWordSpec with Matchers:
 
   "GUISetup" should:
+
+    "configure the player choices, labels, and setup window" in:
+      val setup = new GUISetup(_ => (), () => ())
+      setup.start()
+
+      try
+        Swing.onEDTWait {
+          val frame = frameContaining(setup.playerCount.peer)
+          frame.getTitle shouldBe "Monopoly - Player Setup"
+          frame.getPreferredSize shouldBe new Dimension(500, 450)
+          frame.isResizable shouldBe false
+
+          val choices = (0 until setup.playerCount.peer.getItemCount)
+            .map(setup.playerCount.peer.getItemAt)
+          choices shouldBe Seq(2, 3, 4)
+
+          val labels = componentsUnder(frame).collect { case label: JLabel => label }
+          val title = labels.find(_.getText == "PLAYER SETUP").get
+          title.getFont.isBold shouldBe true
+          title.getFont.getSize shouldBe 30
+          title.getForeground shouldBe java.awt.Color.WHITE
+          labels.map(_.getText) should contain("Number of players:")
+        }
+      finally
+        setup.stop()
 
     "initialize the default fields and update them when the player count changes" in:
       val setup = new GUISetup(_ => (), () => ())
@@ -97,3 +122,14 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
     setup.playerNamePanel.component.asInstanceOf[BoxPanel].contents.collect {
       case field: TextField => field
     }.toVector
+
+  private def frameContaining(component: Component): JFrame =
+    Window.getWindows.collectFirst {
+      case frame: JFrame if componentsUnder(frame).exists(_ eq component) => frame
+    }.get
+
+  private def componentsUnder(component: Component): Vector[Component] =
+    component +: (component match
+      case container: Container => container.getComponents.toVector.flatMap(componentsUnder)
+      case _ => Vector.empty
+    )

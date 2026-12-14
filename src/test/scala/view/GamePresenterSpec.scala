@@ -87,6 +87,8 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
       thrown shouldBe renderError
       thrown.getSuppressed.toSeq shouldBe Seq(cleanupError)
 
+      controller.rollDice()
+
     "remove itself from the controller when initial rendering fails" in:
       val controller = GameController(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),

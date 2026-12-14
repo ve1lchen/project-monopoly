@@ -30,6 +30,32 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
         ConsoleCommandParser.parse(input) shouldBe Some(command)
 
   "ConsoleInput" should:
+    "ignore blank input and read commands on its named worker thread" in:
+      val inputs = Iterator("", "1", "0")
+      val finished = new CountDownLatch(1)
+      val workerNames = ArrayBuffer.empty[String]
+      val dispatched = ArrayBuffer.empty[Command]
+      val commandHandler = new CommandHandler:
+        override def execute(command: Command): Unit =
+          dispatched += command
+      val input = ConsoleInput(
+        newController(),
+        commandHandler,
+        () => finished.countDown(),
+        () =>
+          workerNames += Thread.currentThread().getName
+          inputs.next()
+      )
+
+      input.start()
+      finished.await(5, TimeUnit.SECONDS) shouldBe true
+      input.awaitTermination()
+      input.stop()
+
+      workerNames should not be empty
+      workerNames.distinct shouldBe Vector("Monopoly-Console")
+      dispatched.toVector shouldBe Vector(Command.Roll)
+
     "dispatch commands through the injected CommandHandler interface" in:
       val controller = newController()
       val inputs = Iterator("1", "0")

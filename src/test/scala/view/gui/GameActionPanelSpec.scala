@@ -15,6 +15,18 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
     )
 
   "GameActionPanel" should:
+    "label each command button" in:
+      val panel = GameActionPanel((command: Command) => ()
+      )
+
+      panel.buttons.view.mapValues(_.text).toMap shouldBe Map(
+        Command.Roll -> "Roll dice",
+        Command.Buy -> "Buy property",
+        Command.EndTurn -> "End turn",
+        Command.Undo -> "Undo",
+        Command.Redo -> "Redo"
+      )
+
     "dispatch commands through the CommandHandler abstraction" in:
       var dispatched = Vector.empty[Command]
       val commandHandler = new CommandHandler:

@@ -73,6 +73,20 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         "Enter Player 4 name: "
       )
 
+    "run selection on a daemon worker with the expected name" in:
+      val inputs = Iterator("2", "Alice", "Renee")
+      var worker: Option[(String, Boolean)] = None
+      val selection = new ConsolePlayerSelection(
+        _ =>
+          worker = Some((Thread.currentThread().getName, Thread.currentThread().isDaemon)),
+        _ => inputs.next()
+      )
+
+      selection.start()
+      selection.awaitTermination()
+
+      worker shouldBe Some(("Monopoly-Player-Selection", true))
+
     "ask again after non-numeric input" in:
       val inputs = Iterator("abc", "2", "Alice", "Renee")
       var prompts = Vector.empty[String]
@@ -194,6 +208,25 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
 
       selected shouldBe false
       output.toString(UTF_8) should include("Enter players count from 2 to 4.")
+
+    "not report an invalid count if stopped while reading it" in:
+      val output = new ByteArrayOutputStream()
+      var selected = false
+      var selection: ConsolePlayerSelection = null
+      selection = new ConsolePlayerSelection(
+        _ => selected = true,
+        _ =>
+          selection.stop()
+          "invalid"
+      )
+
+      scala.Console.withOut(output) {
+        selection.start()
+        selection.awaitTermination()
+      }
+
+      selected shouldBe false
+      output.toString(UTF_8) shouldBe ""
 
     "finish cleanly on end of file while selecting the count or names" in:
       for inputText <- Vector("", "2\nAlice\n") do

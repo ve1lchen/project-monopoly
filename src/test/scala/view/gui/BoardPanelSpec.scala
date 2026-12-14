@@ -5,8 +5,9 @@ import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-import java.awt.{Color, Dimension}
-import scala.swing.{Button, GridPanel, ScrollPane}
+import java.awt.{Color, Dimension, Font}
+import javax.swing.border.LineBorder
+import scala.swing.{Button, GridPanel, Label, ScrollPane}
 
 class BoardPanelSpec extends AnyWordSpec with Matchers:
 
@@ -112,9 +113,22 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       property.text shouldBe
         "<html><center>Mediterranean Avenue<br><small>$60</small><br><b>A B</b></center></html>"
       property.background shouldBe new Color(245, 240, 220)
+      buttonAt(panel, 11, 10, 10).text should not include "$"
       buttonAt(panel, 11, 10, 6).background shouldBe new Color(245, 210, 210)
       buttonAt(panel, 11, 10, 3).background shouldBe new Color(255, 190, 90)
       buttonAt(panel, 11, 10, 10).background shouldBe new Color(250, 250, 240)
+
+      property.font.getStyle shouldBe Font.BOLD
+      property.font.getSize shouldBe 9
+      property.preferredSize shouldBe new Dimension(68, 58)
+      property.peer.getBorder shouldBe a[LineBorder]
+
+      val emptyCell = grid(panel).contents.collectFirst { case label: Label => label }.get
+      emptyCell.opaque shouldBe true
+      emptyCell.background shouldBe new Color(232, 232, 222)
+      emptyCell.font.getStyle shouldBe Font.PLAIN
+      emptyCell.font.getSize shouldBe 10
+      emptyCell.preferredSize shouldBe new Dimension(68, 58)
 
       val ownedState = state.copy(propertyMap = Map(1 -> 0))
       panel.render(viewState(ownedState))
