@@ -1,9 +1,9 @@
-package view.gui
+package view.gui.selection
 
 import java.awt.Color
 import scala.swing.*
 
-private[gui] final class PlayerNamePanel:
+private[selection] final class PlayerNamePanel:
 
   private val panel = new BoxPanel(Orientation.Vertical):
     background = new Color(30, 100, 70)

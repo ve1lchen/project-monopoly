@@ -1,10 +1,10 @@
-package view.console
+package view.console.gameplay
 
 import controller.ViewState
 import model.{GameState, PropertyField}
 import view.StateRenderer
 
-private[console] object ConsoleRenderer extends StateRenderer:
+private[gameplay] object ConsoleRenderer extends StateRenderer:
 
   override def render(viewState: ViewState): Unit =
     clearScreen()

@@ -22,38 +22,47 @@ flowchart LR
         ManagedSession["«component»<br/>ManagedSession<br/>view-internal"]
     end
 
-    subgraph SelectionRoots["Selection UI components"]
-        ConsoleSelect["«component»<br/>ConsolePlayerSelection"]
-        GUIApp["«component»<br/>GUIApplication"]
+    subgraph ConsoleSelection["view.console.selection"]
+        ConsoleSelect["«component»<br/>ConsolePlayerSelection<br/>public selection root"]
+    end
+
+    subgraph GUISelection["view.gui.selection"]
+        GUIApp["«component»<br/>GUIApplication<br/>public selection root"]
         ScreenHost["«component»<br/>ExclusiveScreenHost"]
         Menu["«component»<br/>MainMenu"]
         Setup["«component»<br/>GUISetup"]
         Names["«component»<br/>PlayerNamePanel"]
     end
 
-    subgraph ConsoleComponents["view.console components"]
-        ConsoleUI["«component»<br/>ConsoleUI"]
+    subgraph ConsoleGameplay["view.console.gameplay"]
+        ConsoleUI["«component»<br/>ConsoleUI<br/>public gameplay root"]
         Input["«component»<br/>ConsoleInput"]
         Parser["«component»<br/>ConsoleCommandParser"]
         ConsoleRenderer["«component»<br/>ConsoleRenderer"]
     end
 
-    subgraph SwingComponents["view.gui gameplay components"]
-        SwingUI["«component»<br/>MonopolyGUI"]
-        Composite["«component»<br/>CompositeRenderer"]
+    subgraph GUIGameplay["view.gui.gameplay"]
+        SwingUI["«component»<br/>MonopolyGUI<br/>public gameplay root"]
         BoardPanel["«component»<br/>BoardPanel"]
         PlayerPanel["«component»<br/>PlayerPanel"]
         Actions["«component»<br/>GameActionPanel"]
     end
 
-    Lifecycle["«component»<br/>Lifecycle infrastructure<br/>ManagedLifecycle / CompositeLifecycle"]
-    PresentedUI["«component»<br/>PresentedGameUI"]
+    subgraph GUIInfrastructure["view.gui — shared GUI infrastructure"]
+        SwingWindow["«component»<br/>SwingWindow"]
+    end
+
+    subgraph SharedView["view — shared contracts and infrastructure"]
+        Lifecycle["«component»<br/>Lifecycle infrastructure<br/>ManagedLifecycle / CompositeLifecycle"]
+        PresentedUI["«component»<br/>PresentedGameUI"]
+        Composite["«component»<br/>CompositeRenderer"]
+        Presenter["«component»<br/>GamePresenter"]
+        CommandAdapter["«component»<br/>ControllerCommandAdapter"]
+    end
+
     ConsoleTree["«component»<br/>ConsoleUI-owned lifecycle composite"]
     SwingTree["«component»<br/>MonopolyGUI-owned lifecycle composite"]
-    SwingWindow["«component»<br/>SwingWindow"]
-    Presenter["«component»<br/>GamePresenter"]
     ViewState["«data»<br/>ViewState snapshot"]
-    CommandAdapter["«component»<br/>ControllerCommandAdapter"]
 
     subgraph ControllerComponents["controller components"]
         GameController["«component»<br/>GameController"]
@@ -71,14 +80,20 @@ flowchart LR
         DiceProviders["«component»<br/>Dice providers<br/>RandomDice / FixedDice"]
     end
 
-    PlayerSelectionAPI(("«interface»<br/>PlayerSelection"))
-    GameUIAPI(("«interface»<br/>GameUI"))
-    LifecycleAPI(("«interface»<br/>Lifecycle"))
+    subgraph ViewRoleContracts["view — shared role contracts"]
+        PlayerSelectionAPI(("«interface»<br/>PlayerSelection"))
+        GameUIAPI(("«interface»<br/>GameUI"))
+        LifecycleAPI(("«interface»<br/>Lifecycle"))
+    end
+
+    subgraph ViewInternalContracts["view — internal contracts"]
+        CommandHandlerAPI(("«interface»<br/>CommandHandler"))
+        StateRendererAPI(("«interface»<br/>StateRenderer"))
+    end
+
     ControllerAPI(("«interface»<br/>Controller"))
     ObservableAPI(("«interface»<br/>Observable"))
     ObserverAPI(("«interface»<br/>Observer"))
-    CommandHandlerAPI(("«interface»<br/>CommandHandler"))
-    StateRendererAPI(("«interface»<br/>StateRenderer"))
     DiceAPI(("«interface»<br/>Dice"))
 
     Main --> App
@@ -173,48 +188,53 @@ flowchart LR
 ```
 
 Every component box uses the same `«component»` notation and styling; circular
-nodes are interfaces, and the gray node is the `ViewState` data type. Solid arrows
-show ownership/composition or model usage, and dashed arrows show interface
-dependencies, provided interfaces, or observer notifications. The GUI and
-console are decomposed into their actual roots and internal collaborators. The
-model nodes are logical component groups, with their member types named in each
-label; this groups related classes without suggesting that each data class is a
-separately deployable component. The component nodes represent types, so repeated
-ownership of `GamePresenter` denotes one presenter instance per gameplay root,
-not a shared mutable presenter. Cross-layer contracts are separate interface
-nodes; model-internal contracts are named in the group labels and inventory to
-keep the diagram readable.
+nodes are interfaces, and the gray node is the `ViewState` data type. The four
+adapter subgraphs show the selection/gameplay package boundaries; shared view
+contracts and infrastructure remain in `view`, while `SwingWindow` is shared
+GUI infrastructure in `view.gui`. Solid arrows show
+ownership/composition or model usage, and dashed arrows show interface
+dependencies, provided interfaces, or observer notifications. The model nodes
+are logical component groups, with their member types named in each label; this
+groups related classes without suggesting that each data class is a separately
+deployable component. The component nodes represent types, so repeated ownership
+of `GamePresenter` denotes one presenter instance per gameplay root, not a shared
+mutable presenter. Cross-layer contracts are separate interface nodes;
+model-internal contracts are named in the group labels and inventory to keep the
+diagram readable.
 
-`view.application` is the application component package. Its only public
-composition entry point is `GameApplication`; `GameLauncher`, `GameSession`,
-`PlayerSelectionSession`, and `ManagedSession` are implementation details
-scoped to the `view` tree. `GameApplication` wires selection and gameplay roots
-to their respective sessions; multiple implementations of each role can be
-attached at once. `GameLauncher` constructs the concrete `GameController`, and
-`GameSession` supplies its `Controller` contract to game UI factories. The
-cross-package view contracts are `Lifecycle`, `PlayerSelection`, and `GameUI`;
-`ViewState` is also public because the controller returns it. `CommandHandler`,
-`StateRenderer`, presenters, renderers, and lifecycle implementations are
-`private[view]`, remaining available to the console and GUI adapters without
-being exported as application APIs. Console input and GUI actions dispatch all
-user-issued gameplay commands through
-`CommandHandler` and `ControllerCommandAdapter`; presenters separately observe
-the controller and render `ViewState`. `GameState` depends on board/field,
+`view.application` is the application component package. Its public composition
+entry point is `GameApplication`; `GameLauncher`, `GameSession`,
+`PlayerSelectionSession`, and `ManagedSession` are implementation details scoped
+to the `view` tree. `GameApplication` wires selection and gameplay roots to their
+respective sessions; multiple implementations of each role can be attached at
+once. `GameLauncher` constructs the concrete `GameController`, and `GameSession`
+supplies its `Controller` contract to game UI factories.
+
+The public adapter roots are `view.console.selection.ConsolePlayerSelection`,
+`view.console.gameplay.ConsoleUI`, `view.gui.selection.GUIApplication`, and
+`view.gui.gameplay.MonopolyGUI`. Their shared public role contracts are
+`Lifecycle`, `PlayerSelection`, and `GameUI`; `ViewState` is also public because
+the controller returns it. `CommandHandler`, `StateRenderer`, presenters,
+renderers, and lifecycle implementations are `private[view]`, remaining
+available to the console and GUI adapters without being exported as application
+APIs. Console input and GUI actions dispatch all user-issued gameplay commands
+through `CommandHandler` and `ControllerCommandAdapter`; presenters separately
+observe the controller and render `ViewState`. `GameState` depends on board/field,
 turn-state, event, and money/rent behavior; `GameController` coordinates model
 commands, undo/redo, and dice.
+
 `PlayerSelectionSession` and `GameSession` attach only their respective UI-role
-roots and can manage multiple roots at once. The public `view.console` surface
-consists of `ConsolePlayerSelection` and `ConsoleUI`, which provide `PlayerSelection`
-and `GameUI`; input, parsing, and rendering are package-private collaborators.
-`ConsoleInput` requires `CommandHandler` for user commands and reads `Controller`
-only for game-over status, while `ConsoleRenderer` provides `StateRenderer` to the
-presenter. Each gameplay root owns a
-`CompositeLifecycle` that starts the presenter before its input/window child and
-stops that child first. The GUI screen host owns exactly one menu/setup screen;
-GUI leaf components and windows are package-scoped implementation details.
-`ConsoleInput` delegates console-key parsing to `ConsoleCommandParser` and sends
-shared commands through `CommandHandler`; Swing actions dispatch those same
-commands through that interface directly.
+roots and can manage multiple roots at once. Console input, parsing, and
+rendering are private to `view.console.gameplay`. GUI selection collaborators
+are private to `view.gui.selection`, and gameplay panels are private to
+`view.gui.gameplay`. `view.gui.SwingWindow` is `private[gui]` because both
+selection screens and gameplay use it, but it remains an implementation detail
+of the GUI adapter. Each gameplay root owns a `CompositeLifecycle` that starts
+the presenter before its input/window child and stops that child first. The GUI
+screen host owns exactly one menu/setup screen. `ConsoleInput` delegates
+console-key parsing to `ConsoleCommandParser` and sends shared commands through
+`CommandHandler`; Swing actions dispatch those same commands through that
+interface directly.
 
 | Component / contract | Current responsibility and included parts |
 |---|---|
@@ -222,13 +242,14 @@ commands through that interface directly.
 | `PlayerSelectionSession` / `GameSession` | View-internal application components that attach UI-role roots; the first valid selection stops selection components and starts the game flow. |
 | `GameLauncher` / `ManagedSession` | View-internal application helpers; the launcher creates a `GameController` passed through the `Controller` contract, while `ManagedSession` coordinates attached lifecycles. |
 | Lifecycle infrastructure | Public `Lifecycle` contract plus view-internal `ManagedLifecycle` and `CompositeLifecycle`; composites start children in order and stop them in reverse order. `PresentedGameUI` uses a composite for each gameplay root. |
-| `GUIApplication` / `ExclusiveScreenHost` | The selection root owns a screen host that stops the active menu/setup screen before starting its replacement and shuts it down with the root. |
-| `MainMenu` / `GUISetup` / `PlayerNamePanel` | Package-scoped menu and setup components; the setup screen owns the editable player-name panel. Both selection front ends use `GameSetup` to validate and create players. |
-| `ConsolePlayerSelection` | Public `PlayerSelection` role root; reads and validates console player count and names before submitting a selection. |
-| `ConsoleUI` / `ConsoleInput` / `ConsoleCommandParser` | Public `GameUI` root owns a lifecycle composite containing the presenter and package-private input. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
+| `view.gui.selection.GUIApplication` / `ExclusiveScreenHost` | Public selection root owns a screen host that stops the active menu/setup screen before starting its replacement and shuts it down with the root. |
+| `view.gui.selection.MainMenu` / `GUISetup` / `PlayerNamePanel` | Package-scoped menu and setup components; the setup screen owns the editable player-name panel. Both selection front ends use `GameSetup` to validate and create players. |
+| `view.console.selection.ConsolePlayerSelection` | Public `PlayerSelection` role root; reads and validates console player count and names before submitting a selection. |
+| `view.console.gameplay.ConsoleUI` / `ConsoleInput` / `ConsoleCommandParser` / `ConsoleRenderer` | Public `GameUI` root owns a lifecycle composite containing the presenter and package-scoped input. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
 | `CommandHandler` / `ControllerCommandAdapter` | View-internal command path from console and Swing actions into the game; the adapter maps shared view commands to `Controller` operations. |
-| `MonopolyGUI` / `SwingWindow` | Public `GameUI` root owns a lifecycle composite containing its presenter and package-scoped window wrapper. |
-| `CompositeRenderer` / `BoardPanel` / `PlayerPanel` / `GameActionPanel` | Internal Swing rendering component fans out `ViewState` to package-scoped board, player, and action renderers; action controls use `CommandHandler`. |
+| `view.gui.gameplay.MonopolyGUI` | Public `GameUI` root owns a lifecycle composite containing its presenter and window lifecycle. |
+| `view.gui.SwingWindow` | `private[gui]` lifecycle wrapper shared by the GUI selection screens and gameplay root. |
+| `CompositeRenderer` / `view.gui.gameplay.BoardPanel` / `PlayerPanel` / `GameActionPanel` | Internal Swing rendering component fans out `ViewState` to workflow-scoped board, player, and action renderers; action controls use `CommandHandler`. |
 | `GamePresenter` / `ViewState` / `StateRenderer` | View-internal presenter observes controller updates, obtains the public snapshot with undo/redo availability, and renders through the internal interface; console and Swing implementations provide `StateRenderer`. |
 | `Controller` / `GameController` / `Observable` / `Observer` | `GameController` provides the controller interface, executes model commands, maintains undo/redo, and notifies `GamePresenter` through the observer contract. |
 | Game-state component | `GameState`, `Player`, and `ResultStatus` represent state, player data, and purchase outcomes; state transitions use the board, turn rules, event handling, and rent/money components. |

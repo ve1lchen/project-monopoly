@@ -1,9 +1,8 @@
-package view.gui
+package view.gui.selection
 
 import org.scalatest.BeforeAndAfterEach
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.PlayerNamePanel
 
 import java.awt.Color
 import scala.compiletime.uninitialized

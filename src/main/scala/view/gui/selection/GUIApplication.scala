@@ -1,4 +1,4 @@
-package view.gui
+package view.gui.selection
 
 import model.Player
 import view.{ManagedLifecycle, PlayerSelection}
@@ -8,13 +8,13 @@ final class GUIApplication(
                             onExit: () => Unit = () => ()
                           ) extends ManagedLifecycle, PlayerSelection:
 
-  private lazy val mainMenu: MainMenu =
+  private[selection] lazy val mainMenu: MainMenu =
     new MainMenu(
       onNewGame = () => screenHost.showSetup(),
       onExit = () => onExit()
     )
 
-  private lazy val setup: GUISetup =
+  private[selection] lazy val setup: GUISetup =
     new GUISetup(
       onPlayersSelected = onPlayersSelected,
       onBack = () => screenHost.showMainMenu()

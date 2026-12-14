@@ -1,6 +1,8 @@
 import view.application.GameApplication
-import view.console.{ConsolePlayerSelection, ConsoleUI}
-import view.gui.{GUIApplication, MonopolyGUI}
+import view.console.gameplay.ConsoleUI
+import view.console.selection.ConsolePlayerSelection
+import view.gui.gameplay.MonopolyGUI
+import view.gui.selection.GUIApplication
 
 object monopoly:
 

@@ -1,4 +1,4 @@
-package view.console
+package view.console.gameplay
 
 import controller.Controller
 import view.*
@@ -24,5 +24,5 @@ final class ConsoleUI(
 
     stop()
 
-  private[console] def awaitInputTermination(): Unit =
+  private[gameplay] def awaitInputTermination(): Unit =
     input.awaitTermination()

@@ -1,4 +1,4 @@
-package view.gui
+package view.gui.gameplay
 
 import controller.ViewState
 import view.{Command, CommandHandler, StateRenderer}
@@ -6,7 +6,7 @@ import view.{Command, CommandHandler, StateRenderer}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-private[gui] final class GameActionPanel(commandHandler: CommandHandler)
+private[gameplay] final class GameActionPanel(commandHandler: CommandHandler)
   extends FlowPanel(FlowPanel.Alignment.Left)() with StateRenderer:
 
   private val buttonEntries = Vector(
@@ -17,7 +17,7 @@ private[gui] final class GameActionPanel(commandHandler: CommandHandler)
     Command.Redo -> new Button("Redo")
   )
 
-  private[gui] val buttons: Map[Command, Button] = buttonEntries.toMap
+  private[gameplay] val buttons: Map[Command, Button] = buttonEntries.toMap
 
   buttonEntries.foreach { case (command, button) =>
     button.reactions += {

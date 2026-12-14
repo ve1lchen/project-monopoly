@@ -1,4 +1,4 @@
-package view.console
+package view.console.selection
 
 import model.{GameSetup, Player}
 import view.{ManagedLifecycle, PlayerSelection}
@@ -33,7 +33,7 @@ final class ConsolePlayerSelection(
   override protected def doStop(): Unit =
     running.set(false)
 
-  private[console] def awaitTermination(): Unit =
+  private[selection] def awaitTermination(): Unit =
     selectionThread.foreach(_.join())
 
   private def run(): Unit =

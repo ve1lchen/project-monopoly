@@ -1,11 +1,11 @@
-package view.console
+package view.console.gameplay
 
 import controller.Controller
 import view.*
 
 import scala.io.StdIn.readLine
 
-private[console] final class ConsoleInput(
+private[gameplay] final class ConsoleInput(
                           controller: Controller,
                           commandHandler: CommandHandler,
                           onFinished: () => Unit,
@@ -64,6 +64,6 @@ private[console] final class ConsoleInput(
       running = false
       onFinished()
 
-  private[console] def awaitTermination(): Unit =
+  private[gameplay] def awaitTermination(): Unit =
     consoleThread.foreach(_.join())
     

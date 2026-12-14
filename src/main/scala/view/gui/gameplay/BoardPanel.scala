@@ -1,4 +1,4 @@
-package view.gui
+package view.gui.gameplay
 
 import controller.ViewState
 import model.{ChanceField, GameState, PropertyField, TaxField}
@@ -7,7 +7,7 @@ import view.StateRenderer
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-private[gui] final class BoardPanel extends BorderPanel with StateRenderer:
+private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
 
   private var tileButtons: Vector[Button] = Vector.empty
 

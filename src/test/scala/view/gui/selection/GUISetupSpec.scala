@@ -1,4 +1,4 @@
-package view.gui
+package view.gui.selection
 
 import model.Player
 import org.scalatest.matchers.should.Matchers

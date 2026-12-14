@@ -1,10 +1,9 @@
-package view.console
+package view.console.gameplay
 
 import controller.GameController
 import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.console.ConsoleUI
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream, PrintStream}
 import java.nio.charset.StandardCharsets.UTF_8

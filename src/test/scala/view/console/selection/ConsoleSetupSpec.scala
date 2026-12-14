@@ -1,4 +1,4 @@
-package view.console
+package view.console.selection
 
 import model.{GameSetup, Player}
 import org.scalatest.matchers.should.Matchers

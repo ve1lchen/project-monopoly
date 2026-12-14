@@ -1,18 +1,19 @@
-package view.gui
+package view.gui.selection
 
 import view.ManagedLifecycle
+import view.gui.SwingWindow
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-private[gui] final class MainMenu(
+private[selection] final class MainMenu(
                       onNewGame: () => Unit,
                       onExit: () => Unit = () => ()
                     ) extends ManagedLifecycle:
 
-  private[view] val newGameButton: Button = new Button("New Game")
-  private[view] val exitButton: Button    = new Button("Exit")
+  private[selection] val newGameButton: Button = new Button("New Game")
+  private[selection] val exitButton: Button    = new Button("Exit")
 
   private val titleLabel = new Label("MONOPOLY"):
     font = new Font("Arial", Font.BOLD, 40)
@@ -30,7 +31,7 @@ private[gui] final class MainMenu(
       exitButton
     ).foreach(component => peer.add(component.peer))
 
-  private val frame: MainFrame = new MainFrame:
+  private[selection] val frame: MainFrame = new MainFrame:
     title = "Monopoly"
     preferredSize = new Dimension(500, 400)
     resizable = false

@@ -1,4 +1,4 @@
-package view.console
+package view.console.gameplay
 
 import controller.GameController
 import model.*

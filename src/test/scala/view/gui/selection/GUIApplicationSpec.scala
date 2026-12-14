@@ -1,13 +1,11 @@
-package view.gui
+package view.gui.selection
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.ManagedLifecycle
 
-import java.awt.{Component, Container, Window}
-import javax.swing.JButton
 import scala.collection.mutable.ArrayBuffer
-import scala.swing.Swing
+import scala.swing.{Button, MainFrame, Swing}
 
 class GUIApplicationSpec extends AnyWordSpec with Matchers:
 
@@ -48,55 +46,45 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
     "switch between menu and setup and invoke the exit callback" in:
       var exited = false
       val application = new GUIApplication(_ => (), () => exited = true)
+      val mainMenu = application.mainMenu
+      val setup = application.setup
       application.start()
 
       try
-        clickVisibleButton("New Game")
-        hasVisibleButton("Back") shouldBe true
+        isVisible(mainMenu.frame) shouldBe true
 
-        clickVisibleButton("Back")
-        hasVisibleButton("New Game") shouldBe true
+        click(mainMenu.newGameButton)
+        isVisible(mainMenu.frame) shouldBe false
+        isVisible(setup.frame) shouldBe true
 
-        clickVisibleButton("Exit")
+        click(setup.backButton)
+        isVisible(setup.frame) shouldBe false
+        isVisible(mainMenu.frame) shouldBe true
+
+        click(mainMenu.exitButton)
         exited shouldBe true
       finally
         application.stop()
 
     "allow the default exit callback to be invoked" in:
       val application = new GUIApplication(_ => ())
+      val mainMenu = application.mainMenu
       application.start()
 
       try
-        clickVisibleButton("Exit")
+        click(mainMenu.exitButton)
         succeed
       finally
         application.stop()
 
-  private def hasVisibleButton(text: String): Boolean =
-    var found = false
+  private def click(button: Button): Unit =
     Swing.onEDTWait {
-      found = visibleComponents.exists {
-        case button: JButton => button.getText == text
-        case _ => false
-      }
-    }
-    found
-
-  private def clickVisibleButton(text: String): Unit =
-    Swing.onEDTWait {
-      visibleComponents.collectFirst {
-        case button: JButton if button.getText == text => button
-      }.getOrElse(throw new AssertionError(s"No visible button named '$text'."))
-        .doClick()
+      button.peer.doClick()
     }
 
-  private def visibleComponents: Vector[Component] =
-    Window.getWindows.toVector
-      .filter(_.isShowing)
-      .flatMap(componentsUnder)
-
-  private def componentsUnder(component: Component): Vector[Component] =
-    component +: (component match
-      case container: Container => container.getComponents.toVector.flatMap(componentsUnder)
-      case _ => Vector.empty
-    )
+  private def isVisible(frame: MainFrame): Boolean =
+    var visible = false
+    Swing.onEDTWait {
+      visible = frame.visible
+    }
+    visible

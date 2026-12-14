@@ -1,8 +1,8 @@
-package view.console
+package view.console.gameplay
 
 import view.Command
 
-private[console] object ConsoleCommandParser:
+private[gameplay] object ConsoleCommandParser:
 
   def parse(input: String): Option[Command] =
     input match

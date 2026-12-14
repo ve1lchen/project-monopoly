@@ -1,4 +1,4 @@
-package view.gui
+package view.gui.gameplay
 
 import controller.ViewState
 import model.{GameState, Player}

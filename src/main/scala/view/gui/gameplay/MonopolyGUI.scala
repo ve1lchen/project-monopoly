@@ -1,7 +1,8 @@
-package view.gui
+package view.gui.gameplay
 
 import controller.Controller
 import view.*
+import view.gui.SwingWindow
 
 import java.awt.Dimension
 import scala.swing.*

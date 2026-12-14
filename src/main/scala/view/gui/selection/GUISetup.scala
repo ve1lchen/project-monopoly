@@ -1,22 +1,23 @@
-package view.gui
+package view.gui.selection
 
 import model.{GameSetup, Player}
 import view.ManagedLifecycle
+import view.gui.SwingWindow
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 import scala.swing.event.{ButtonClicked, SelectionChanged}
 
-private[gui] final class GUISetup(
+private[selection] final class GUISetup(
                       onPlayersSelected: Vector[Player] => Unit,
                       onBack: () => Unit
                     ) extends ManagedLifecycle:
 
-  private[gui] val playerNamePanel = new PlayerNamePanel
+  private[selection] val playerNamePanel = new PlayerNamePanel
 
-  private[gui] val playerCount = new ComboBox(Seq(2, 3, 4))
-  private[gui] val startButton = new Button("Start Game")
-  private[gui] val backButton = new Button("Back")
+  private[selection] val playerCount = new ComboBox(Seq(2, 3, 4))
+  private[selection] val startButton = new Button("Start Game")
+  private[selection] val backButton = new Button("Back")
 
   private val titleLabel = new Label("PLAYER SETUP"):
     font = new Font("Arial", Font.BOLD, 30)
@@ -43,7 +44,7 @@ private[gui] final class GUISetup(
       backButton
     ).foreach(component => peer.add(component.peer))
 
-  private val frame: MainFrame =
+  private[selection] val frame: MainFrame =
     new MainFrame:
       title = "Monopoly - Player Setup"
       preferredSize = new Dimension(500, 450)
