@@ -4,8 +4,9 @@ import controller.ViewState
 import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.GUITheme
 
-import java.awt.{Color, Dimension, Font}
+import java.awt.{Dimension, Font}
 import javax.swing.border.LineBorder
 import scala.swing.{Button, GridPanel, Label, ScrollPane}
 
@@ -95,7 +96,10 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       boardScrollPane.horizontalScrollBarPolicy shouldBe ScrollPane.BarPolicy.AsNeeded
       panel.peer.setSize(400, 300)
       panel.peer.doLayout()
-      boardScrollPane.peer.getSize shouldBe new Dimension(400, 300)
+      boardScrollPane.peer.getSize shouldBe new Dimension(
+        400 - 2 * GUITheme.panelPadding,
+        300 - 2 * GUITheme.panelPadding
+      )
       grid(panel).contents.collect { case button: Button => button } should have size board.size
 
     "render prices, ownership, field colors, and every marker on a tile" in:
@@ -112,20 +116,21 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       val property = buttonAt(panel, 11, 10, 9)
       property.text shouldBe
         "<html><center>Mediterranean Avenue<br><small>$60</small><br><b>A B</b></center></html>"
-      property.background shouldBe new Color(245, 240, 220)
+      property.background shouldBe GUITheme.tileProperty
       buttonAt(panel, 11, 10, 10).text should not include "$"
-      buttonAt(panel, 11, 10, 6).background shouldBe new Color(245, 210, 210)
-      buttonAt(panel, 11, 10, 3).background shouldBe new Color(255, 190, 90)
-      buttonAt(panel, 11, 10, 10).background shouldBe new Color(250, 250, 240)
+      buttonAt(panel, 11, 10, 6).background shouldBe GUITheme.tileTax
+      buttonAt(panel, 11, 10, 3).background shouldBe GUITheme.tileChance
+      buttonAt(panel, 11, 10, 10).background shouldBe GUITheme.tileNeutral
 
       property.font.getStyle shouldBe Font.BOLD
-      property.font.getSize shouldBe 9
+      property.font shouldBe GUITheme.tileFont
+      property.foreground shouldBe GUITheme.ink
       property.preferredSize shouldBe new Dimension(68, 58)
       property.peer.getBorder shouldBe a[LineBorder]
 
       val emptyCell = grid(panel).contents.collectFirst { case label: Label => label }.get
       emptyCell.opaque shouldBe true
-      emptyCell.background shouldBe new Color(232, 232, 222)
+      emptyCell.background shouldBe GUITheme.tileEmpty
       emptyCell.font.getStyle shouldBe Font.PLAIN
       emptyCell.font.getSize shouldBe 10
       emptyCell.preferredSize shouldBe new Dimension(68, 58)

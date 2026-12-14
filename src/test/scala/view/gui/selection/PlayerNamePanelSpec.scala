@@ -4,9 +4,10 @@ import org.scalatest.BeforeAndAfterEach
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-import java.awt.Color
+import java.awt.Dimension
 import scala.compiletime.uninitialized
 import scala.swing.*
+import view.gui.GUITheme
 
 class PlayerNamePanelSpec
   extends AnyWordSpec
@@ -20,7 +21,7 @@ class PlayerNamePanelSpec
 
   "PlayerNamePanel" should:
     "create a component with the expected background color" in:
-      sut.component.background shouldBe new Color(30, 100, 70)
+      sut.component.background shouldBe GUITheme.surface
 
     "initially contain no player fields" in:
       sut.playerNames shouldBe Vector.empty
@@ -32,19 +33,22 @@ class PlayerNamePanelSpec
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      panel.contents.size shouldBe 3
-      panel.contents.head shouldBe a [Label]
-      panel.contents(1) shouldBe a [TextField]
-      panel.contents(2) shouldBe a [Component]
+      panel.contents.size shouldBe 2
+      panel.contents.head shouldBe a [BoxPanel]
+      panel.contents(1) shouldBe a [Component]
 
-      val label = panel.contents.head.asInstanceOf[Label]
-      val field = panel.contents(1).asInstanceOf[TextField]
+      val row = panel.contents.head.asInstanceOf[BoxPanel]
+      row.contents.size shouldBe 3
+      val label = row.contents.head.asInstanceOf[Label]
+      val field = row.contents(2).asInstanceOf[TextField]
 
       label.text shouldBe "Player 1 name:"
-      label.foreground shouldBe Color.WHITE
+      label.foreground shouldBe GUITheme.ink
 
       field.text shouldBe "Player 1"
       field.columns shouldBe 15
+      field.background shouldBe java.awt.Color.WHITE
+      field.foreground shouldBe GUITheme.ink
 
     "create the correct number of fields for multiple players" in:
       sut.setPlayerCount(3)
@@ -57,13 +61,11 @@ class PlayerNamePanelSpec
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      panel.contents.size shouldBe 9
+      panel.contents.size shouldBe 6
 
-      val labels = panel.contents
-        .collect { case label: Label => label }
+      val labels = playerRows(panel).flatMap(_.contents.collect { case label: Label => label })
 
-      val fields = panel.contents
-        .collect { case field: TextField => field }
+      val fields = playerFields(panel)
 
       labels.map(_.text) shouldBe Vector(
         "Player 1 name:",
@@ -71,7 +73,7 @@ class PlayerNamePanelSpec
         "Player 3 name:"
       )
 
-      labels.foreach(_.foreground shouldBe Color.WHITE)
+      labels.foreach(_.foreground shouldBe GUITheme.ink)
 
       fields.map(_.text) shouldBe Vector(
         "Player 1",
@@ -86,22 +88,33 @@ class PlayerNamePanelSpec
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      panel.contents.grouped(3).foreach { group =>
-        group.size shouldBe 3
-        group.head shouldBe a [Label]
-        group(1) shouldBe a [TextField]
+      playerRows(panel).foreach { row =>
+        row.contents.size shouldBe 3
+        row.contents.head shouldBe a [Label]
+        row.contents(1) shouldBe a [Component]
+        row.contents(2) shouldBe a [TextField]
       }
 
-    "insert a vertical strut of 10 pixels after every player field" in:
+    "center each player name row horizontally" in:
+      sut.setPlayerCount(3)
+      val panel = sut.component.asInstanceOf[BoxPanel]
+      panel.peer.setSize(new Dimension(400, 200))
+      panel.peer.doLayout()
+
+      playerRows(panel).foreach { row =>
+        (row.peer.getX + row.peer.getWidth / 2) shouldBe panel.peer.getWidth / 2
+      }
+
+    "insert a vertical strut of 6 pixels after every player field" in:
       sut.setPlayerCount(3)
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      panel.contents.grouped(3).foreach { group =>
-        val strut = group(2)
+      panel.contents.grouped(2).foreach { group =>
+        val strut = group(1)
 
-        strut.minimumSize.height shouldBe 10
-        strut.preferredSize.height shouldBe 10
+        strut.minimumSize.height shouldBe 6
+        strut.preferredSize.height shouldBe 6
       }
 
     "return the current field values in player order" in:
@@ -109,8 +122,7 @@ class PlayerNamePanelSpec
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      val fields = panel.contents
-        .collect { case field: TextField => field }
+      val fields = playerFields(panel)
 
       fields.head.text = "Alice"
       fields(1).text = "Bob"
@@ -121,8 +133,7 @@ class PlayerNamePanelSpec
     "trim leading and trailing whitespace from player names" in:
       sut.setPlayerCount(3)
 
-      val fields = sut.component.asInstanceOf[BoxPanel]
-        .contents.collect { case field: TextField => field }
+      val fields = playerFields(sut.component.asInstanceOf[BoxPanel])
 
       fields.head.text = "  Alice  "
       fields(1).text = "\tBob\t"
@@ -133,8 +144,7 @@ class PlayerNamePanelSpec
     "return empty strings when player fields contain only whitespace" in:
       sut.setPlayerCount(2)
 
-      val fields = sut.component.asInstanceOf[BoxPanel]
-        .contents.collect { case field: TextField => field }
+      val fields = playerFields(sut.component.asInstanceOf[BoxPanel])
 
       fields.head.text = "   "
       fields(1).text = "\t\n"
@@ -144,8 +154,7 @@ class PlayerNamePanelSpec
     "replace the previous fields when the player count increases" in:
       sut.setPlayerCount(2)
 
-      val oldFields = sut.component.asInstanceOf[BoxPanel]
-        .contents.collect { case field: TextField => field }
+      val oldFields = playerFields(sut.component.asInstanceOf[BoxPanel])
 
       oldFields.head.text = "Alice"
       oldFields(1).text = "Bob"
@@ -161,8 +170,8 @@ class PlayerNamePanelSpec
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      panel.contents.size shouldBe 12
-      panel.contents.collect { case _: TextField => 1 }.size shouldBe 4
+      panel.contents.size shouldBe 8
+      playerFields(panel).size shouldBe 4
 
     "replace the previous fields when the player count decreases" in:
       sut.setPlayerCount(4)
@@ -172,15 +181,14 @@ class PlayerNamePanelSpec
 
       val panel = sut.component.asInstanceOf[BoxPanel]
 
-      panel.contents.size shouldBe 6
-      panel.contents.collect { case _: TextField => 1 }.size shouldBe 2
-      panel.contents.collect { case _: Label => 1 }.size shouldBe 2
+      panel.contents.size shouldBe 4
+      playerFields(panel).size shouldBe 2
+      playerRows(panel).flatMap(_.contents.collect { case _: Label => 1 }).size shouldBe 2
 
     "discard previously entered names when the player count is updated" in:
       sut.setPlayerCount(2)
 
-      val fields = sut.component.asInstanceOf[BoxPanel]
-        .contents.collect { case field: TextField => field }
+      val fields = playerFields(sut.component.asInstanceOf[BoxPanel])
 
       fields.head.text = "Alice"
       fields(1).text = "Bob"
@@ -201,7 +209,7 @@ class PlayerNamePanelSpec
         "Player 3"
       )
 
-      sut.component.asInstanceOf[BoxPanel].contents.size shouldBe 9
+      sut.component.asInstanceOf[BoxPanel].contents.size shouldBe 6
 
     "reject a player count of zero" in:
       val exception = intercept[IllegalArgumentException] {
@@ -220,8 +228,7 @@ class PlayerNamePanelSpec
     "reject invalid updates without destroying the existing state" in:
       sut.setPlayerCount(2)
 
-      val fields = sut.component.asInstanceOf[BoxPanel]
-        .contents.collect { case field: TextField => field }
+      val fields = playerFields(sut.component.asInstanceOf[BoxPanel])
 
       fields.head.text = "Alice"
       fields(1).text = "Bob"
@@ -233,7 +240,7 @@ class PlayerNamePanelSpec
       sut.playerNames shouldBe Vector("Alice", "Bob")
 
       val panel = sut.component.asInstanceOf[BoxPanel]
-      panel.contents.size shouldBe 6
+      panel.contents.size shouldBe 4
 
     "expose the same component instance on repeated calls" in:
       val first = sut.component
@@ -243,3 +250,9 @@ class PlayerNamePanelSpec
 
     "expose the component as a vertical BoxPanel" in:
       sut.component shouldBe a [BoxPanel]
+
+  private def playerRows(panel: BoxPanel): Vector[BoxPanel] =
+    panel.contents.collect { case row: BoxPanel => row }.toVector
+
+  private def playerFields(panel: BoxPanel): Vector[TextField] =
+    playerRows(panel).flatMap(_.contents.collect { case field: TextField => field })

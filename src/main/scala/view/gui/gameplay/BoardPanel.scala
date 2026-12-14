@@ -3,19 +3,28 @@ package view.gui.gameplay
 import controller.ViewState
 import model.{ChanceField, GameState, PropertyField, TaxField}
 import view.StateRenderer
+import view.gui.GUITheme
 
-import java.awt.{Color, Dimension, Font}
+import java.awt.{Dimension, Font}
 import scala.swing.*
 
 private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
 
+  background = GUITheme.background
+  border = Swing.EmptyBorder(GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding)
+
   private var tileButtons: Vector[Button] = Vector.empty
 
   private val initialGrid = new GridPanel(1, 1)
+  initialGrid.background = GUITheme.background
   initialGrid.peer.add(createEmptyCell().peer)
-  private val boardScrollPane = new ScrollPane(initialGrid)
+  private val boardScrollPane = new ScrollPane(initialGrid):
+    background = GUITheme.background
+  GUITheme.styleScrollBar(boardScrollPane.peer.getVerticalScrollBar)
+  GUITheme.styleScrollBar(boardScrollPane.peer.getHorizontalScrollBar)
   boardScrollPane.verticalScrollBarPolicy = ScrollPane.BarPolicy.AsNeeded
   boardScrollPane.horizontalScrollBarPolicy = ScrollPane.BarPolicy.AsNeeded
+  boardScrollPane.peer.getViewport.setBackground(GUITheme.background)
   layout(boardScrollPane) = BorderPanel.Position.Center
 
   override def render(viewState: ViewState): Unit =
@@ -44,10 +53,10 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
         s"<html><center>${space.name}<br><small>$price</small><br><b>$playerMarkers</b></center></html>"
 
       button.background = space match
-        case _: PropertyField => new Color(245, 240, 220)
-        case ChanceField      => new Color(255, 190, 90)
-        case _: TaxField      => new Color(245, 210, 210)
-        case _                => new Color(250, 250, 240)
+        case _: PropertyField => GUITheme.tileProperty
+        case ChanceField      => GUITheme.tileChance
+        case _: TaxField      => GUITheme.tileTax
+        case _                => GUITheme.tileNeutral
     }
 
   private def rebuildGrid(fieldCount: Int): Unit =
@@ -57,10 +66,14 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
 
     tileButtons = Vector.tabulate(fieldCount) { _ =>
       val button = new Button("")
-      button.font = new Font("SansSerif", Font.BOLD, 9)
+      button.font = GUITheme.tileFont
       button.preferredSize = new Dimension(68, 58)
-      button.background = new Color(250, 250, 240)
-      button.border = Swing.LineBorder(Color.DARK_GRAY, 1)
+      button.background = GUITheme.tileNeutral
+      button.foreground = GUITheme.ink
+      button.opaque = true
+      button.peer.setContentAreaFilled(true)
+      button.peer.setFocusPainted(false)
+      button.border = Swing.LineBorder(GUITheme.ink, 1)
       button
     }
 
@@ -69,8 +82,10 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
     }
 
     val grid = new GridPanel(side, side)
+    grid.background = GUITheme.background
     cells.foreach(cell => grid.peer.add(cell.peer))
     boardScrollPane.contents = grid
+    boardScrollPane.peer.getViewport.setBackground(GUITheme.background)
     boardScrollPane.revalidate()
     revalidate()
     repaint()
@@ -92,7 +107,8 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
       horizontalAlignment = Alignment.Center
       verticalAlignment = Alignment.Center
       opaque = true
-      background = new Color(232, 232, 222)
+      background = GUITheme.tileEmpty
+      foreground = GUITheme.ink
       border = Swing.EmptyBorder(0, 0, 0, 0)
       font = new Font("SansSerif", Font.PLAIN, 10)
       preferredSize = new Dimension(68, 58)

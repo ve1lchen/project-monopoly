@@ -5,6 +5,9 @@ import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.{Command, CommandHandler}
+import view.gui.GUITheme
+
+import java.awt.Dimension
 
 class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
@@ -19,6 +22,23 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       val panel = GameActionPanel((command: Command) => ()
       )
 
+    "style action buttons with consistent colors and sizing" in:
+      val panel = GameActionPanel((_: Command) => ())
+      val colors = Map(
+        Command.Roll -> GUITheme.accent,
+        Command.Buy -> GUITheme.secondary,
+        Command.EndTurn -> GUITheme.actionTeal,
+        Command.Undo -> GUITheme.actionNeutral,
+        Command.Redo -> GUITheme.actionNeutral
+      )
+
+      panel.buttons.foreach { case (command, button) =>
+        button.background shouldBe colors(command)
+        button.foreground shouldBe GUITheme.ink
+        button.font shouldBe GUITheme.buttonFont
+        button.preferredSize shouldBe new Dimension(130, 40)
+      }
+
       panel.buttons.view.mapValues(_.text).toMap shouldBe Map(
         Command.Roll -> "Roll dice",
         Command.Buy -> "Buy property",
@@ -26,6 +46,32 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
         Command.Undo -> "Undo",
         Command.Redo -> "Redo"
       )
+
+    "show the complete Buy property label at the side-panel width" in:
+      val panel = GameActionPanel((_: Command) => ())
+      panel.peer.setSize(new Dimension(292, panel.preferredSize.height))
+      panel.peer.doLayout()
+
+      val buyButton = panel.buttons(Command.Buy).peer
+      val textWidth = buyButton.getFontMetrics(buyButton.getFont).stringWidth(buyButton.getText)
+      val availableTextWidth = buyButton.getWidth - buyButton.getInsets.left - buyButton.getInsets.right
+
+      buyButton.getWidth should be >= 200
+      textWidth should be <= availableTextWidth
+
+    "keep every action button within the available side-panel height" in:
+      val panel = GameActionPanel((_: Command) => ())
+      val availableSize = new Dimension(292, panel.preferredSize.height)
+
+      panel.peer.setSize(availableSize)
+      panel.peer.doLayout()
+
+      panel.buttons.values.foreach { button =>
+        button.peer.getX should be >= 0
+        button.peer.getY should be >= 0
+        button.peer.getX + button.peer.getWidth should be <= panel.peer.getWidth
+        button.peer.getY + button.peer.getHeight should be <= panel.peer.getHeight
+      }
 
     "dispatch commands through the CommandHandler abstraction" in:
       var dispatched = Vector.empty[Command]
@@ -96,3 +142,15 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
       panel.buttons(Command.Undo).enabled shouldBe false
       panel.buttons(Command.Redo).enabled shouldBe true
+
+    "visually distinguish enabled actions from disabled actions" in:
+      val controller = newController()
+      val panel = GameActionPanel(CommandHandler(controller))
+
+      panel.render(controller.getViewState)
+
+      panel.buttons(Command.Roll).background shouldBe GUITheme.accent
+      panel.buttons(Command.Roll).foreground shouldBe GUITheme.ink
+      panel.buttons(Command.Buy).background shouldBe GUITheme.actionDisabled
+      panel.buttons(Command.Buy).foreground shouldBe GUITheme.actionDisabledText
+      javax.swing.UIManager.getColor("Button.disabledText") shouldBe GUITheme.actionDisabledText

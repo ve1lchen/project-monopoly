@@ -2,9 +2,10 @@ package view.gui.selection
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.GUITheme
 
 import java.awt.{Component, Container, Dimension, Font, Window}
-import javax.swing.{JFrame, JLabel}
+import javax.swing.{JButton, JFrame, JLabel}
 import scala.swing.*
 
 class MainMenuSpec extends AnyWordSpec with Matchers:
@@ -30,6 +31,9 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
           }.get
           title.getFont.getSize shouldBe 40
           title.getFont.getStyle shouldBe Font.BOLD
+          title.getForeground shouldBe GUITheme.accent
+          menu.newGameButton.background shouldBe GUITheme.accent
+          menu.exitButton.background shouldBe GUITheme.secondary
           menu.newGameButton.peer.doClick()
         }
         newGameStarted shouldBe true
@@ -49,6 +53,26 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
         exited shouldBe true
       finally
         menu.stop()
+
+    "center the menu content horizontally and vertically" in:
+      val menu = new MainMenu(() => ())
+      val panel = menu.menuPanel.peer
+      panel.setSize(new Dimension(500, 400))
+      panel.doLayout()
+
+      val children = panel.getComponents.toVector
+      val title = children.collectFirst {
+        case label: JLabel if label.getText == "MONOPOLY" => label
+      }.get
+      val buttons = children.collect { case button: JButton => button }
+
+      math.abs(title.getX + title.getWidth / 2.0 - panel.getWidth / 2.0) should be <= 1.0
+      buttons.foreach: button =>
+        math.abs(button.getX + button.getWidth / 2.0 - panel.getWidth / 2.0) should be <= 1.0
+
+      val contentTop = title.getY
+      val contentBottom = buttons.last.getY + buttons.last.getHeight
+      math.abs((contentTop + contentBottom) / 2.0 - panel.getHeight / 2.0) should be <= 1.0
 
     "hide its window when stopped" in:
       val menu = new MainMenu(() => ())

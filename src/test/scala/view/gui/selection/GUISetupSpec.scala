@@ -3,6 +3,7 @@ package view.gui.selection
 import model.Player
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.GUITheme
 
 import java.awt.{Component, Container, Dimension, Window}
 import javax.swing.{JDialog, JFrame, JLabel, Timer}
@@ -33,11 +34,47 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
           val title = labels.find(_.getText == "PLAYER SETUP").get
           title.getFont.isBold shouldBe true
           title.getFont.getSize shouldBe 30
-          title.getForeground shouldBe java.awt.Color.WHITE
+          title.getForeground shouldBe GUITheme.accent
+          componentsUnder(frame).exists(_.getBackground == GUITheme.background) shouldBe true
+          setup.playerNamePanel.component.background shouldBe GUITheme.surface
+          setup.startButton.background shouldBe GUITheme.accent
+          setup.backButton.background shouldBe GUITheme.secondary
+          setup.playerCount.background shouldBe java.awt.Color.WHITE
           labels.map(_.getText) should contain("Number of players:")
         }
       finally
         setup.stop()
+
+    "keep the player-count selector fixed beside its label and center the setup buttons" in:
+      val setup = new GUISetup(_ => (), () => ())
+      val panel = setup.mainPanel.peer
+      panel.setSize(new Dimension(500, 450))
+      panel.doLayout()
+      setup.playerCountRow.peer.doLayout()
+
+      val selectorSize = setup.playerCount.peer.getPreferredSize
+      Vector(2, 3, 4).foreach { count =>
+        setup.playerCount.selection.item = count
+        panel.doLayout()
+        setup.playerCountRow.peer.doLayout()
+        setup.playerCount.peer.getPreferredSize shouldBe selectorSize
+        setup.playerCount.peer.getWidth shouldBe selectorSize.width
+      }
+
+      setup.playerCountLabel.peer.getX + setup.playerCountLabel.peer.getWidth should be <= setup.playerCount.peer.getX
+
+      Vector(setup.startButton, setup.backButton).foreach { button =>
+        math.abs(button.peer.getX + button.peer.getWidth / 2.0 - panel.getWidth / 2.0) should be <= 1.0
+      }
+
+      setup.playerNamePanel.setPlayerCount(4)
+      Vector(450, 520).foreach { height =>
+        panel.setSize(new Dimension(500, height))
+        panel.doLayout()
+        setup.backButton.peer.getY + setup.backButton.peer.getHeight shouldBe
+          panel.getHeight - panel.getInsets.bottom
+        setup.startButton.peer.getY should be < setup.backButton.peer.getY
+      }
 
     "initialize the default fields and update them when the player count changes" in:
       val setup = new GUISetup(_ => (), () => ())
@@ -121,9 +158,10 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
         setup.stop()
 
   private def playerFields(setup: GUISetup): Vector[TextField] =
-    setup.playerNamePanel.component.asInstanceOf[BoxPanel].contents.collect {
-      case field: TextField => field
-    }.toVector
+    setup.playerNamePanel.component.asInstanceOf[BoxPanel].contents
+      .collect { case row: BoxPanel => row.contents.collect { case field: TextField => field } }
+      .flatten
+      .toVector
 
   private def frameContaining(component: Component): JFrame =
     Window.getWindows.collectFirst {

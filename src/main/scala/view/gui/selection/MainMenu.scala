@@ -1,9 +1,9 @@
 package view.gui.selection
 
 import view.ManagedLifecycle
-import view.gui.SwingWindow
+import view.gui.{GUITheme, SwingWindow}
 
-import java.awt.{Color, Dimension, Font}
+import java.awt.Dimension
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
@@ -14,22 +14,28 @@ private[selection] final class MainMenu(
 
   private[selection] val newGameButton: Button = new Button("New Game")
   private[selection] val exitButton: Button    = new Button("Exit")
+  GUITheme.styleButton(newGameButton, GUITheme.accent)
+  GUITheme.styleButton(exitButton, GUITheme.secondary)
 
   private val titleLabel = new Label("MONOPOLY"):
-    font = new Font("Arial", Font.BOLD, 40)
-    foreground = Color.WHITE
+    GUITheme.styleHeading(this, 40)
 
-  private val menuPanel = new BoxPanel(Orientation.Vertical):
-    background = new Color(30, 100, 70)
+  private[selection] val menuPanel = new BoxPanel(Orientation.Vertical):
+    background = GUITheme.background
+    border = Swing.EmptyBorder(24, 32, 24, 32)
 
     Seq(
-      Swing.VStrut(50),
+      Swing.VGlue,
       titleLabel,
       Swing.VStrut(40),
       newGameButton,
       Swing.VStrut(15),
-      exitButton
-    ).foreach(component => peer.add(component.peer))
+      exitButton,
+      Swing.VGlue
+    ).foreach { component =>
+      component.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
+      peer.add(component.peer)
+    }
 
   private[selection] val frame: MainFrame = new MainFrame:
     title = "Monopoly"

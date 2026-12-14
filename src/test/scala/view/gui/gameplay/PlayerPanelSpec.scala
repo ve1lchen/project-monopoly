@@ -4,10 +4,11 @@ import controller.ViewState
 import model.{GameState, Player}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.GUITheme
 
-import java.awt.{Color, Font}
 import java.awt.Component
 import java.awt.Container
+import java.awt.Font
 import javax.swing.JLabel
 
 class PlayerPanelSpec extends AnyWordSpec with Matchers:
@@ -30,7 +31,7 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
     panel.render(ViewState(state, canUndo = false, canRedo = false))
 
   "PlayerPanel" should:
-    "show each player in order with the current player's marker and styling" in:
+    "show each player in order with the current player highlighted without a turn glyph" in:
       val panel = new PlayerPanel
       val state = GameState(
         players = Vector(
@@ -44,18 +45,28 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
 
       val displayed = labels(panel)
       val heading = allLabels(panel).find(_.getText == "Players").get
-      heading.getFont.getSize shouldBe 18
+      heading.getFont.getSize shouldBe 20
       heading.getFont.getStyle shouldBe Font.BOLD
+      heading.getForeground shouldBe GUITheme.accent
       displayed.map(_.getText) shouldBe Vector(
-        "  Alice — 1200 — Space 5",
-        "▶ Renee — 900 — Space 2"
+        "Alice — 1200 — Space 5",
+        "Renee — 900 — Space 2"
       )
-      displayed(0).getForeground shouldBe Color.BLACK
+      displayed(0).getForeground shouldBe GUITheme.ink
+      displayed(0).getBackground shouldBe GUITheme.surface
+      displayed(0).isOpaque shouldBe true
       displayed(0).getFont.isBold shouldBe false
-      displayed(0).getFont.getSize shouldBe 13
-      displayed(1).getForeground shouldBe new Color(30, 120, 60)
+      displayed(0).getFont.getSize shouldBe GUITheme.bodyFont.getSize
+      displayed(1).getForeground shouldBe GUITheme.ink
+      displayed(1).getBackground shouldBe GUITheme.accent
       displayed(1).getFont.isBold shouldBe true
-      displayed(1).getFont.getSize shouldBe 13
+      displayed(1).getFont.getSize shouldBe GUITheme.buttonFont.getSize
+
+    "show player rows without a scrollbar" in:
+      val panel = new PlayerPanel
+      render(panel, GameState(Vector.tabulate(4)(index => Player(s"Player ${index + 1}", id = index))))
+
+      descendants(panel.peer).exists(_.isInstanceOf[javax.swing.JScrollPane]) shouldBe false
 
     "replace old player rows when rendering an updated state" in:
       val panel = new PlayerPanel
@@ -65,4 +76,4 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       )
       render(panel, GameState(Vector(Player("Charlie", position = 8, id = 2))))
 
-      labels(panel).map(_.getText) shouldBe Vector("▶ Charlie — 1500 — Space 9")
+      labels(panel).map(_.getText) shouldBe Vector("Charlie — 1500 — Space 9")

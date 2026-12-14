@@ -1,12 +1,15 @@
 package view.gui.selection
 
-import java.awt.Color
+import view.gui.GUITheme
+
 import scala.swing.*
 
 private[selection] final class PlayerNamePanel:
 
   private val panel = new BoxPanel(Orientation.Vertical):
-    background = new Color(30, 100, 70)
+    background = GUITheme.surface
+    border = Swing.EmptyBorder(8, 12, 8, 12)
+  panel.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
 
   private var fields: Vector[TextField] = Vector.empty
 
@@ -22,15 +25,18 @@ private[selection] final class PlayerNamePanel:
 
   private def createPlayerField(index: Int): TextField =
     val label = new Label(s"Player ${index + 1} name:")
-    label.foreground = Color.WHITE
+    GUITheme.styleBodyLabel(label)
 
     val field = new TextField(s"Player ${index + 1}", 15)
+    GUITheme.styleTextField(field)
 
-    Seq(
-      label,
-      field,
-      Swing.VStrut(10)
-    ).foreach(component => panel.peer.add(component.peer))
+    val row = new BoxPanel(Orientation.Horizontal):
+      Seq(label, Swing.HStrut(8), field).foreach(component => peer.add(component.peer))
+    row.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
+    row.peer.setMaximumSize(row.peer.getPreferredSize)
+
+    panel.peer.add(row.peer)
+    panel.peer.add(Swing.VStrut(6).peer)
 
     field
 

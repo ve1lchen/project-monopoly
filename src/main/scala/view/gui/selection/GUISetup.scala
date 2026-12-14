@@ -2,9 +2,9 @@ package view.gui.selection
 
 import model.{GameSetup, Player}
 import view.ManagedLifecycle
-import view.gui.SwingWindow
+import view.gui.{GUITheme, SwingWindow}
 
-import java.awt.{Color, Dimension, Font}
+import java.awt.Dimension
 import scala.swing.*
 import scala.swing.event.{ButtonClicked, SelectionChanged}
 
@@ -18,31 +18,51 @@ private[selection] final class GUISetup(
   private[selection] val playerCount = new ComboBox(Seq(2, 3, 4))
   private[selection] val startButton = new Button("Start Game")
   private[selection] val backButton = new Button("Back")
+  GUITheme.styleButton(startButton, GUITheme.accent)
+  GUITheme.styleButton(backButton, GUITheme.secondary)
 
   private val titleLabel = new Label("PLAYER SETUP"):
-    font = new Font("Arial", Font.BOLD, 30)
-    foreground = Color.WHITE
+    GUITheme.styleHeading(this, 30)
 
-  private val playerCountLabel =
+  private[selection] val playerCountLabel =
     new Label("Number of players:"):
-      foreground = Color.WHITE
+      foreground = GUITheme.muted
+      font = GUITheme.bodyFont
 
-  private val mainPanel = new BoxPanel(Orientation.Vertical):
-    background = new Color(30, 100, 70)
-    border = Swing.EmptyBorder(20, 40, 20, 40)
+  GUITheme.styleComboBox(playerCount)
+  private val playerCountSize = new Dimension(96, 34)
+  playerCount.peer.setPreferredSize(playerCountSize)
+  playerCount.peer.setMinimumSize(playerCountSize)
+  playerCount.peer.setMaximumSize(playerCountSize)
+
+  private[selection] val playerCountRow = new BoxPanel(Orientation.Horizontal):
+    Seq(playerCountLabel, Swing.HStrut(10), playerCount).foreach(component => peer.add(component.peer))
+  playerCountRow.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
+  playerCountRow.peer.setMaximumSize(playerCountRow.peer.getPreferredSize)
+
+  Seq(startButton, backButton).foreach { button =>
+    button.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
+    button.peer.setMaximumSize(button.peer.getPreferredSize)
+  }
+
+  private[selection] val mainPanel = new BoxPanel(Orientation.Vertical):
+    background = GUITheme.background
+    border = Swing.EmptyBorder(10, 40, 10, 40)
 
     Seq(
       titleLabel,
-      Swing.VStrut(25),
-      playerCountLabel,
-      playerCount,
-      Swing.VStrut(20),
-      playerNamePanel.component,
-      Swing.VStrut(20),
-      startButton,
+      Swing.VStrut(16),
+      playerCountRow,
       Swing.VStrut(10),
+      playerNamePanel.component,
+      Swing.VGlue,
+      startButton,
+      Swing.VStrut(6),
       backButton
-    ).foreach(component => peer.add(component.peer))
+    ).foreach { component =>
+      component.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
+      peer.add(component.peer)
+    }
 
   private[selection] val frame: MainFrame =
     new MainFrame:

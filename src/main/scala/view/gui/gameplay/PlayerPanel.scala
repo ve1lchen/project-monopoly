@@ -2,23 +2,53 @@ package view.gui.gameplay
 
 import controller.ViewState
 import view.StateRenderer
+import view.gui.GUITheme
 
-import java.awt.{Color, Dimension, Font}
+import java.awt.Dimension
 import scala.swing.*
 
 private[gameplay] final class PlayerPanel
   extends BorderPanel with StateRenderer:
 
+  background = GUITheme.background
+  border = Swing.EmptyBorder(GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding)
+
   private val heading = new Label("Players"):
-    font = new Font("SansSerif", Font.BOLD, 18)
+    font = GUITheme.sectionHeadingFont
+    foreground = GUITheme.accent
+    border = Swing.EmptyBorder(0, 0, 10, 0)
 
-  private val playerList = new BoxPanel(Orientation.Vertical)
+  private[gameplay] val playerList = new BoxPanel(Orientation.Vertical):
+    background = GUITheme.surface
 
-  private val playerScrollPane = new ScrollPane(playerList):
-    preferredSize = new Dimension(220, 230)
+  playerList.border = Swing.LineBorder(GUITheme.ink, 1)
+
+  private def playerLabel(text: String, isCurrentPlayer: Boolean): Label =
+    new Label(text):
+      foreground = GUITheme.ink
+      background = if isCurrentPlayer then GUITheme.accent else GUITheme.surface
+      opaque = true
+      border = Swing.EmptyBorder(8, 10, 8, 10)
+      font = if isCurrentPlayer then GUITheme.buttonFont else GUITheme.bodyFont
+
+  private val playerRowHeight = Vector(false, true)
+    .map(isCurrent => playerLabel("Player — 1500 — Space 1", isCurrent).peer.getPreferredSize.height)
+    .max
+
+  private def playerListHeight(playerCount: Int): Int =
+    require(playerCount > 0, "Player count must be positive")
+    playerCount * playerRowHeight + (playerCount - 1) * GUITheme.rowGap + 2
+
+  private[gameplay] def setPlayerCount(playerCount: Int): Int =
+    val height = playerListHeight(playerCount)
+    val size = new Dimension(270, height)
+    playerList.preferredSize = size
+    playerList.minimumSize = size
+    playerList.revalidate()
+    height
 
   layout(heading) = BorderPanel.Position.North
-  layout(playerScrollPane) = BorderPanel.Position.Center
+  layout(playerList) = BorderPanel.Position.Center
 
   override def render(viewState: ViewState): Unit =
     playerList.peer.removeAll()
@@ -28,20 +58,17 @@ private[gameplay] final class PlayerPanel
     state.players.zipWithIndex.foreach { case (player, index) =>
 
       val isCurrentPlayer = index == state.currentPlayerIndex
-      val marker          = if isCurrentPlayer then "▶ " else "  "
+      val label = playerLabel(
+        s"${player.name} — ${player.money} — Space ${player.position + 1}",
+        isCurrentPlayer
+      )
 
-      val playerLabel = new Label(
-        s"$marker${player.name} — ${player.money} — Space ${player.position + 1}"
-      ):
-        foreground =
-          if isCurrentPlayer then new Color(30, 120, 60)
-          else Color.BLACK
+      label.peer.setMaximumSize(
+        new Dimension(Int.MaxValue, label.peer.getPreferredSize.height)
+      )
 
-        font =
-          if isCurrentPlayer then new Font("SansSerif", Font.BOLD, 13)
-          else new Font("SansSerif", Font.PLAIN, 13)
-
-      playerList.peer.add(playerLabel.peer)
+      if index > 0 then playerList.peer.add(Swing.VStrut(GUITheme.rowGap).peer)
+      playerList.peer.add(label.peer)
     }
 
     playerList.revalidate()
