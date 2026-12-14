@@ -42,13 +42,15 @@ private[console] object ConsoleRenderer extends StateRenderer:
 
     val header = "======================== MONOPOLY ========================\n\n"
     val playerStats =
-      s"Current turn: ${state.getCurrentPlayer.name}\n" +
-        s"Money: ${state.getCurrentPlayer.money}\n" +
-        s"Last roll: $rollText\n\n"
+      s"""Current turn: ${state.getCurrentPlayer.name}
+         |Money: ${state.getCurrentPlayer.money}
+         |Last roll: $rollText
+         |
+         |""".stripMargin
     val fieldSection = s"Current field: ${currentField.name}$propertyInfo\n\n"
     val footer = s"$menu\n\n[0] Exit\n"
 
-    header + playerStats + fieldSection + footer
+    List(header, playerStats, fieldSection, footer).mkString
 
   private def buildResultsScreen(state: GameState): String =
     val header = "============= RESULTS ============\n"
@@ -64,7 +66,7 @@ private[console] object ConsoleRenderer extends StateRenderer:
       s"$statsLine\n$propLine"
     }
 
-    val fullScreen = header + playerEntries.mkString(separator) + separator
+    val fullScreen = List(header, playerEntries.mkString(separator), separator).mkString
     fullScreen
 
   private def clearScreen(): Unit =

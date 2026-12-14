@@ -21,7 +21,7 @@ private[gui] final class PlayerPanel
   layout(playerScrollPane) = BorderPanel.Position.Center
 
   override def render(viewState: ViewState): Unit =
-    playerList.contents.clear()
+    playerList.peer.removeAll()
 
     val state = viewState.gameState
 
@@ -41,7 +41,7 @@ private[gui] final class PlayerPanel
           if isCurrentPlayer then new Font("SansSerif", Font.BOLD, 13)
           else new Font("SansSerif", Font.PLAIN, 13)
 
-      playerList.contents += playerLabel
+      playerList.peer.add(playerLabel.peer)
     }
 
     playerList.revalidate()

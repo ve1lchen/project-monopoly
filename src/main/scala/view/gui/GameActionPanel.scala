@@ -24,9 +24,8 @@ private[gui] final class GameActionPanel(commandHandler: CommandHandler)
       case ButtonClicked(_) =>
         commandHandler.execute(command)
     }
+    peer.add(button.peer)
   }
-
-  contents ++= buttonEntries.map(_._2)
 
   override def render(viewState: ViewState): Unit =
     val state = viewState.gameState

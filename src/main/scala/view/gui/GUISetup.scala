@@ -30,7 +30,7 @@ private[gui] final class GUISetup(
     background = new Color(30, 100, 70)
     border = Swing.EmptyBorder(20, 40, 20, 40)
 
-    contents ++= Seq(
+    Seq(
       titleLabel,
       Swing.VStrut(25),
       playerCountLabel,
@@ -41,7 +41,7 @@ private[gui] final class GUISetup(
       startButton,
       Swing.VStrut(10),
       backButton
-    )
+    ).foreach(component => peer.add(component.peer))
 
   private val frame: MainFrame =
     new MainFrame:

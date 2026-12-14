@@ -21,14 +21,14 @@ private[gui] final class MainMenu(
   private val menuPanel = new BoxPanel(Orientation.Vertical):
     background = new Color(30, 100, 70)
 
-    contents ++= Seq(
+    Seq(
       Swing.VStrut(50),
       titleLabel,
       Swing.VStrut(40),
       newGameButton,
       Swing.VStrut(15),
       exitButton
-    )
+    ).foreach(component => peer.add(component.peer))
 
   private val frame: MainFrame = new MainFrame:
     title = "Monopoly"

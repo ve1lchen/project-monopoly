@@ -13,7 +13,7 @@ private[gui] final class PlayerNamePanel:
   def setPlayerCount(count: Int): Unit =
     require(count >= 1, "Player count must be positive")
 
-    panel.contents.clear()
+    panel.peer.removeAll()
 
     fields = Vector.tabulate(count)(createPlayerField)
 
@@ -26,11 +26,11 @@ private[gui] final class PlayerNamePanel:
 
     val field = new TextField(s"Player ${index + 1}", 15)
 
-    panel.contents ++= Seq(
+    Seq(
       label,
       field,
       Swing.VStrut(10)
-    )
+    ).foreach(component => panel.peer.add(component.peer))
 
     field
 

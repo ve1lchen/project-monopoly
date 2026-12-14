@@ -40,7 +40,7 @@ object MonopolyGUI:
 
     val frame = new MainFrame:
       title = "Monopoly"
-      preferredSize = new Dimension(1120, 760)
+      preferredSize = new Dimension(1200, 800)
       minimumSize = new Dimension(900, 650)
 
       contents = new BorderPanel:
