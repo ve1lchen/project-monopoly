@@ -22,6 +22,8 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
           frame.getTitle shouldBe "Monopoly - Player Setup"
           frame.getPreferredSize shouldBe new Dimension(500, 450)
           frame.isResizable shouldBe false
+          setup.startButton.text shouldBe "Start Game"
+          setup.backButton.text shouldBe "Back"
 
           val choices = (0 until setup.playerCount.peer.getItemCount)
             .map(setup.playerCount.peer.getItemAt)

@@ -134,3 +134,35 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       input.stop()
       finished.await(5, TimeUnit.SECONDS) shouldBe true
       input.awaitTermination()
+
+    "stop on its worker without interrupting itself or reading another command" in:
+      val finished = new CountDownLatch(1)
+      val dispatched = ArrayBuffer.empty[Command]
+      val interruptStatus = ArrayBuffer.empty[Boolean]
+      var readCount = 0
+      var input: ConsoleInput = null
+      val commandHandler = new CommandHandler:
+        override def execute(command: Command): Unit =
+          dispatched += command
+
+      input = ConsoleInput(
+        newController(),
+        commandHandler,
+        () =>
+          interruptStatus += Thread.currentThread().isInterrupted
+          finished.countDown(),
+        () =>
+          readCount += 1
+          if readCount == 1 then
+            input.stop()
+            "1"
+          else "0"
+      )
+
+      input.start()
+      finished.await(5, TimeUnit.SECONDS) shouldBe true
+      input.awaitTermination()
+
+      readCount shouldBe 1
+      dispatched.toVector shouldBe Vector(Command.Roll)
+      interruptStatus.toVector shouldBe Vector(false)

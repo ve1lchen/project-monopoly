@@ -110,6 +110,14 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       controller.getState.turnState shouldBe AwaitingRollState
       controller.getState.lastRoll shouldBe None
 
+    "omit property details when the current field is not a property" in:
+      val (_, text) = runUi("0\n")
+
+      text should include("current field: start")
+      text should not include "cost:"
+      text should not include "field has no owner"
+      text should not include "owner:"
+
     "roll the dice and move the current player" in:
       val (controller, text) = runUi("1\n0\n")
       val state              = controller.getState
@@ -227,12 +235,16 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       initialText should not include "[3] end turn"
       initialText should not include "[4] undo"
       initialText should not include "[5] redo"
+      initialText should not include "some("
+      initialText should not include "none"
 
       val (_, actionText) = runUi("1\n0\n")
       actionText should include("[2] buy")
       actionText should include("[3] end turn")
       actionText should not include "[4] undo"
       actionText should not include "[5] redo"
+      actionText should not include "some("
+      actionText should not include "none"
 
       val (_, historyText) = runUi("1\n3\n4\n5\n0\n")
       historyText should include("[4] undo")
