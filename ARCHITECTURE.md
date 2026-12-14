@@ -88,6 +88,7 @@ flowchart LR
 
     subgraph ViewInternalContracts["view — internal contracts"]
         CommandHandlerAPI(("«interface»<br/>CommandHandler"))
+        CommandAPI(("«interface»<br/>Command"))
         StateRendererAPI(("«interface»<br/>StateRenderer"))
     end
 
@@ -140,6 +141,7 @@ flowchart LR
     ConsoleUI --> ConsoleRenderer
     Input --> Parser
     Input -. "dispatches commands through" .-> CommandHandlerAPI
+    CommandHandlerAPI -. "accepts" .-> CommandAPI
     Input -. "reads game-over status from" .-> ControllerAPI
     SwingUI --> Composite
     Composite --> BoardPanel
@@ -183,7 +185,7 @@ flowchart LR
     classDef interface fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     classDef data fill:#f1f3f5,stroke:#667085,stroke-width:1px;
     class Main,App,SelectionSession,Launcher,GameSession,ManagedSession,ConsoleSelect,GUIApp,ScreenHost,Menu,Setup,Names,ConsoleUI,Input,Parser,ConsoleRenderer,SwingUI,Composite,BoardPanel,PlayerPanel,Actions,Lifecycle,PresentedUI,ConsoleTree,SwingTree,SwingWindow,Presenter,CommandAdapter,GameController,GameSetup,GameData,BoardModel,TurnRules,EventHandlers,Economy,ModelCommands,UndoManager,DiceProviders component;
-    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,StateRendererAPI,DiceAPI interface;
+    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI interface;
     class ViewState data;
 ```
 

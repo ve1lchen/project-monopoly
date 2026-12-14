@@ -17,6 +17,14 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       FixedDice((2, 3))
     )
 
+  private val commands = Vector[Command](
+    Command.Roll,
+    Command.Buy,
+    Command.EndTurn,
+    Command.Undo,
+    Command.Redo
+  )
+
   "GameActionPanel" should:
     "label each command button" in:
       val panel = GameActionPanel((command: Command) => ()
@@ -24,7 +32,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
     "style action buttons with consistent colors and sizing" in:
       val panel = GameActionPanel((_: Command) => ())
-      val colors = Map(
+      val colors: Map[Command, java.awt.Color] = Map(
         Command.Roll -> GUITheme.accent,
         Command.Buy -> GUITheme.secondary,
         Command.EndTurn -> GUITheme.actionTeal,
@@ -80,9 +88,9 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
           dispatched :+= command
       val panel = GameActionPanel(commandHandler)
 
-      Command.values.foreach(command => panel.buttons(command).peer.doClick())
+      commands.foreach(command => panel.buttons(command).peer.doClick())
 
-      dispatched shouldBe Command.values.toVector
+      dispatched shouldBe commands
 
     "bind each button to its command" in:
       val controller = newController()
