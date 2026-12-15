@@ -2,19 +2,19 @@ package model
 
 trait TurnState:
   def roll(
-      state: GameState,
+      state: State,
       diceRoll: (Int, Int)
-  ): Option[GameState]
+  ): Option[State]
 
   def endTurn(
-      state: GameState
-  ): Option[GameState]
+      state: State
+  ): Option[State]
 
   def undoEndTurn(
-      state: GameState
-  ): Option[GameState]
+      state: State
+  ): Option[State]
 
   def undoRoll(
-      state: GameState,
+      state: State,
       diceRoll: (Int, Int)
-  ): Option[GameState]
+  ): Option[State]

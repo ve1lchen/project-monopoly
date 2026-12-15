@@ -18,9 +18,9 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
         FixedDice((2, 3))
       )
-      val boardRenderer = RecordingStateRenderer()
+      val boardRenderer  = RecordingStateRenderer()
       val playerRenderer = RecordingStateRenderer()
-      val presenter = GamePresenter(
+      val presenter      = GamePresenter(
         controller,
         CompositeRenderer(Seq(boardRenderer, playerRenderer))
       )
@@ -44,7 +44,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
       val controller = GameController(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       )
-      val renderer = RecordingStateRenderer()
+      val renderer  = RecordingStateRenderer()
       val scheduled = ArrayBuffer.empty[() => Unit]
       val scheduler = new UiScheduler:
         override def execute(task: () => Unit): Unit =
@@ -65,9 +65,9 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
       renderer.states should have size 1
 
     "preserve an initial render failure and suppress observer cleanup failures" in:
-      val renderError = new IllegalStateException("render failed")
+      val renderError  = new IllegalStateException("render failed")
       val cleanupError = new IllegalArgumentException("observer cleanup failed")
-      val controller = new Controller(
+      val controller   = new Controller(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       ):
         override protected val undoManager = UndoManager()
@@ -95,7 +95,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
         FixedDice((2, 3))
       )
       val renderError = new IllegalStateException("render failed")
-      val renderer = new StateRenderer:
+      val renderer    = new StateRenderer:
         override def render(viewState: ViewState): Unit =
           throw renderError
       val presenter = GamePresenter(controller, renderer)
@@ -106,7 +106,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
       controller.rollDice()
 
     "schedule Swing updates on the event dispatch thread" in:
-      val completed = new CountDownLatch(1)
+      val completed        = new CountDownLatch(1)
       var ranOnEventThread = false
 
       SwingScheduler.execute(() =>

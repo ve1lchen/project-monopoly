@@ -10,9 +10,9 @@ import scala.swing.{Button, MainFrame, Swing}
 class GUIApplicationSpec extends AnyWordSpec with Matchers:
 
   private class RecordingScreen(
-                                name: String,
-                                events: ArrayBuffer[String]
-                              ) extends ManagedLifecycle:
+      name: String,
+      events: ArrayBuffer[String]
+  ) extends ManagedLifecycle:
 
     override protected def doStart(): Unit =
       events += s"$name.start"
@@ -22,9 +22,9 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
 
   "ExclusiveScreenHost" should:
     "stop each active screen before starting the next and stop the final screen" in:
-      val events = ArrayBuffer.empty[String]
-      val mainMenu = RecordingScreen("menu", events)
-      val setup = RecordingScreen("setup", events)
+      val events     = ArrayBuffer.empty[String]
+      val mainMenu   = RecordingScreen("menu", events)
+      val setup      = RecordingScreen("setup", events)
       val screenHost = ExclusiveScreenHost(() => mainMenu, () => setup)
 
       screenHost.start()
@@ -44,10 +44,10 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
 
   "GUIApplication" should:
     "switch between menu and setup and invoke the exit callback" in:
-      var exited = false
+      var exited      = false
       val application = new GUIApplication(_ => (), () => exited = true)
-      val mainMenu = application.mainMenu
-      val setup = application.setup
+      val mainMenu    = application.mainMenu
+      val setup       = application.setup
       application.start()
 
       try
@@ -63,19 +63,17 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
 
         click(mainMenu.exitButton)
         exited shouldBe true
-      finally
-        application.stop()
+      finally application.stop()
 
     "allow the default exit callback to be invoked" in:
       val application = new GUIApplication(_ => ())
-      val mainMenu = application.mainMenu
+      val mainMenu    = application.mainMenu
       application.start()
 
       try
         click(mainMenu.exitButton)
         succeed
-      finally
-        application.stop()
+      finally application.stop()
 
   private def click(button: Button): Unit =
     Swing.onEDTWait {

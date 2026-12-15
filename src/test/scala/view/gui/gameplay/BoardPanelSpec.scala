@@ -61,32 +61,48 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       panel.render(viewState(state))
 
       grid(panel).contents should have size 9
-      grid(panel).contents.collect { case button: Button => button } should have size 6
+      grid(panel).contents.collect { case button: Button =>
+        button
+      } should have size 6
       board.fields.indices.foreach { i =>
         val (row, column) = perimeterPositions(3)(i)
-        buttonAt(panel, 3, row, column).text should include(board.fields(i).name)
+        buttonAt(panel, 3, row, column).text should include(
+          board.fields(i).name
+        )
       }
 
     "place every field of a larger board exactly once" in:
-      val panel = new BoardPanel
+      val panel            = new BoardPanel
       val additionalFields =
-        Vector[Field](ChestField, FreeParkingField, StartField(200), ChanceField, TaxField(25))
+        Vector[Field](
+          ChestField,
+          FreeParkingField,
+          StartField(200),
+          ChanceField,
+          TaxField(25)
+        )
       val board = MBoard(StandardBoard.fields ++ additionalFields)
       val state = GameState(Vector(Player("Alice", id = 0))).copy(board = board)
 
       panel.render(viewState(state))
 
       grid(panel).contents should have size 169
-      val buttons = grid(panel).contents.collect { case button: Button => button }
+      val buttons = grid(panel).contents.collect { case button: Button =>
+        button
+      }
       buttons should have size board.size
       board.fields.indices.foreach { i =>
         val (row, column) = perimeterPositions(13)(i)
-        buttonAt(panel, 13, row, column).text should include(board.fields(i).name)
+        buttonAt(panel, 13, row, column).text should include(
+          board.fields(i).name
+        )
       }
 
     "keep a larger board reachable through a scrollable viewport" in:
       val panel = new BoardPanel
-      val board = MBoard(StandardBoard.fields ++ Vector.fill[Field](5)(StandardBoard.fields(1)))
+      val board = MBoard(
+        StandardBoard.fields ++ Vector.fill[Field](5)(StandardBoard.fields(1))
+      )
       val state = GameState(Vector(Player("Alice", id = 0))).copy(board = board)
 
       panel.render(viewState(state))
@@ -100,7 +116,9 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
         400 - 2 * GUITheme.panelPadding,
         300 - 2 * GUITheme.panelPadding
       )
-      grid(panel).contents.collect { case button: Button => button } should have size board.size
+      grid(panel).contents.collect { case button: Button =>
+        button
+      } should have size board.size
 
     "render prices, ownership, field colors, and every marker on a tile" in:
       val panel = new BoardPanel
@@ -128,7 +146,9 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       property.preferredSize shouldBe new Dimension(68, 58)
       property.peer.getBorder shouldBe a[LineBorder]
 
-      val emptyCell = grid(panel).contents.collectFirst { case label: Label => label }.get
+      val emptyCell = grid(panel).contents.collectFirst { case label: Label =>
+        label
+      }.get
       emptyCell.opaque shouldBe true
       emptyCell.background shouldBe GUITheme.tileEmpty
       emptyCell.font.getStyle shouldBe Font.PLAIN
@@ -148,15 +168,15 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       buttonAt(panel, 11, 10, 10).text should include("<b>A B</b>")
 
     "update variable-board details across state and board-size changes" in:
-      val panel = new BoardPanel
-      val smallBoard = MBoard(StandardBoard.fields.take(6))
+      val panel        = new BoardPanel
+      val smallBoard   = MBoard(StandardBoard.fields.take(6))
       val initialState = GameState(
         Vector(Player("Alice", position = 1, id = 0))
       ).copy(board = smallBoard)
 
       panel.render(viewState(initialState))
 
-      val smallGrid = grid(panel)
+      val smallGrid     = grid(panel)
       val smallProperty = buttonAt(panel, 3, 2, 1)
       smallProperty.text should include("$60")
       smallProperty.text should include("<b>A</b>")
@@ -184,7 +204,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
 
       grid(panel) should not be smallGrid
       grid(panel).contents should have size 169
-      val (row, column) = perimeterPositions(13)(40)
+      val (row, column)  = perimeterPositions(13)(40)
       val largerProperty = buttonAt(panel, 13, row, column)
       largerProperty.text should include("$60")
       largerProperty.text should include("<b>B</b>")

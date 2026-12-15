@@ -1,19 +1,18 @@
 package model.events
 
-import model.{Field, GameState}
+import model.{Field, State}
 
 class EventHandlerChain(
-                         handlers: List[EventHandler]
-                       ):
+    handlers: List[EventHandler]
+):
 
   def handle(
-              event: Field,
-              gameState: GameState
-            ): Option[GameState] =
+      event: Field,
+      state: State
+  ): Option[State] =
     handlers.view
-      .flatMap(_.handle(event, gameState))
+      .flatMap(_.handle(event, state))
       .headOption
-
 
 object EventHandlerChain:
 
@@ -27,7 +26,7 @@ object EventHandlerChain:
   )
 
   def handle(
-              event: Field,
-              gameState: GameState
-            ): Option[GameState] =
-    chain.handle(event, gameState)
+      event: Field,
+      state: State
+  ): Option[State] =
+    chain.handle(event, state)

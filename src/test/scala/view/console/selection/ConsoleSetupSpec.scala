@@ -4,22 +4,27 @@ import model.{GameSetup, Player}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-import java.io.{ByteArrayInputStream, ByteArrayOutputStream, InputStream, OutputStream, PrintStream}
+import java.io.{
+  ByteArrayInputStream,
+  ByteArrayOutputStream,
+  InputStream,
+  OutputStream,
+  PrintStream
+}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers:
   private def runSelection(input: String): (Vector[Player], String) =
-    val in  = new ByteArrayInputStream(input.getBytes(UTF_8))
-    val out = new ByteArrayOutputStream()
+    val in       = new ByteArrayInputStream(input.getBytes(UTF_8))
+    val out      = new ByteArrayOutputStream()
     val selected = new CountDownLatch(1)
 
-    var players = Vector.empty[Player]
-    val selection = new ConsolePlayerSelection(
-      result =>
-        players = result
-        selected.countDown()
+    var players   = Vector.empty[Player]
+    val selection = new ConsolePlayerSelection(result =>
+      players = result
+      selected.countDown()
     )
 
     scala.Console.withIn(in) {
@@ -47,14 +52,15 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       output should include("Enter Player 2 name:")
 
     "accept the maximum player count and submit the selection once" in:
-      val inputs = Iterator("4", "Alice", "Bob", "Charlie", "Diana")
-      var prompts = Vector.empty[String]
-      var selected = Vector.empty[Player]
+      val inputs        = Iterator("4", "Alice", "Bob", "Charlie", "Diana")
+      var prompts       = Vector.empty[String]
+      var selected      = Vector.empty[Player]
       var callbackCount = 0
-      val selection = new ConsolePlayerSelection(
+      val selection     = new ConsolePlayerSelection(
         players =>
           selected = players
-          callbackCount += 1,
+          callbackCount += 1
+        ,
         prompt =>
           prompts :+= prompt
           inputs.next()
@@ -74,11 +80,13 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       )
 
     "run selection on a daemon worker with the expected name" in:
-      val inputs = Iterator("2", "Alice", "Renee")
+      val inputs                            = Iterator("2", "Alice", "Renee")
       var worker: Option[(String, Boolean)] = None
-      val selection = new ConsolePlayerSelection(
+      val selection                         = new ConsolePlayerSelection(
         _ =>
-          worker = Some((Thread.currentThread().getName, Thread.currentThread().isDaemon)),
+          worker = Some(
+            (Thread.currentThread().getName, Thread.currentThread().isDaemon)
+          ),
         _ => inputs.next()
       )
 
@@ -88,10 +96,10 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       worker shouldBe Some(("Monopoly-Player-Selection", true))
 
     "ask again after non-numeric input" in:
-      val inputs = Iterator("abc", "2", "Alice", "Renee")
-      var prompts = Vector.empty[String]
-      var selected = Vector.empty[Player]
-      val output = new ByteArrayOutputStream()
+      val inputs    = Iterator("abc", "2", "Alice", "Renee")
+      var prompts   = Vector.empty[String]
+      var selected  = Vector.empty[Player]
+      val output    = new ByteArrayOutputStream()
       val selection = new ConsolePlayerSelection(
         players => selected = players,
         prompt =>
@@ -128,9 +136,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         Left("Player names must not be empty.")
 
     "report invalid names without submitting a selection" in:
-      val input = new ByteArrayInputStream("2\n\nRenee\n".getBytes(UTF_8))
-      val output = new ByteArrayOutputStream()
-      var selected = false
+      val input     = new ByteArrayInputStream("2\n\nRenee\n".getBytes(UTF_8))
+      val output    = new ByteArrayOutputStream()
+      var selected  = false
       val selection = new ConsolePlayerSelection(_ => selected = true)
 
       scala.Console.withIn(input) {
@@ -145,8 +153,8 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       output.toString(UTF_8) should include("Player names must not be empty.")
 
     "skip the selection callback when stopped after player creation" in:
-      val inputs = Iterator("2", "Alice", "Renee")
-      var selected = false
+      val inputs                            = Iterator("2", "Alice", "Renee")
+      var selected                          = false
       var selection: ConsolePlayerSelection = null
       selection = new ConsolePlayerSelection(
         _ => selected = true,
@@ -163,9 +171,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       selected shouldBe false
 
     "avoid reporting invalid names when stopped during player creation" in:
-      val inputs = Iterator("2", "", "Renee")
-      val output = new ByteArrayOutputStream()
-      var selected = false
+      val inputs                            = Iterator("2", "", "Renee")
+      val output                            = new ByteArrayOutputStream()
+      var selected                          = false
       var selection: ConsolePlayerSelection = null
       selection = new ConsolePlayerSelection(
         _ => selected = true,
@@ -181,13 +189,15 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       }
 
       selected shouldBe false
-      output.toString(UTF_8) should not include "Player names must not be empty."
+      output.toString(
+        UTF_8
+      ) should not include "Player names must not be empty."
 
     "stop before retrying an invalid player count" in:
-      val output = new ByteArrayOutputStream()
-      var selected = false
+      val output                            = new ByteArrayOutputStream()
+      var selected                          = false
       var selection: ConsolePlayerSelection = null
-      val stoppingOutput = new OutputStream:
+      val stoppingOutput                    = new OutputStream:
         override def write(value: Int): Unit =
           output.write(value)
           selection.stop()
@@ -210,8 +220,8 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       output.toString(UTF_8) should include("Enter players count from 2 to 4.")
 
     "not report an invalid count if stopped while reading it" in:
-      val output = new ByteArrayOutputStream()
-      var selected = false
+      val output                            = new ByteArrayOutputStream()
+      var selected                          = false
       var selection: ConsolePlayerSelection = null
       selection = new ConsolePlayerSelection(
         _ => selected = true,
@@ -230,9 +240,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
 
     "finish cleanly on end of file while selecting the count or names" in:
       for inputText <- Vector("", "2\nAlice\n") do
-        val input = new ByteArrayInputStream(inputText.getBytes(UTF_8))
-        val output = new ByteArrayOutputStream()
-        var selected = false
+        val input     = new ByteArrayInputStream(inputText.getBytes(UTF_8))
+        val output    = new ByteArrayOutputStream()
+        var selected  = false
         val selection = new ConsolePlayerSelection(_ => selected = true)
 
         scala.Console.withIn(input) {
@@ -244,12 +254,14 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
 
         selection.stop()
         selected shouldBe false
-        output.toString(UTF_8) should not include "Enter players count from 2 to 4."
+        output.toString(
+          UTF_8
+        ) should not include "Enter players count from 2 to 4."
 
     "finish without selecting players when stopped while waiting for the count" in:
-      val input = new BlockingInputStream("")
-      val output = new ByteArrayOutputStream()
-      var selected = false
+      val input     = new BlockingInputStream("")
+      val output    = new ByteArrayOutputStream()
+      var selected  = false
       val selection = new ConsolePlayerSelection(_ => selected = true)
 
       scala.Console.withIn(input) {
@@ -265,9 +277,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       selected shouldBe false
 
     "finish without selecting players when stopped between player names" in:
-      val input = new BlockingInputStream("2\nAlice\n")
-      val output = new ByteArrayOutputStream()
-      var selected = false
+      val input     = new BlockingInputStream("2\nAlice\n")
+      val output    = new ByteArrayOutputStream()
+      var selected  = false
       val selection = new ConsolePlayerSelection(_ => selected = true)
 
       scala.Console.withIn(input) {
@@ -283,10 +295,10 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       selected shouldBe false
 
   private class BlockingInputStream(prefix: String) extends InputStream:
-    private val bytes = prefix.getBytes(UTF_8)
+    private val bytes  = prefix.getBytes(UTF_8)
     private var offset = 0
-    val waiting = new CountDownLatch(1)
-    val release = new CountDownLatch(1)
+    val waiting        = new CountDownLatch(1)
+    val release        = new CountDownLatch(1)
 
     override def read(): Int =
       if offset < bytes.length then
@@ -299,8 +311,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         -1
 
     override def read(target: Array[Byte], start: Int, length: Int): Int =
-      if length == 0 then
-        0
+      if length == 0 then 0
       else if offset < bytes.length then
         val count = math.min(length, bytes.length - offset)
         Array.copy(bytes, offset, target, start, count)

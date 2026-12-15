@@ -17,15 +17,15 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
     allLabels(panel).filter(_.getText != "Players")
 
   private def allLabels(panel: PlayerPanel): Vector[JLabel] =
-    descendants(panel.peer).collect {
-      case label: JLabel => label
+    descendants(panel.peer).collect { case label: JLabel =>
+      label
     }
 
   private def descendants(component: Component): Vector[Component] =
     component +: (component match
-      case container: Container => container.getComponents.toVector.flatMap(descendants)
-      case _ => Vector.empty
-    )
+      case container: Container =>
+        container.getComponents.toVector.flatMap(descendants)
+      case _ => Vector.empty)
 
   private def render(panel: PlayerPanel, state: GameState): Unit =
     panel.render(ViewState(state, canUndo = false, canRedo = false))
@@ -44,7 +44,7 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       render(panel, state)
 
       val displayed = labels(panel)
-      val heading = allLabels(panel).find(_.getText == "Players").get
+      val heading   = allLabels(panel).find(_.getText == "Players").get
       heading.getFont.getSize shouldBe 20
       heading.getFont.getStyle shouldBe Font.BOLD
       heading.getForeground shouldBe GUITheme.accent
@@ -64,9 +64,18 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
 
     "show player rows without a scrollbar" in:
       val panel = new PlayerPanel
-      render(panel, GameState(Vector.tabulate(4)(index => Player(s"Player ${index + 1}", id = index))))
+      render(
+        panel,
+        GameState(
+          Vector.tabulate(4)(index =>
+            Player(s"Player ${index + 1}", id = index)
+          )
+        )
+      )
 
-      descendants(panel.peer).exists(_.isInstanceOf[javax.swing.JScrollPane]) shouldBe false
+      descendants(panel.peer).exists(
+        _.isInstanceOf[javax.swing.JScrollPane]
+      ) shouldBe false
 
     "size the player list for its rows, gaps, and border" in:
       val panel = new PlayerPanel
@@ -78,9 +87,9 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
         )
       )
 
-      val rowHeight = labels(panel).map(_.getPreferredSize.height).max
-      val playerCount = 2
-      val insets = panel.playerList.peer.getInsets
+      val rowHeight      = labels(panel).map(_.getPreferredSize.height).max
+      val playerCount    = 2
+      val insets         = panel.playerList.peer.getInsets
       val expectedHeight = playerCount * rowHeight +
         (playerCount - 1) * GUITheme.rowGap + insets.top + insets.bottom
 

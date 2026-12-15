@@ -1,23 +1,20 @@
 package model.events
 
-import model.{Field, GameState, GoToJailField, JailField}
+import model.{Field, State, GoToJailField, JailField}
 
 class GoToJailHandler extends EventHandler:
   override def handle(
       event: Field,
-      gameState: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
 
     event match
       case GoToJailField =>
         Some(
-          gameState.copy(
-            players = gameState.players.updated(
-              gameState.currentPlayerIndex,
-              gameState.getCurrentPlayer.copy(
-                inJail = true,
-                position = gameState.board.fields.indexOf(JailField)
-              )
+          state.updatePlayer(
+            state.getCurrentPlayer.copy(
+              inJail = true,
+              position = state.board.fields.indexOf(JailField)
             )
           )
         )

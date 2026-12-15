@@ -70,7 +70,9 @@ flowchart LR
 
     subgraph ModelComponents["model logical components"]
         GameSetup["«component»<br/>GameSetup"]
-        GameData["«component»<br/>Game state and player data<br/>GameState / Player / ResultStatus"]
+        GameState["«component»<br/>GameState<br/>State implementation"]
+        GameData["«component»<br/>Player and result data<br/>Player / ResultStatus"]
+        StateAPI(("«interface»<br/>State"))
         BoardModel["«component»<br/>Board and field catalog<br/>Board / StandardBoard / MBoard / field variants"]
         TurnRules["«component»<br/>Turn rules<br/>TurnState / AwaitingRollState / AwaitingActionState"]
         EventHandlers["«component»<br/>Board event handling<br/>EventHandlerChain and concrete handlers"]
@@ -171,21 +173,26 @@ flowchart LR
     GameController --> UndoManager
     GameController -. "requires" .-> DiceAPI
     DiceProviders -. "provides" .-> DiceAPI
+    GameController -. "uses" .-> StateAPI
+    ModelCommands -. "uses" .-> StateAPI
+    Launcher -. "constructs" .-> GameState
+    GameState -. "implements" .-> StateAPI
     ModelCommands --> GameData
     ModelCommands -. "requires" .-> DiceAPI
     UndoManager --> ModelCommands
-    GameData --> BoardModel
-    GameData --> TurnRules
-    GameData --> EventHandlers
-    GameData --> Economy
+    GameState --> GameData
+    GameState --> BoardModel
+    GameState --> TurnRules
+    GameState --> EventHandlers
+    GameState --> Economy
     BoardModel --> Economy
     GameSetup --> GameData
 
     classDef component fill:#f7f9fc,stroke:#42546a,stroke-width:1px;
     classDef interface fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     classDef data fill:#f1f3f5,stroke:#667085,stroke-width:1px;
-    class Main,App,SelectionSession,Launcher,GameSession,ManagedSession,ConsoleSelect,GUIApp,ScreenHost,Menu,Setup,Names,ConsoleUI,Input,Parser,ConsoleRenderer,SwingUI,Composite,BoardPanel,PlayerPanel,Actions,Lifecycle,PresentedUI,ConsoleTree,SwingTree,SwingWindow,Presenter,CommandAdapter,GameController,GameSetup,GameData,BoardModel,TurnRules,EventHandlers,Economy,ModelCommands,UndoManager,DiceProviders component;
-    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI interface;
+    class Main,App,SelectionSession,Launcher,GameSession,ManagedSession,ConsoleSelect,GUIApp,ScreenHost,Menu,Setup,Names,ConsoleUI,Input,Parser,ConsoleRenderer,SwingUI,Composite,BoardPanel,PlayerPanel,Actions,Lifecycle,PresentedUI,ConsoleTree,SwingTree,SwingWindow,Presenter,CommandAdapter,GameController,GameSetup,GameState,GameData,BoardModel,TurnRules,EventHandlers,Economy,ModelCommands,UndoManager,DiceProviders component;
+    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI,StateAPI interface;
     class ViewState data;
 ```
 
@@ -201,8 +208,10 @@ groups related classes without suggesting that each data class is a separately
 deployable component. The component nodes represent types, so repeated ownership
 of `GamePresenter` denotes one presenter instance per gameplay root, not a shared
 mutable presenter. Cross-layer contracts are separate interface nodes;
-model-internal contracts are named in the group labels and inventory to keep the
-diagram readable.
+the `State` contract is shown as an interface inside the model boundary, with its
+current `GameState` implementation shown separately. Other model-internal
+contracts are named in group labels and the inventory to keep the diagram
+readable.
 
 `view.application` is the application component package. Its public composition
 entry point is `GameApplication`; `GameLauncher`, `GameSession`,
@@ -221,9 +230,10 @@ renderers, and lifecycle implementations are `private[view]`, remaining
 available to the console and GUI adapters without being exported as application
 APIs. Console input and GUI actions dispatch all user-issued gameplay commands
 through `CommandHandler` and `ControllerCommandAdapter`; presenters separately
-observe the controller and render `ViewState`. `GameState` depends on board/field,
-turn-state, event, and money/rent behavior; `GameController` coordinates model
-commands, undo/redo, and dice.
+observe the controller and render `ViewState`. `State` is the model contract for
+game state, implemented currently by `GameState`, which depends on board/field,
+turn-state, event, and money/rent behavior. `GameController` works with the
+`State` contract while coordinating model commands, undo/redo, and dice.
 
 `PlayerSelectionSession` and `GameSession` attach only their respective UI-role
 roots and can manage multiple roots at once. Console input, parsing, and
@@ -254,7 +264,7 @@ interface directly.
 | `CompositeRenderer` / `view.gui.gameplay.BoardPanel` / `PlayerPanel` / `GameActionPanel` | Internal Swing rendering component fans out `ViewState` to workflow-scoped board, player, and action renderers; action controls use `CommandHandler`. |
 | `GamePresenter` / `ViewState` / `StateRenderer` | View-internal presenter observes controller updates, obtains the public snapshot with undo/redo availability, and renders through the internal interface; console and Swing implementations provide `StateRenderer`. |
 | `Controller` / `GameController` / `Observable` / `Observer` | `GameController` provides the controller interface, executes model commands, maintains undo/redo, and notifies `GamePresenter` through the observer contract. |
-| Game-state component | `GameState`, `Player`, and `ResultStatus` represent state, player data, and purchase outcomes; state transitions use the board, turn rules, event handling, and rent/money components. |
+| State and player model elements | `State` is the model contract for game snapshots and transitions; `GameState` is its current case-class implementation. `Player` and `ResultStatus` provide player data and purchase outcomes; transitions use the board, turn rules, event handling, and rent/money components. |
 | Board and field component | `Board` and `Field` contracts, `MBoard`, `StandardBoard`, and event, property, money, and rent field variants. The board provides size, position wrapping, lookup, and event collection. |
 | Turn-rules component | `TurnState`, `AwaitingRollState`, and `AwaitingActionState` decide which roll, end-turn, and undo transitions are currently allowed. |
 | Board-event component | `EventHandlerChain`, `EventHandler`, `MoneyHandler`, `ChestHandler`, `ChanceHandler`, and `GoToJailHandler` process events collected while moving. |
@@ -274,7 +284,7 @@ sequenceDiagram
     participant H as CommandHandler / ControllerCommandAdapter
     participant C as Controller
     participant D as Dice
-    participant S as GameState
+    participant S as State
     participant P as GamePresenter
     participant R as StateRenderer
 
@@ -314,9 +324,11 @@ ending the turn and an end-turn command before rolling are ignored.
 
 ## State and Identity
 
-`Player` and `GameState` are case classes. Their operations return updated copies.
-The controller stores the latest `GameState` in a private variable; input-loop
-state, observer registration and configurable test dice also use mutable state.
+`State` is the model contract consumed by the controller and model commands.
+`GameState` is the current case-class implementation, whose operations return
+updated copies. The controller stores the latest value as `State` in a private
+variable; input-loop state, observer registration and configurable test dice
+also use mutable state.
 
 Property ownership is represented by `propertyMap: Map[Int, Int]`:
 
@@ -334,10 +346,11 @@ index to display the player who rolled, including after a turn change.
 
 ## Integration with the Board and Field Implementation
 
-Game state and controller APIs use `Board` and `Field`, so a compatible board can
-be supplied through `GameState(players = players, board = actualBoard)`.
-`GameState` currently defaults to `StandardBoard`; the application entry point
-uses this default. Tests also rely on the placeholder layout and prices.
+`State` and controller APIs use `Board` and `Field`, so a compatible board can
+be supplied when constructing the default implementation:
+`GameState(players = players, board = actualBoard)`. `GameState` currently
+defaults to `StandardBoard`; the application entry point uses this default.
+Tests also rely on the placeholder layout and prices.
 
 ## Testing and Build
 

@@ -12,4 +12,3 @@ private[gameplay] object ConsoleCommandParser:
       case "4" => Some(Command.Undo)
       case "5" => Some(Command.Redo)
       case _   => None
-      

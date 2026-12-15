@@ -3,26 +3,26 @@ package model
 object AwaitingRollState extends TurnState:
 
   override def roll(
-      state: GameState,
+      state: State,
       diceRoll: (Int, Int)
-  ): Option[GameState] =
+  ): Option[State] =
     if state.isGameOver || state.getCurrentPlayer.isBankrupt then None
     else Some(state.movePlayer(diceRoll))
 
   override def undoRoll(
-      state: GameState,
+      state: State,
       diceRoll: (Int, Int)
-  ): Option[GameState] =
+  ): Option[State] =
     None
 
   override def endTurn(
-      state: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
     None
 
   override def undoEndTurn(
-      state: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
     val isDouble = state.lastRoll.exists { case (_, (a, b)) =>
       a == b
     }
@@ -31,18 +31,18 @@ object AwaitingRollState extends TurnState:
 
 object AwaitingActionState extends TurnState:
 
-  override def roll(state: GameState, diceRoll: (Int, Int)): Option[GameState] =
+  override def roll(state: State, diceRoll: (Int, Int)): Option[State] =
     None
 
   override def undoRoll(
-      state: GameState,
+      state: State,
       diceRoll: (Int, Int)
-  ): Option[GameState] =
+  ): Option[State] =
     Some(state.undoMovePlayer(diceRoll))
 
   override def endTurn(
-      state: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
     if state.isGameOver then None
     else
       val isDouble = state.lastRoll.exists { case (_, (a, b)) =>
@@ -52,6 +52,6 @@ object AwaitingActionState extends TurnState:
       Some(state.nextTurn(isDouble))
 
   override def undoEndTurn(
-      state: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
     None

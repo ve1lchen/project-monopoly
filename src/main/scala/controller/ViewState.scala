@@ -1,9 +1,9 @@
 package controller
 
-import model.GameState
+import model.State
 
 case class ViewState(
-                      gameState: GameState,
-                      canUndo: Boolean,
-                      canRedo: Boolean
-                    )
+    gameState: State,
+    canUndo: Boolean,
+    canRedo: Boolean
+)

@@ -107,7 +107,9 @@ class GameStateSpec extends AnyWordSpec with Matchers:
     "reject a purchase by a bankrupt player" in:
       val bankrupt = Player("Alice", position = 1, isBankrupt = true, id = 1)
 
-      purchaseState(player = bankrupt).buyProperty() shouldBe Left(PlayerBankrupt)
+      purchaseState(player = bankrupt).buyProperty() shouldBe Left(
+        PlayerBankrupt
+      )
 
     "reject a property already owned by the current player" in:
       purchaseState(propertyMap = Map(1 -> 1)).buyProperty() shouldBe Left(
@@ -122,7 +124,9 @@ class GameStateSpec extends AnyWordSpec with Matchers:
     "reject a property the player cannot afford" in:
       val player = Player("Alice", money = 59, position = 1, id = 1)
 
-      purchaseState(player = player).buyProperty() shouldBe Left(InsufficientFunds)
+      purchaseState(player = player).buyProperty() shouldBe Left(
+        InsufficientFunds
+      )
 
     "reject a field that is not purchasable" in:
       val player = Player("Alice", id = 1)
@@ -143,7 +147,7 @@ class GameStateSpec extends AnyWordSpec with Matchers:
         isBankrupt = true,
         id = 1
       )
-      val poorPlayer = Player("Alice", money = 59, position = 1, id = 1)
+      val poorPlayer        = Player("Alice", money = 59, position = 1, id = 1)
       val nonPropertyPlayer = Player("Alice", id = 1)
 
       Vector(

@@ -6,28 +6,28 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class UndoManagerSpec extends AnyWordSpec with Matchers:
 
-  private val initialState = GameState(Vector.empty)
+  private val initialState: State = GameState(Vector.empty)
 
   private def createCommand(
-                             executeResult: Option[GameState] = Some(GameState(Vector.empty)),
-                             undoResult: Option[GameState] = Some(GameState(Vector.empty)),
-                             redoResult: Option[GameState] = Some(GameState(Vector.empty)),
-                             changed: Boolean = true,
-                             undoable: Boolean = true,
-                             onExecute: () => Unit = () => (),
-                             onUndo: () => Unit = () => (),
-                             onRedo: () => Unit = () => ()
-                           ): GameCommand =
+      executeResult: Option[State] = Some(GameState(Vector.empty)),
+      undoResult: Option[State] = Some(GameState(Vector.empty)),
+      redoResult: Option[State] = Some(GameState(Vector.empty)),
+      changed: Boolean = true,
+      undoable: Boolean = true,
+      onExecute: () => Unit = () => (),
+      onUndo: () => Unit = () => (),
+      onRedo: () => Unit = () => ()
+  ): GameCommand =
     new GameCommand:
-      override def execute(state: GameState): Option[GameState] =
+      override def execute(state: State): Option[State] =
         onExecute()
         executeResult
 
-      override def undo(): Option[GameState] =
+      override def undo(): Option[State] =
         onUndo()
         undoResult
 
-      override def redo(): Option[GameState] =
+      override def redo(): Option[State] =
         onRedo()
         redoResult
 
@@ -38,7 +38,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
   "An UndoManager" should:
 
     "execute a command when doStep is called" in:
-      val manager = new UndoManager
+      val manager  = new UndoManager
       var executed = false
 
       val command = createCommand(
@@ -49,7 +49,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       executed shouldBe true
 
     "return the updated game state after successful execution" in:
-      val manager = new UndoManager
+      val manager      = new UndoManager
       val updatedState = GameState(Vector.empty)
 
       val command = createCommand(
@@ -89,7 +89,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
 
     "undo the last executed command" in:
       val manager = new UndoManager
-      var undone = false
+      var undone  = false
 
       val command = createCommand(
         onUndo = () => undone = true
@@ -108,7 +108,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.undoStep() shouldBe Some(initialState)
 
     "remove the command from the undo stack after undoing it" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       val command = createCommand(
@@ -123,7 +123,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.canUndo shouldBe false
 
     "undo commands in reverse order" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoOrder = List.empty[Int]
 
       val command1 = createCommand(
@@ -149,7 +149,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
 
     "not allow undoing a non-undoable command" in:
       val manager = new UndoManager
-      var undone = false
+      var undone  = false
 
       val command = createCommand(
         undoable = false,
@@ -166,7 +166,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.canRedo shouldBe false
 
     "redo a previously undone command" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var redoCount = 0
 
       val command = createCommand(
@@ -188,7 +188,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.redoStep() shouldBe Some(initialState)
 
     "move a redone command back to the undo stack" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       val command = createCommand(
@@ -203,7 +203,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoCount shouldBe 2
 
     "remove the command from the redo stack after redoing it" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var redoCount = 0
 
       val command = createCommand(
@@ -224,7 +224,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.redoStep() shouldBe None
 
     "redo commands in the correct order" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var redoOrder = List.empty[Int]
 
       val command1 = createCommand(
@@ -276,7 +276,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.canRedo shouldBe false
 
     "prevent undoing commands across a history barrier" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       val command = createCommand(
@@ -298,7 +298,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.canUndo shouldBe false
 
     "allow undoing commands executed after a history barrier" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       val command = createCommand(
@@ -337,7 +337,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.canRedo shouldBe false
 
     "preserve undo history when a command does not change the state" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       val command = createCommand(
@@ -360,7 +360,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoCount shouldBe 1
 
     "preserve undo history when hasChanged is false" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       manager.doStep(
@@ -378,7 +378,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       undoCount shouldBe 1
 
     "do nothing when a non-undoable command is the only command executed" in:
-      val manager = new UndoManager
+      val manager   = new UndoManager
       var undoCount = 0
 
       val barrier = createCommand(
@@ -399,8 +399,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
     "not record a command when execution returns None even if hasChanged is true" in:
       val manager = new UndoManager
 
-      val command = createCommand(
-        executeResult = None)
+      val command = createCommand(executeResult = None)
 
       manager.doStep(command, initialState) shouldBe None
 

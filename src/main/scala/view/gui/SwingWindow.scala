@@ -4,9 +4,9 @@ import scala.swing.*
 
 import view.ManagedLifecycle
 
-private[gui] final class SwingWindow(
-                         frame: MainFrame
-                       ) extends ManagedLifecycle:
+final private[gui] class SwingWindow(
+    frame: MainFrame
+) extends ManagedLifecycle:
 
   override protected def doStart(): Unit =
     Swing.onEDT:

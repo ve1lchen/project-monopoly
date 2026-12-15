@@ -10,7 +10,7 @@ import scala.swing.*
 import view.gui.GUITheme
 
 class PlayerNamePanelSpec
-  extends AnyWordSpec
+    extends AnyWordSpec
     with Matchers
     with BeforeAndAfterEach:
 
@@ -34,8 +34,8 @@ class PlayerNamePanelSpec
       val panel = sut.component.asInstanceOf[BoxPanel]
 
       panel.contents.size shouldBe 2
-      panel.contents.head shouldBe a [BoxPanel]
-      panel.contents(1) shouldBe a [Component]
+      panel.contents.head shouldBe a[BoxPanel]
+      panel.contents(1) shouldBe a[Component]
 
       val row = panel.contents.head.asInstanceOf[BoxPanel]
       row.contents.size shouldBe 3
@@ -63,7 +63,9 @@ class PlayerNamePanelSpec
 
       panel.contents.size shouldBe 6
 
-      val labels = playerRows(panel).flatMap(_.contents.collect { case label: Label => label })
+      val labels = playerRows(panel).flatMap(_.contents.collect {
+        case label: Label => label
+      })
 
       val fields = playerFields(panel)
 
@@ -90,9 +92,9 @@ class PlayerNamePanelSpec
 
       playerRows(panel).foreach { row =>
         row.contents.size shouldBe 3
-        row.contents.head shouldBe a [Label]
-        row.contents(1) shouldBe a [Component]
-        row.contents(2) shouldBe a [TextField]
+        row.contents.head shouldBe a[Label]
+        row.contents(1) shouldBe a[Component]
+        row.contents(2) shouldBe a[TextField]
       }
 
     "center each player name row horizontally" in:
@@ -183,7 +185,9 @@ class PlayerNamePanelSpec
 
       panel.contents.size shouldBe 4
       playerFields(panel).size shouldBe 2
-      playerRows(panel).flatMap(_.contents.collect { case _: Label => 1 }).size shouldBe 2
+      playerRows(panel)
+        .flatMap(_.contents.collect { case _: Label => 1 })
+        .size shouldBe 2
 
     "discard previously entered names when the player count is updated" in:
       sut.setPlayerCount(2)
@@ -243,16 +247,18 @@ class PlayerNamePanelSpec
       panel.contents.size shouldBe 4
 
     "expose the same component instance on repeated calls" in:
-      val first = sut.component
+      val first  = sut.component
       val second = sut.component
 
       first should be theSameInstanceAs second
 
     "expose the component as a vertical BoxPanel" in:
-      sut.component shouldBe a [BoxPanel]
+      sut.component shouldBe a[BoxPanel]
 
   private def playerRows(panel: BoxPanel): Vector[BoxPanel] =
     panel.contents.collect { case row: BoxPanel => row }.toVector
 
   private def playerFields(panel: BoxPanel): Vector[TextField] =
-    playerRows(panel).flatMap(_.contents.collect { case field: TextField => field })
+    playerRows(panel).flatMap(_.contents.collect { case field: TextField =>
+      field
+    })

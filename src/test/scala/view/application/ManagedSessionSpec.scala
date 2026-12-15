@@ -11,12 +11,14 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
   private enum SessionState:
     case Created, Running, Completed, Stopped
 
-  private class TestSession extends ManagedSession[Lifecycle, SessionState](
-    SessionState.Created,
-    SessionState.Running,
-    SessionState.Stopped,
-    state => state == SessionState.Completed || state == SessionState.Stopped
-  ):
+  private class TestSession
+      extends ManagedSession[Lifecycle, SessionState](
+        SessionState.Created,
+        SessionState.Running,
+        SessionState.Stopped,
+        state =>
+          state == SessionState.Completed || state == SessionState.Stopped
+      ):
     def complete(): Option[Vector[Lifecycle]] =
       terminateAs(SessionState.Completed)
 
@@ -26,7 +28,8 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
     def isIn(state: SessionState): Boolean =
       isInState(state)
 
-  private class RecordingLifecycle(name: String, events: ArrayBuffer[String]) extends Lifecycle:
+  private class RecordingLifecycle(name: String, events: ArrayBuffer[String])
+      extends Lifecycle:
     override def start(): Unit =
       events += s"$name.start"
 
@@ -35,10 +38,10 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
 
   "ManagedSession" should:
     "start newly attached components exactly once and stop detached and remaining components" in:
-      val events = ArrayBuffer.empty[String]
-      val session = new TestSession
-      val first = new RecordingLifecycle("first", events)
-      val second = new RecordingLifecycle("second", events)
+      val events     = ArrayBuffer.empty[String]
+      val session    = new TestSession
+      val first      = new RecordingLifecycle("first", events)
+      val second     = new RecordingLifecycle("second", events)
       val unattached = new RecordingLifecycle("unattached", events)
 
       session.attach(first)
@@ -72,8 +75,9 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
       )
 
     "return attached components once when explicitly completed" in:
-      val session = new TestSession
-      val component = new RecordingLifecycle("selection", ArrayBuffer.empty[String])
+      val session   = new TestSession
+      val component =
+        new RecordingLifecycle("selection", ArrayBuffer.empty[String])
 
       session.attach(component)
       session.complete() shouldBe Some(Vector(component))
@@ -92,11 +96,15 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
           _ == SessionState.Completed
         ) {}
 
-      constructorError.getMessage should include("stopped state must be terminal")
+      constructorError.getMessage should include(
+        "stopped state must be terminal"
+      )
 
-      val session = new TestSession
+      val session          = new TestSession
       val terminationError = intercept[IllegalArgumentException]:
         session.terminate(SessionState.Running)
 
-      terminationError.getMessage should include("target state must be terminal")
+      terminationError.getMessage should include(
+        "target state must be terminal"
+      )
       session.isIn(SessionState.Created) shouldBe true

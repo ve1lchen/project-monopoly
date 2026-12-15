@@ -11,9 +11,10 @@ import scala.collection.mutable.ArrayBuffer
 class GameApplicationSpec extends AnyWordSpec with Matchers:
 
   private class RecordingSelection(
-                                   name: String,
-                                   events: ArrayBuffer[String]
-                                 ) extends ManagedLifecycle, PlayerSelection:
+      name: String,
+      events: ArrayBuffer[String]
+  ) extends ManagedLifecycle,
+        PlayerSelection:
 
     override protected def doStart(): Unit =
       events += s"$name.start"
@@ -22,9 +23,10 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
       events += s"$name.stop"
 
   private class RecordingGameUI(
-                                 name: String,
-                                 events: ArrayBuffer[String]
-                               ) extends ManagedLifecycle, GameUI:
+      name: String,
+      events: ArrayBuffer[String]
+  ) extends ManagedLifecycle,
+        GameUI:
 
     override protected def doStart(): Unit =
       events += s"$name.start"
@@ -37,7 +39,7 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
 
   "GameApplication" should:
     "start multiple role roots after completing player selection" in:
-      val events = ArrayBuffer.empty[String]
+      val events         = ArrayBuffer.empty[String]
       val selectionRoots = Vector(
         RecordingSelection("gui-selection", events),
         RecordingSelection("console-selection", events)
@@ -46,13 +48,14 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
         RecordingGameUI("console-game", events),
         RecordingGameUI("swing-game", events)
       )
-      var submitPlayers: Vector[Player] => Unit = _ => ()
+      var submitPlayers: Vector[Player] => Unit  = _ => ()
       var suppliedController: Option[Controller] = None
 
       val application = new GameApplication(
         selectionUIFactories = (submit, _onExit) =>
           submitPlayers = submit
-          selectionRoots,
+          selectionRoots
+        ,
         gameUIs = controller =>
           suppliedController = Some(controller)
           gameRoots
@@ -81,7 +84,7 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
 
   "GameSession" should:
     "stop each attached game UI when the session stops" in:
-      val events = ArrayBuffer.empty[String]
+      val events  = ArrayBuffer.empty[String]
       val session = new GameSession(GameController(GameState(players)))
       session.attach(RecordingGameUI("console-game", events))
       session.attach(RecordingGameUI("swing-game", events))
@@ -100,8 +103,8 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
 
   "PlayerSelectionSession" should:
     "stop selection roots once and ignore submissions after completion or cancellation" in:
-      val events = ArrayBuffer.empty[String]
-      var selected = Vector.empty[Player]
+      val events    = ArrayBuffer.empty[String]
+      var selected  = Vector.empty[Player]
       val completed = new PlayerSelectionSession(players => selected = players)
       val selectionUI = RecordingSelection("selection", events)
 
@@ -120,7 +123,9 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
       events.toVector shouldBe Vector("selection.start", "selection.stop")
 
       val cancelledEvents = ArrayBuffer.empty[String]
-      val cancelled = new PlayerSelectionSession(_ => fail("cancelled session must not submit"))
+      val cancelled       = new PlayerSelectionSession(_ =>
+        fail("cancelled session must not submit")
+      )
       cancelled.attach(RecordingSelection("cancelled", cancelledEvents))
       cancelled.start()
       cancelled.stop()
@@ -128,20 +133,24 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
 
       cancelled.isStopped shouldBe true
       cancelled.isCompleted shouldBe false
-      cancelledEvents.toVector shouldBe Vector("cancelled.start", "cancelled.stop")
+      cancelledEvents.toVector shouldBe Vector(
+        "cancelled.start",
+        "cancelled.stop"
+      )
 
   "GameApplication" should:
     "stop the selection session when a selection UI exits" in:
-      val events = ArrayBuffer.empty[String]
+      val events                                = ArrayBuffer.empty[String]
       var submitPlayers: Vector[Player] => Unit = _ => ()
-      var exitSelection: () => Unit = () => ()
-      var gameFactoryCalls = 0
+      var exitSelection: () => Unit             = () => ()
+      var gameFactoryCalls                      = 0
 
       val application = new GameApplication(
         selectionUIFactories = (submit, onExit) =>
           submitPlayers = submit
           exitSelection = onExit
-          Vector(RecordingSelection("selection", events)),
+          Vector(RecordingSelection("selection", events))
+        ,
         gameUIs = _ =>
           gameFactoryCalls += 1
           Vector.empty

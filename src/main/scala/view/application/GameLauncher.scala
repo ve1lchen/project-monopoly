@@ -3,7 +3,7 @@ package view.application
 import controller.GameController
 import model.{GameState, Player}
 
-private[view] final class GameLauncher:
+final private[view] class GameLauncher:
 
   def launch(players: Vector[Player]): GameSession =
     new GameSession(

@@ -15,7 +15,9 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
   "MonopolyGUI" should:
     "show the game window with its title and configured size" in:
       val gui = MonopolyGUI(
-        GameController(GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))))
+        GameController(
+          GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+        )
       )
       gui.start()
 
@@ -26,7 +28,9 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
           frame.isShowing shouldBe true
           frame.getTitle shouldBe "Monopoly"
           frame.getMinimumSize.width shouldBe 900
-          componentsUnder(frame).exists(_.getBackground == GUITheme.background) shouldBe true
+          componentsUnder(frame).exists(
+            _.getBackground == GUITheme.background
+          ) shouldBe true
         }
       finally
         gui.stop()
@@ -46,8 +50,8 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
           val boardScrollPane = componentsUnder(frame).collectFirst {
             case pane: JScrollPane => pane
           }.get
-          val board = boardScrollPane.getViewport.getView
-          val viewport = boardScrollPane.getViewport.getExtentSize
+          val board     = boardScrollPane.getViewport.getView
+          val viewport  = boardScrollPane.getViewport.getExtentSize
           val boardSize = board.getPreferredSize
 
           viewport.width should be >= boardSize.width
@@ -58,7 +62,9 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
 
     "use a minimum height that accommodates the configured player count" in:
       def minimumHeightFor(playerCount: Int): (Int, Int) =
-        val players = Vector.tabulate(playerCount)(index => Player(s"Player ${index + 1}", id = index))
+        val players = Vector.tabulate(playerCount)(index =>
+          Player(s"Player ${index + 1}", id = index)
+        )
         val gui = MonopolyGUI(GameController(GameState(players)))
         gui.start()
 
@@ -66,13 +72,13 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
           var heights = (0, 0)
           Swing.onEDTWait {
             val frame = gui.frame.peer
-            heights = (frame.getMinimumSize.height, requiredMinimumHeight(frame))
+            heights =
+              (frame.getMinimumSize.height, requiredMinimumHeight(frame))
           }
           heights
-        finally
-          gui.stop()
+        finally gui.stop()
 
-      val (minimumForTwoPlayers, requiredForTwoPlayers) = minimumHeightFor(2)
+      val (minimumForTwoPlayers, requiredForTwoPlayers)   = minimumHeightFor(2)
       val (minimumForFourPlayers, requiredForFourPlayers) = minimumHeightFor(4)
 
       minimumForTwoPlayers should be >= requiredForTwoPlayers
@@ -80,7 +86,8 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
       minimumForFourPlayers should be >= requiredForFourPlayers
 
     "show every player row and action within the minimum-size window" in:
-      val players = Vector.tabulate(4)(index => Player(s"Player ${index + 1}", id = index))
+      val players =
+        Vector.tabulate(4)(index => Player(s"Player ${index + 1}", id = index))
       val gui = MonopolyGUI(GameController(GameState(players)))
       gui.start()
 
@@ -92,14 +99,22 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
 
           val components = componentsUnder(frame)
           val playerRows = components.collect {
-            case label: JLabel if label.getText.contains(" — ") && label.getText.contains("Space") => label
+            case label: JLabel
+                if label.getText
+                  .contains(" — ") && label.getText.contains("Space") =>
+              label
           }
-          val scrollPanes = components.collect { case pane: JScrollPane => pane }
+          val scrollPanes = components.collect { case pane: JScrollPane =>
+            pane
+          }
           val boardScrollPane = scrollPanes.head
-          val playerList = playerRows.head.getParent
-          val actionLabels = Set("Roll dice", "Buy property", "End turn", "Undo", "Redo")
+          val playerList      = playerRows.head.getParent
+          val actionLabels    =
+            Set("Roll dice", "Buy property", "End turn", "Undo", "Redo")
           val buttons = components.collect {
-            case button: AbstractButton if actionLabels.contains(button.getText) => button
+            case button: AbstractButton
+                if actionLabels.contains(button.getText) =>
+              button
           }
 
           playerRows.size shouldBe 4
@@ -134,29 +149,32 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
 
   private def componentsUnder(component: Component): Vector[Component] =
     component +: (component match
-      case container: Container => container.getComponents.toVector.flatMap(componentsUnder)
-      case _ => Vector.empty
-    )
+      case container: Container =>
+        container.getComponents.toVector.flatMap(componentsUnder)
+      case _ => Vector.empty)
 
   private def requiredMinimumHeight(frame: JFrame): Int =
-    val components = componentsUnder(frame)
+    val components    = componentsUnder(frame)
     val playerHeading = components.collectFirst {
       case label: JLabel if label.getText == "Players" => label
     }.get
     val playerRow = components.collectFirst {
-      case label: JLabel if label.getText.contains(" — ") && label.getText.contains("Space") => label
+      case label: JLabel
+          if label.getText.contains(" — ") && label.getText.contains("Space") =>
+        label
     }.get
     val rollButton = components.collectFirst {
       case button: AbstractButton if button.getText == "Roll dice" => button
     }.get
-    val playerList = playerRow.getParent
-    val playerPanel = playerList.getParent
-    val sidePanel = playerPanel.getParent
-    val contentInsets = sidePanel.getParent.getInsets
-    val sideInsets = sidePanel.getInsets
-    val playerInsets = playerPanel.getInsets
-    val frameInsets = frame.getInsets
-    val playerEntriesHeight = playerList.getComponents.map(_.getPreferredSize.height).sum
+    val playerList          = playerRow.getParent
+    val playerPanel         = playerList.getParent
+    val sidePanel           = playerPanel.getParent
+    val contentInsets       = sidePanel.getParent.getInsets
+    val sideInsets          = sidePanel.getInsets
+    val playerInsets        = playerPanel.getInsets
+    val frameInsets         = frame.getInsets
+    val playerEntriesHeight =
+      playerList.getComponents.map(_.getPreferredSize.height).sum
 
     playerHeading.getPreferredSize.height + playerEntriesHeight +
       playerInsets.top + playerInsets.bottom + rollButton.getParent.getPreferredSize.height +

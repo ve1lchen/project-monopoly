@@ -1,9 +1,9 @@
 package model.events
 
-import model.{Field, GameState}
+import model.{Field, State}
 
 trait EventHandler:
   def handle(
-              event: Field,
-              gameState: GameState
-            ): Option[GameState]
+      event: Field,
+      state: State
+  ): Option[State]

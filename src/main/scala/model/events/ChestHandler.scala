@@ -1,13 +1,13 @@
 package model.events
 
-import model.{ChestField, Field, GameState}
+import model.{ChestField, Field, State}
 
 class ChestHandler extends EventHandler:
   override def handle(
       event: Field,
-      gameState: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
 
     event match
-      case ChestField => Some(gameState)
+      case ChestField => Some(state)
       case _          => None

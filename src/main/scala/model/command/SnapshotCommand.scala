@@ -1,22 +1,23 @@
 package model.command
 
-import model.GameState
+import model.State
 
 /** Base command that supports undo and redo by storing immutable game state
   * snapshots.
   *
   * Redo restores the resulting state instead of executing the original action
-  * again.*/
+  * again.
+  */
 abstract class SnapshotCommand extends GameCommand:
 
-  private var before: Option[GameState] = None
-  private var after: Option[GameState]  = None
+  private var before: Option[State] = None
+  private var after: Option[State]  = None
 
   /** Calculates the resulting state without modifying the controller. */
-  protected def perform(state: GameState): Option[GameState]
+  protected def perform(state: State): Option[State]
 
   /** Executes the command and captures the resulting state. */
-  final override def execute(state: GameState): Option[GameState] =
+  final override def execute(state: State): Option[State] =
     before = Some(state)
 
     val result = perform(state)
@@ -24,11 +25,11 @@ abstract class SnapshotCommand extends GameCommand:
     result
 
   /** Restores the state before execution. */
-  final override def undo(): Option[GameState] =
+  final override def undo(): Option[State] =
     before
 
   /** Restores the state after execution. */
-  final override def redo(): Option[GameState] =
+  final override def redo(): Option[State] =
     after
 
   /** Indicates whether the command modified the game state.

@@ -1,11 +1,16 @@
 package controller
 
 import model.*
-import model.command.{BuyPropertyCommand, EndTurnCommand, GameCommand, RollDiceCommand}
+import model.command.{
+  BuyPropertyCommand,
+  EndTurnCommand,
+  GameCommand,
+  RollDiceCommand
+}
 
-trait Controller(initialState: GameState) extends Observable:
+trait Controller(initialState: State) extends Observable:
 
-  private var state: GameState = initialState
+  private var state: State = initialState
 
   protected val undoManager: UndoManager
 
@@ -14,24 +19,26 @@ trait Controller(initialState: GameState) extends Observable:
   protected val board: Board = state.board
 
   /** Returns the current game state. */
-  def getState: GameState =
+  def getState: State =
     synchronized:
       state
 
-  private def updateState(newState: GameState): Unit =
+  private def updateState(newState: State): Unit =
     state = newState
     notifyObservers()
 
   /** Executes a command and refreshes all registered observers. Synchronization
-   * prevents concurrent GUI and TUI actions.
-   */
+    * prevents concurrent GUI and TUI actions.
+    */
   private def executeCommand(
-                              command: GameCommand
-                            ): Option[GameState] = synchronized:
-    undoManager.doStep(command, state).map: newState =>
-      state = newState
-      notifyObservers()
-      newState
+      command: GameCommand
+  ): Option[State] = synchronized:
+    undoManager
+      .doStep(command, state)
+      .map: newState =>
+        state = newState
+        notifyObservers()
+        newState
 
   def rollDice(): Unit =
     executeCommand(RollDiceCommand(dice))
@@ -65,9 +72,8 @@ trait Controller(initialState: GameState) extends Observable:
       canRedo = undoManager.canRedo
     )
 
-
 case class GameController(
-                           protected val initialState: GameState,
-                           override val dice: Dice = RandomDice(),
-                           protected val undoManager: UndoManager = UndoManager()
-                         ) extends Controller(initialState)
+    protected val initialState: State,
+    override val dice: Dice = RandomDice(),
+    protected val undoManager: UndoManager = UndoManager()
+) extends Controller(initialState)

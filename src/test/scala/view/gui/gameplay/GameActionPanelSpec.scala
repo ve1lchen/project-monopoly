@@ -27,17 +27,16 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
   "GameActionPanel" should:
     "label each command button" in:
-      val panel = GameActionPanel((command: Command) => ()
-      )
+      val panel = GameActionPanel((command: Command) => ())
 
     "style action buttons with consistent colors and sizing" in:
       val panel = GameActionPanel((_: Command) => ())
       val colors: Map[Command, java.awt.Color] = Map(
-        Command.Roll -> GUITheme.accent,
-        Command.Buy -> GUITheme.secondary,
+        Command.Roll    -> GUITheme.accent,
+        Command.Buy     -> GUITheme.secondary,
         Command.EndTurn -> GUITheme.actionTeal,
-        Command.Undo -> GUITheme.actionNeutral,
-        Command.Redo -> GUITheme.actionNeutral
+        Command.Undo    -> GUITheme.actionNeutral,
+        Command.Redo    -> GUITheme.actionNeutral
       )
 
       panel.buttons.foreach { case (command, button) =>
@@ -48,11 +47,11 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       }
 
       panel.buttons.view.mapValues(_.text).toMap shouldBe Map(
-        Command.Roll -> "Roll dice",
-        Command.Buy -> "Buy property",
+        Command.Roll    -> "Roll dice",
+        Command.Buy     -> "Buy property",
         Command.EndTurn -> "End turn",
-        Command.Undo -> "Undo",
-        Command.Redo -> "Redo"
+        Command.Undo    -> "Undo",
+        Command.Redo    -> "Redo"
       )
 
     "show the complete Buy property label at the side-panel width" in:
@@ -61,14 +60,17 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       panel.peer.doLayout()
 
       val buyButton = panel.buttons(Command.Buy).peer
-      val textWidth = buyButton.getFontMetrics(buyButton.getFont).stringWidth(buyButton.getText)
-      val availableTextWidth = buyButton.getWidth - buyButton.getInsets.left - buyButton.getInsets.right
+      val textWidth = buyButton
+        .getFontMetrics(buyButton.getFont)
+        .stringWidth(buyButton.getText)
+      val availableTextWidth =
+        buyButton.getWidth - buyButton.getInsets.left - buyButton.getInsets.right
 
       buyButton.getWidth should be >= 200
       textWidth should be <= availableTextWidth
 
     "keep every action button within the available side-panel height" in:
-      val panel = GameActionPanel((_: Command) => ())
+      val panel         = GameActionPanel((_: Command) => ())
       val availableSize = new Dimension(292, panel.preferredSize.height)
 
       panel.peer.setSize(availableSize)
@@ -82,7 +84,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       }
 
     "dispatch commands through the CommandHandler abstraction" in:
-      var dispatched = Vector.empty[Command]
+      var dispatched     = Vector.empty[Command]
       val commandHandler = new CommandHandler:
         override def execute(command: Command): Unit =
           dispatched :+= command
@@ -94,7 +96,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
     "bind each button to its command" in:
       val controller = newController()
-      val panel = GameActionPanel(CommandHandler(controller))
+      val panel      = GameActionPanel(CommandHandler(controller))
 
       panel.render(controller.getViewState)
       panel.buttons(Command.Roll).peer.doClick()
@@ -118,7 +120,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
     "enable controls from the current view state" in:
       val controller = newController()
-      val panel = GameActionPanel(CommandHandler(controller))
+      val panel      = GameActionPanel(CommandHandler(controller))
 
       panel.render(controller.getViewState)
 
@@ -153,7 +155,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
     "visually distinguish enabled actions from disabled actions" in:
       val controller = newController()
-      val panel = GameActionPanel(CommandHandler(controller))
+      val panel      = GameActionPanel(CommandHandler(controller))
 
       panel.render(controller.getViewState)
 
@@ -161,4 +163,6 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       panel.buttons(Command.Roll).foreground shouldBe GUITheme.ink
       panel.buttons(Command.Buy).background shouldBe GUITheme.actionDisabled
       panel.buttons(Command.Buy).foreground shouldBe GUITheme.actionDisabledText
-      javax.swing.UIManager.getColor("Button.disabledText") shouldBe GUITheme.actionDisabledText
+      javax.swing.UIManager.getColor(
+        "Button.disabledText"
+      ) shouldBe GUITheme.actionDisabledText

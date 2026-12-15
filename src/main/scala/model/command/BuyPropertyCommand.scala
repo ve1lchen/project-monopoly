@@ -1,6 +1,6 @@
 package model.command
 
-import model.{GameState, ResultStatus}
+import model.{State, ResultStatus}
 import model.ResultStatus.*
 
 class BuyPropertyCommand extends SnapshotCommand:
@@ -8,8 +8,8 @@ class BuyPropertyCommand extends SnapshotCommand:
   private var result: ResultStatus = Success
 
   override protected def perform(
-                                  state: GameState
-                                ): Option[GameState] =
+      state: State
+  ): Option[State] =
 
     state.buyProperty() match
       case Right(updatedState) =>

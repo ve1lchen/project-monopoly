@@ -2,10 +2,10 @@ package view.gui.selection
 
 import view.{Lifecycle, ManagedLifecycle}
 
-private[selection] final class ExclusiveScreenHost(
-                                              mainMenu: () => Lifecycle,
-                                              setup: () => Lifecycle
-                                            ) extends ManagedLifecycle:
+final private[selection] class ExclusiveScreenHost(
+    mainMenu: () => Lifecycle,
+    setup: () => Lifecycle
+) extends ManagedLifecycle:
 
   private var activeScreen: Option[Lifecycle] = None
 

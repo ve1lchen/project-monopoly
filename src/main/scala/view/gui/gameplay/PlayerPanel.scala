@@ -7,11 +7,17 @@ import view.gui.GUITheme
 import java.awt.Dimension
 import scala.swing.*
 
-private[gameplay] final class PlayerPanel
-  extends BorderPanel with StateRenderer:
+final private[gameplay] class PlayerPanel
+    extends BorderPanel
+    with StateRenderer:
 
   background = GUITheme.background
-  border = Swing.EmptyBorder(GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding)
+  border = Swing.EmptyBorder(
+    GUITheme.panelPadding,
+    GUITheme.panelPadding,
+    GUITheme.panelPadding,
+    GUITheme.panelPadding
+  )
 
   private val heading = new Label("Players"):
     font = GUITheme.sectionHeadingFont
@@ -32,7 +38,12 @@ private[gameplay] final class PlayerPanel
       font = if isCurrentPlayer then GUITheme.buttonFont else GUITheme.bodyFont
 
   private val playerRowHeight = Vector(false, true)
-    .map(isCurrent => playerLabel("Player — 1500 — Space 1", isCurrent).peer.getPreferredSize.height)
+    .map(isCurrent =>
+      playerLabel(
+        "Player — 1500 — Space 1",
+        isCurrent
+      ).peer.getPreferredSize.height
+    )
     .max
 
   private def playerListHeight(playerCount: Int): Int =
@@ -41,7 +52,7 @@ private[gameplay] final class PlayerPanel
 
   private[gameplay] def setPlayerCount(playerCount: Int): Int =
     val height = playerListHeight(playerCount)
-    val size = new Dimension(270, height)
+    val size   = new Dimension(270, height)
     playerList.preferredSize = size
     playerList.minimumSize = size
     playerList.revalidate()
@@ -58,7 +69,7 @@ private[gameplay] final class PlayerPanel
     state.players.zipWithIndex.foreach { case (player, index) =>
 
       val isCurrentPlayer = index == state.currentPlayerIndex
-      val label = playerLabel(
+      val label           = playerLabel(
         s"${player.name} — ${player.money} — Space ${player.position + 1}",
         isCurrentPlayer
       )

@@ -8,7 +8,7 @@ case class RentContext(
 )
 
 object RentContext:
-  def createMap(state: GameState): Map[Int, RentContext] =
+  def createMap(state: State): Map[Int, RentContext] =
     state.propertyMap.foldLeft(Map.empty[Int, RentContext]):
       case (acc, (fieldId, playerId)) =>
         val current = acc.getOrElse(playerId, RentContext())

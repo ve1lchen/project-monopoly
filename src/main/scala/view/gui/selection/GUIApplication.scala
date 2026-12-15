@@ -4,9 +4,10 @@ import model.Player
 import view.{ManagedLifecycle, PlayerSelection}
 
 final class GUIApplication(
-                            onPlayersSelected: Vector[Player] => Unit,
-                            onExit: () => Unit = () => ()
-                          ) extends ManagedLifecycle, PlayerSelection:
+    onPlayersSelected: Vector[Player] => Unit,
+    onExit: () => Unit = () => ()
+) extends ManagedLifecycle,
+      PlayerSelection:
 
   private[selection] lazy val mainMenu: MainMenu =
     new MainMenu(

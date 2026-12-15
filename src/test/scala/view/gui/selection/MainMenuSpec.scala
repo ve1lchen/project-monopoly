@@ -14,7 +14,7 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
 
     "display a New Game button" in:
       var newGameStarted = false
-      val menu = new MainMenu(() => newGameStarted = true)
+      val menu           = new MainMenu(() => newGameStarted = true)
       menu.start()
 
       try
@@ -37,12 +37,11 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
           menu.newGameButton.peer.doClick()
         }
         newGameStarted shouldBe true
-      finally
-        menu.stop()
+      finally menu.stop()
 
     "display an Exit button" in:
       var exited = false
-      val menu = new MainMenu(() => (), () => exited = true)
+      val menu   = new MainMenu(() => (), () => exited = true)
       menu.start()
 
       try
@@ -51,28 +50,33 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
           menu.exitButton.peer.doClick()
         }
         exited shouldBe true
-      finally
-        menu.stop()
+      finally menu.stop()
 
     "center the menu content horizontally and vertically" in:
-      val menu = new MainMenu(() => ())
+      val menu  = new MainMenu(() => ())
       val panel = menu.menuPanel.peer
       panel.setSize(new Dimension(500, 400))
       panel.doLayout()
 
       val children = panel.getComponents.toVector
-      val title = children.collectFirst {
+      val title    = children.collectFirst {
         case label: JLabel if label.getText == "MONOPOLY" => label
       }.get
       val buttons = children.collect { case button: JButton => button }
 
-      math.abs(title.getX + title.getWidth / 2.0 - panel.getWidth / 2.0) should be <= 1.0
+      math.abs(
+        title.getX + title.getWidth / 2.0 - panel.getWidth / 2.0
+      ) should be <= 1.0
       buttons.foreach: button =>
-        math.abs(button.getX + button.getWidth / 2.0 - panel.getWidth / 2.0) should be <= 1.0
+        math.abs(
+          button.getX + button.getWidth / 2.0 - panel.getWidth / 2.0
+        ) should be <= 1.0
 
-      val contentTop = title.getY
+      val contentTop    = title.getY
       val contentBottom = buttons.last.getY + buttons.last.getHeight
-      math.abs((contentTop + contentBottom) / 2.0 - panel.getHeight / 2.0) should be <= 1.0
+      math.abs(
+        (contentTop + contentBottom) / 2.0 - panel.getHeight / 2.0
+      ) should be <= 1.0
 
     "hide its window when stopped" in:
       val menu = new MainMenu(() => ())
@@ -98,16 +102,16 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
         }
 
         succeed
-      finally
-        menu.stop()
+      finally menu.stop()
 
   private def frameContaining(component: Component): JFrame =
     Window.getWindows.collectFirst {
-      case frame: JFrame if componentsUnder(frame).exists(_ eq component) => frame
+      case frame: JFrame if componentsUnder(frame).exists(_ eq component) =>
+        frame
     }.get
 
   private def componentsUnder(component: Component): Vector[Component] =
     component +: (component match
-      case container: Container => container.getComponents.toVector.flatMap(componentsUnder)
-      case _ => Vector.empty
-    )
+      case container: Container =>
+        container.getComponents.toVector.flatMap(componentsUnder)
+      case _ => Vector.empty)

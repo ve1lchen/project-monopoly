@@ -9,13 +9,14 @@ import scala.io.StdIn.readLine
 import scala.util.Try
 
 final class ConsolePlayerSelection(
-                                    onPlayersSelected: Vector[Player] => Unit,
-                                    readInput: String => String = prompt => readLine(prompt),
-                                    createPlayers: Vector[String] => Either[String, Vector[Player]] =
-                                      names => GameSetup.createPlayers(names)
-                                  ) extends ManagedLifecycle with PlayerSelection:
+    onPlayersSelected: Vector[Player] => Unit,
+    readInput: String => String = prompt => readLine(prompt),
+    createPlayers: Vector[String] => Either[String, Vector[Player]] = names =>
+      GameSetup.createPlayers(names)
+) extends ManagedLifecycle
+    with PlayerSelection:
 
-  private val running = new AtomicBoolean(false)
+  private val running                         = new AtomicBoolean(false)
   private var selectionThread: Option[Thread] = None
 
   override protected def doStart(): Unit =
@@ -40,8 +41,7 @@ final class ConsolePlayerSelection(
     try
       selectPlayers() match
         case Some(players) =>
-          if running.compareAndSet(true, false) then
-            onPlayersSelected(players)
+          if running.compareAndSet(true, false) then onPlayersSelected(players)
 
         case None => ()
     finally
@@ -57,8 +57,7 @@ final class ConsolePlayerSelection(
                 Some(players)
 
               case Left(error) =>
-                if running.get() then
-                  println(error)
+                if running.get() then println(error)
                 None
 
           case _ =>
@@ -69,35 +68,31 @@ final class ConsolePlayerSelection(
 
   @tailrec
   private def readPlayerCount(): Option[Int] =
-    if !running.get() then
-      None
+    if !running.get() then None
     else
       val input = readInput("Enter players count: ")
 
-      if !running.get() || input == null then
-        None
+      if !running.get() || input == null then None
       else
         Try(input.toInt).toOption match
           case Some(number) if GameSetup.isValidPLayerCount(number) =>
             Some(number)
 
           case _ =>
-            if running.get() then
-              println("Enter players count from 2 to 4.")
+            if running.get() then println("Enter players count from 2 to 4.")
 
             readPlayerCount()
 
   private def readPlayerNames(count: Int): Option[Vector[String]] =
     val names = Vector.newBuilder[String]
 
-    var index = 0
+    var index     = 0
     var cancelled = false
 
     while index < count && !cancelled && running.get() do
       val name = readInput(s"Enter Player ${index + 1} name: ")
 
-      if !running.get() || name == null then
-        cancelled = true
+      if !running.get() || name == null then cancelled = true
       else
         names += name
         index += 1

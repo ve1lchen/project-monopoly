@@ -15,18 +15,18 @@ private[view] object SwingScheduler extends UiScheduler:
   override def execute(task: () => Unit): Unit =
     Swing.onEDT(task())
 
-private[view] final class GamePresenter(
-                           controller: Controller,
-                           renderer: StateRenderer,
-                           scheduler: UiScheduler = ImmediateScheduler
-                         ) extends ManagedLifecycle with Observer:
+final private[view] class GamePresenter(
+    controller: Controller,
+    renderer: StateRenderer,
+    scheduler: UiScheduler = ImmediateScheduler
+) extends ManagedLifecycle
+    with Observer:
 
   @volatile
   private var running = false
 
   private def refresh(): Unit =
-    if running then
-      renderer.render(controller.getViewState)
+    if running then renderer.render(controller.getViewState)
 
   override def update(): Unit =
     scheduler.execute(() => refresh())

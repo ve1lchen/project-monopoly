@@ -8,12 +8,12 @@ import java.util.concurrent.{CountDownLatch, TimeUnit}
 class GameControllerSpec extends AnyWordSpec with Matchers:
 
   private def shouldBlockOnControllerMonitor(
-                                               controller: GameController,
-                                               read: () => Any
-                                             ): Unit =
-    val started = new CountDownLatch(1)
+      controller: GameController,
+      read: () => Any
+  ): Unit =
+    val started   = new CountDownLatch(1)
     val completed = new CountDownLatch(1)
-    val reader = new Thread(() =>
+    val reader    = new Thread(() =>
       started.countDown()
       try read()
       finally completed.countDown()
@@ -25,8 +25,8 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       started.await()
       val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
       while reader.getState != Thread.State.BLOCKED &&
-          completed.getCount != 0 && System.nanoTime() < deadline do
-        Thread.`yield`()
+        completed.getCount != 0 && System.nanoTime() < deadline
+      do Thread.`yield`()
       reader.getState.shouldBe(Thread.State.BLOCKED)
 
     reader.join()
@@ -35,7 +35,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
   "A controller.GameController" should:
     "synchronize state and history reads with controller mutations" in:
       val controller = GameController(GameState(Vector(Player("Alice"))))
-      val reads = Seq(
+      val reads      = Seq(
         () => controller.getState,
         () => controller.canUndo,
         () => controller.canRedo,
@@ -45,7 +45,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       reads.foreach(shouldBlockOnControllerMonitor(controller, _))
 
     "initialize with correct players" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.getState.players shouldBe players
@@ -53,16 +53,18 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
     "normally use RandomDice" in:
       val players = Vector(Player("Alice"), Player("Renee"))
       GameController(GameState(players)).dice shouldBe a[RandomDice]
-  
+
     "return the board from its current game state" in:
-      val initialState = GameState(Vector(Player("A")),
-        board = MBoard(Vector(StartField(1), ChanceField, FreeParkingField)))
+      val initialState = GameState(
+        Vector(Player("A")),
+        board = MBoard(Vector(StartField(1), ChanceField, FreeParkingField))
+      )
       val controller = GameController(initialState)
 
       controller.getState.board shouldBe initialState.board
 
     "execute a dice roll" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.rollDice()
@@ -70,7 +72,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       controller.getState.players(0).position shouldBe 7
 
     "manage turn" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.rollDice()
@@ -81,7 +83,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       updatedState.players(0).position shouldBe 7
 
     "not undo a dice roll" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.rollDice()
@@ -91,7 +93,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       controller.canRedo shouldBe false
 
     "redo a dice roll" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.rollDice()
@@ -101,7 +103,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       controller.getState.players(0).position shouldBe 7
 
     "undo the latest permitted command" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))
 
       controller.rollDice()
@@ -115,7 +117,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       controller.getState.players(0).position shouldBe 7
 
     "manage turn with doubles" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players    = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 3)))
 
       controller.rollDice()
@@ -153,8 +155,10 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       val state = controller.getState
       state.propertyMap should contain(3 -> 0)
 
-      val price = state.board.get(3)
-        .asInstanceOf[PropertyField].price
+      val price = state.board
+        .get(3)
+        .asInstanceOf[PropertyField]
+        .price
 
       state.players(0).money shouldBe 1500 - price
 
@@ -165,9 +169,9 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
       newState.players(0).money shouldBe 1500
 
     "not change state when buying an invalid property" in:
-      val players = Vector(Player("Alice"), Player("Renee"))
+      val players      = Vector(Player("Alice"), Player("Renee"))
       val initialState = GameState(players)
-      val controller = GameController(initialState)
+      val controller   = GameController(initialState)
 
       controller.buyProperty() shouldBe ResultStatus.NotPurchasable
       controller.getState shouldBe initialState
@@ -178,7 +182,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
         Player("Renee")
       )
       val initialState = GameState(players)
-      val controller = GameController(initialState)
+      val controller   = GameController(initialState)
 
       controller.buyProperty() shouldBe ResultStatus.InsufficientFunds
       controller.getState shouldBe initialState
@@ -189,7 +193,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
         Player("Renee", id = 1)
       )
       val initialState = GameState(players, propertyMap = Map(3 -> 1))
-      val controller = GameController(initialState)
+      val controller   = GameController(initialState)
 
       controller.buyProperty() shouldBe ResultStatus.AlreadyOwned
       controller.getState shouldBe initialState
@@ -215,7 +219,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
 
     "allow buying property with exactly enough money" in:
       val position = 3
-      val field = StandardBoard.get(position).asInstanceOf[PropertyField]
+      val field    = StandardBoard.get(position).asInstanceOf[PropertyField]
 
       val players = Vector(
         Player("Alice", money = field.price, position = position, id = 0),

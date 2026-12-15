@@ -5,12 +5,12 @@ import view.*
 
 import scala.io.StdIn.readLine
 
-private[gameplay] final class ConsoleInput(
-                          controller: Controller,
-                          commandHandler: CommandHandler,
-                          onFinished: () => Unit,
-                          readInput: () => String = () => readLine(">> ")
-                        ) extends ManagedLifecycle:
+final private[gameplay] class ConsoleInput(
+    controller: Controller,
+    commandHandler: CommandHandler,
+    onFinished: () => Unit,
+    readInput: () => String = () => readLine(">> ")
+) extends ManagedLifecycle:
 
   @volatile
   private var running = false
@@ -32,8 +32,7 @@ private[gameplay] final class ConsoleInput(
     running = false
 
     consoleThread.foreach: thread =>
-      if thread != Thread.currentThread() then
-        thread.interrupt()
+      if thread != Thread.currentThread() then thread.interrupt()
 
   private def run(): Unit =
     try
@@ -57,8 +56,7 @@ private[gameplay] final class ConsoleInput(
 
                   case None => ()
 
-    catch
-      case _: InterruptedException => ()
+    catch case _: InterruptedException => ()
 
     finally
       running = false
@@ -66,4 +64,3 @@ private[gameplay] final class ConsoleInput(
 
   private[gameplay] def awaitTermination(): Unit =
     consoleThread.foreach(_.join())
-    

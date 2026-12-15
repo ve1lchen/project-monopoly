@@ -8,16 +8,16 @@ import java.awt.Dimension
 import scala.swing.*
 import scala.swing.event.{ButtonClicked, SelectionChanged}
 
-private[selection] final class GUISetup(
-                      onPlayersSelected: Vector[Player] => Unit,
-                      onBack: () => Unit
-                    ) extends ManagedLifecycle:
+final private[selection] class GUISetup(
+    onPlayersSelected: Vector[Player] => Unit,
+    onBack: () => Unit
+) extends ManagedLifecycle:
 
   private[selection] val playerNamePanel = new PlayerNamePanel
 
   private[selection] val playerCount = new ComboBox(Seq(2, 3, 4))
   private[selection] val startButton = new Button("Start Game")
-  private[selection] val backButton = new Button("Back")
+  private[selection] val backButton  = new Button("Back")
   GUITheme.styleButton(startButton, GUITheme.accent)
   GUITheme.styleButton(backButton, GUITheme.secondary)
 
@@ -36,7 +36,9 @@ private[selection] final class GUISetup(
   playerCount.peer.setMaximumSize(playerCountSize)
 
   private[selection] val playerCountRow = new BoxPanel(Orientation.Horizontal):
-    Seq(playerCountLabel, Swing.HStrut(10), playerCount).foreach(component => peer.add(component.peer))
+    Seq(playerCountLabel, Swing.HStrut(10), playerCount).foreach(component =>
+      peer.add(component.peer)
+    )
   playerCountRow.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
   playerCountRow.peer.setMaximumSize(playerCountRow.peer.getPreferredSize)
 
@@ -72,7 +74,7 @@ private[selection] final class GUISetup(
       contents = mainPanel
 
   private val window = new SwingWindow(frame)
-  
+
   initialize()
 
   private def initialize(): Unit =

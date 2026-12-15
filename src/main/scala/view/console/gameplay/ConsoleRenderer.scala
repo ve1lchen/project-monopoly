@@ -1,7 +1,7 @@
 package view.console.gameplay
 
 import controller.ViewState
-import model.{GameState, PropertyField}
+import model.{PropertyField, State}
 import view.StateRenderer
 
 private[gameplay] object ConsoleRenderer extends StateRenderer:
@@ -15,12 +15,12 @@ private[gameplay] object ConsoleRenderer extends StateRenderer:
     println(buildResultsScreen(viewState.gameState))
 
   private def buildGameScreen(viewState: ViewState): String =
-    val state = viewState.gameState
+    val state        = viewState.gameState
     val currentField = state.getCurrentField()
 
     val rollText = state.lastRoll match
       case Some(id, (a, b)) => s"${state.players(id).name}: $a & $b"
-      case None => "-"
+      case None             => "-"
 
     val propertyInfo = currentField match
       case property: PropertyField =>
@@ -37,10 +37,11 @@ private[gameplay] object ConsoleRenderer extends StateRenderer:
         if state.canBuy then Some("[2] Buy") else None,
         if state.canEnd then Some("[3] End turn") else None,
         if viewState.canUndo then Some("[4] Undo") else None,
-        if viewState.canRedo then Some("[5] Redo") else None,
+        if viewState.canRedo then Some("[5] Redo") else None
       ).flatten.mkString("\n")
 
-    val header = "======================== MONOPOLY ========================\n\n"
+    val header =
+      "======================== MONOPOLY ========================\n\n"
     val playerStats =
       s"""Current turn: ${state.getCurrentPlayer.name}
          |Money: ${state.getCurrentPlayer.money}
@@ -48,12 +49,12 @@ private[gameplay] object ConsoleRenderer extends StateRenderer:
          |
          |""".stripMargin
     val fieldSection = s"Current field: ${currentField.name}$propertyInfo\n\n"
-    val footer = s"$menu\n\n[0] Exit\n"
+    val footer       = s"$menu\n\n[0] Exit\n"
 
     List(header, playerStats, fieldSection, footer).mkString
 
-  private def buildResultsScreen(state: GameState): String =
-    val header = "============= RESULTS ============\n"
+  private def buildResultsScreen(state: State): String =
+    val header    = "============= RESULTS ============\n"
     val separator = "\n-------------------------------------\n"
 
     val playerEntries = state.players.map { player =>
@@ -61,12 +62,13 @@ private[gameplay] object ConsoleRenderer extends StateRenderer:
         case (fieldId, ownerId) if ownerId == player.id => fieldId
 
       val statsLine = s"${player.name} || ${player.money} ||"
-      val propLine = s"Properties: ${properties.mkString(", ")}"
+      val propLine  = s"Properties: ${properties.mkString(", ")}"
 
       s"$statsLine\n$propLine"
     }
 
-    val fullScreen = List(header, playerEntries.mkString(separator), separator).mkString
+    val fullScreen =
+      List(header, playerEntries.mkString(separator), separator).mkString
     fullScreen
 
   private def clearScreen(): Unit =

@@ -13,8 +13,8 @@ class ObserverSpec extends AnyWordSpec with Matchers:
   "Observable" should:
     "notify all observers except the one that was removed" in:
       val observable = TestObservable()
-      val notified = ArrayBuffer.empty[String]
-      val first = new Observer:
+      val notified   = ArrayBuffer.empty[String]
+      val first      = new Observer:
         override def update(): Unit = notified += "first"
       val removed = new Observer:
         override def update(): Unit = notified += "removed"

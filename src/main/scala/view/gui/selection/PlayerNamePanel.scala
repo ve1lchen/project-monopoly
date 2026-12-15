@@ -4,7 +4,7 @@ import view.gui.GUITheme
 
 import scala.swing.*
 
-private[selection] final class PlayerNamePanel:
+final private[selection] class PlayerNamePanel:
 
   private val panel = new BoxPanel(Orientation.Vertical):
     background = GUITheme.surface
@@ -31,7 +31,9 @@ private[selection] final class PlayerNamePanel:
     GUITheme.styleTextField(field)
 
     val row = new BoxPanel(Orientation.Horizontal):
-      Seq(label, Swing.HStrut(8), field).foreach(component => peer.add(component.peer))
+      Seq(label, Swing.HStrut(8), field).foreach(component =>
+        peer.add(component.peer)
+      )
     row.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
     row.peer.setMaximumSize(row.peer.getPreferredSize)
 

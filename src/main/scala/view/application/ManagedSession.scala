@@ -3,15 +3,14 @@ package view.application
 import view.Lifecycle
 import scala.collection.mutable
 
-private[view] abstract class ManagedSession[C <: Lifecycle, S](
-                                                  initialState: S,
-                                                  runningState: S,
-                                                  stoppedState: S,
-                                                  isTerminalState: S => Boolean
-                                                ):
+abstract private[view] class ManagedSession[C <: Lifecycle, S](
+    initialState: S,
+    runningState: S,
+    stoppedState: S,
+    isTerminalState: S => Boolean
+):
 
-  require(isTerminalState(stoppedState),
-    "The stopped state must be terminal")
+  require(isTerminalState(stoppedState), "The stopped state must be terminal")
 
   private val components =
     mutable.LinkedHashSet.empty[C]
@@ -40,8 +39,7 @@ private[view] abstract class ManagedSession[C <: Lifecycle, S](
       if status == initialState then
         status = runningState
         components.toVector
-      else
-        Vector.empty
+      else Vector.empty
     }
 
     toStart.foreach(_.start())
@@ -50,15 +48,13 @@ private[view] abstract class ManagedSession[C <: Lifecycle, S](
     terminateAs(stoppedState).foreach: current =>
       current.foreach(_.stop())
 
-  protected final def terminateAs(
-                                   terminalState: S
-                                 ): Option[Vector[C]] =
-    require(isTerminalState(terminalState),
-      "The target state must be terminal")
+  final protected def terminateAs(
+      terminalState: S
+  ): Option[Vector[C]] =
+    require(isTerminalState(terminalState), "The target state must be terminal")
 
     synchronized {
-      if isTerminalState(status) then
-        None
+      if isTerminalState(status) then None
       else
         status = terminalState
 
@@ -78,7 +74,7 @@ private[view] abstract class ManagedSession[C <: Lifecycle, S](
       isTerminalState(status)
     }
 
-  protected final def isInState(state: S): Boolean =
+  final protected def isInState(state: S): Boolean =
     synchronized {
       status == state
     }

@@ -12,19 +12,16 @@ class UndoManager:
   private var undoStack: List[GameCommand] = Nil
   private var redoStack: List[GameCommand] = Nil
 
-  /**
-   * Executes a command and records it only if it changes the game state.
-   *
-   * @return
-   *   true if the command changed the game state
-   */
-  def doStep(command: GameCommand, state: GameState): Option[GameState] =
+  /** Executes a command and records it only if it changes the game state.
+    *
+    * @return
+    *   true if the command changed the game state
+    */
+  def doStep(command: GameCommand, state: State): Option[State] =
     command.execute(state) match
       case Some(updatedState) if command.hasChanged =>
-        if command.isUndoable then
-          record(command)
-        else
-          recordBarrier()
+        if command.isUndoable then record(command)
+        else recordBarrier()
 
         Some(updatedState)
 
@@ -32,25 +29,29 @@ class UndoManager:
         None
 
   /** Undoes the latest command if permitted. */
-  def undoStep(): Option[GameState] =
+  def undoStep(): Option[State] =
     undoStack match
       case head :: stack =>
-        head.undo().map: previousState =>
-          undoStack = stack
-          moveToRedo(head)
-          previousState
+        head
+          .undo()
+          .map: previousState =>
+            undoStack = stack
+            moveToRedo(head)
+            previousState
 
       case _ =>
         None
 
   /** Restores the most recently undone command. */
-  def redoStep(): Option[GameState] =
+  def redoStep(): Option[State] =
     redoStack match
       case head :: stack =>
-        head.redo().map: updatedState =>
-          redoStack = stack
-          moveToUndo(head)
-          updatedState
+        head
+          .redo()
+          .map: updatedState =>
+            redoStack = stack
+            moveToUndo(head)
+            updatedState
 
       case Nil =>
         None

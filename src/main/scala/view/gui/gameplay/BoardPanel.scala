@@ -1,21 +1,26 @@
 package view.gui.gameplay
 
 import controller.ViewState
-import model.{ChanceField, Field, GameState, PropertyField, TaxField}
+import model.{ChanceField, Field, PropertyField, State, TaxField}
 import view.StateRenderer
 import view.gui.GUITheme
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
+final private[gameplay] class BoardPanel extends BorderPanel with StateRenderer:
 
   private case class TilePresentation(text: String, background: Color)
 
   private val tileSize = new Dimension(68, 58)
 
   background = GUITheme.background
-  border = Swing.EmptyBorder(GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding)
+  border = Swing.EmptyBorder(
+    GUITheme.panelPadding,
+    GUITheme.panelPadding,
+    GUITheme.panelPadding,
+    GUITheme.panelPadding
+  )
 
   private var tileButtons: Vector[Button] = Vector.empty
 
@@ -34,18 +39,22 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
   override def render(viewState: ViewState): Unit =
     render(viewState.gameState)
 
-  private def render(state: GameState): Unit =
+  private def render(state: State): Unit =
     val fields = state.board.fields
     if tileButtons.size != fields.size then rebuildGrid(fields.size)
 
     fields.zipWithIndex.foreach { case (space, i) =>
-      val button = tileButtons(i)
+      val button       = tileButtons(i)
       val presentation = tilePresentation(space, i, state)
       button.text = presentation.text
       button.background = presentation.background
     }
 
-  private def tilePresentation(field: Field, index: Int, state: GameState): TilePresentation =
+  private def tilePresentation(
+      field: Field,
+      index: Int,
+      state: State
+  ): TilePresentation =
     val playerMarkers =
       state.players
         .filter(_.position == index)
@@ -69,8 +78,8 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
     )
 
   private def rebuildGrid(fieldCount: Int): Unit =
-    val side = gridSideLength(fieldCount)
-    val cells = Array.fill[Component](side * side)(createEmptyCell())
+    val side      = gridSideLength(fieldCount)
+    val cells     = Array.fill[Component](side * side)(createEmptyCell())
     val positions = perimeterPositions(side)
 
     tileButtons = Vector.fill(fieldCount)(createTileButton())

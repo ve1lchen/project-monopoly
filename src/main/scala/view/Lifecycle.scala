@@ -4,7 +4,7 @@ trait Lifecycle:
   def start(): Unit
   def stop(): Unit
 
-private[view] abstract class ManagedLifecycle extends Lifecycle:
+abstract private[view] class ManagedLifecycle extends Lifecycle:
 
   private var started = false
 
@@ -21,9 +21,9 @@ private[view] abstract class ManagedLifecycle extends Lifecycle:
       started = false
       doStop()
 
-private[view] final class CompositeLifecycle(
-                                components: Seq[Lifecycle]
-                              ) extends ManagedLifecycle:
+final private[view] class CompositeLifecycle(
+    components: Seq[Lifecycle]
+) extends ManagedLifecycle:
 
   private var active = Vector.empty[Lifecycle]
 
@@ -42,16 +42,15 @@ private[view] final class CompositeLifecycle(
     stopComponents(None)
 
   private def stopComponents(
-                              originalError: Option[Throwable]
-                            ): Unit =
+      originalError: Option[Throwable]
+  ): Unit =
     val componentsToStop = active.reverse
     active = Vector.empty
 
     var failure = originalError
 
     componentsToStop.foreach: component =>
-      try
-        component.stop()
+      try component.stop()
       catch
         case error: Throwable =>
           failure match
@@ -61,8 +60,7 @@ private[view] final class CompositeLifecycle(
             case None =>
               failure = Some(error)
 
-    if originalError.isEmpty then
-      failure.foreach(throw _)
+    if originalError.isEmpty then failure.foreach(throw _)
 
 trait GameUI extends Lifecycle
 

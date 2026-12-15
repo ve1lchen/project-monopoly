@@ -1,13 +1,13 @@
 package model.command
 
-import model.GameState
+import model.State
 
 /** Represents an executable game action with undo and redo support. */
 trait GameCommand:
-  /** Returns whether state has changed.*/
-  def execute(state: GameState): Option[GameState]
-  def undo(): Option[GameState]
-  def redo(): Option[GameState]
+  /** Returns whether state has changed. */
+  def execute(state: State): Option[State]
+  def undo(): Option[State]
+  def redo(): Option[State]
 
   /** Indicates whether this command may be undone. */
   def isUndoable: Boolean = true

@@ -5,24 +5,24 @@ import model.*
 class MoneyHandler extends EventHandler:
 
   override def handle(
-                       event: Field,
-                       gameState: GameState
-                     ): Option[GameState] =
+      event: Field,
+      state: State
+  ): Option[State] =
 
     event match
       case field: RentField[?] =>
-        Some(handleRent(field, gameState))
+        Some(handleRent(field, state))
 
       case field: MoneyField =>
-        Some(handleMoney(field, gameState))
+        Some(handleMoney(field, state))
 
       case _ =>
         None
 
   private def handleRent(
-                          field: RentField[?],
-                          state: GameState
-                        ): GameState =
+      field: RentField[?],
+      state: State
+  ): State =
     val visitor = state.getCurrentPlayer
 
     state.getCurrentFieldOwner match
@@ -41,9 +41,9 @@ class MoneyHandler extends EventHandler:
         state
 
   private def handleMoney(
-                           field: MoneyField,
-                           state: GameState
-                         ): GameState =
+      field: MoneyField,
+      state: State
+  ): State =
     val player     = state.getCurrentPlayer
     val calculator = createCalculator(state)
 
@@ -58,8 +58,8 @@ class MoneyHandler extends EventHandler:
         state
 
   private def createCalculator(
-                                state: GameState
-                              ): MoneyCalculator =
+      state: State
+  ): MoneyCalculator =
     MoneyCalculator(
       DefaultRentFunctions(
         () =>

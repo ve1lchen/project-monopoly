@@ -7,10 +7,10 @@ import java.awt.Dimension
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-private[selection] final class MainMenu(
-                      onNewGame: () => Unit,
-                      onExit: () => Unit = () => ()
-                    ) extends ManagedLifecycle:
+final private[selection] class MainMenu(
+    onNewGame: () => Unit,
+    onExit: () => Unit = () => ()
+) extends ManagedLifecycle:
 
   private[selection] val newGameButton: Button = new Button("New Game")
   private[selection] val exitButton: Button    = new Button("Exit")

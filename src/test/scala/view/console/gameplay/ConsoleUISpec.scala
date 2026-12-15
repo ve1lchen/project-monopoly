@@ -13,16 +13,20 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
   private def newState(): GameState =
     GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
 
-  /**Feeds the given lines to the UI as stdin and returns the controller (to check
-   the resulting game state) and the printed text. The text is normalized: ANSI escape
-   codes are removed, whitespace is collapsed and everything is lower-cased. So
-   spaces, line breaks, colors and letter case in the layout do not matter.
-   The input must end with "0" or EOF so the UI input component can stop.
-   * @param input the commands
-   * @param state the state
-   * @param dice the dice
-   * @return
-   */
+  /** Feeds the given lines to the UI as stdin and returns the controller (to
+    * check the resulting game state) and the printed text. The text is
+    * normalized: ANSI escape codes are removed, whitespace is collapsed and
+    * everything is lower-cased. So spaces, line breaks, colors and letter case
+    * in the layout do not matter. The input must end with "0" or EOF so the UI
+    * input component can stop.
+    * @param input
+    *   the commands
+    * @param state
+    *   the state
+    * @param dice
+    *   the dice
+    * @return
+    */
   private def runUi(
       input: String,
       state: GameState = newState(),
@@ -74,7 +78,8 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
 
     "show results when the game is over" in:
       val controller = GameController(
-        GameState(Vector(Player("Alice"), Player("Renee"))).copy(isGameOver = true),
+        GameState(Vector(Player("Alice"), Player("Renee")))
+          .copy(isGameOver = true),
         new FixedDice((2, 3))
       )
       val ui      = ConsoleUI(controller)

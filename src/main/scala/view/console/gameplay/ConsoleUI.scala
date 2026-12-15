@@ -4,13 +4,13 @@ import controller.Controller
 import view.*
 
 final class ConsoleUI(
-                       controller: Controller
-                     ) extends PresentedGameUI(
-  GamePresenter(controller, ConsoleRenderer)
-):
+    controller: Controller
+) extends PresentedGameUI(
+      GamePresenter(controller, ConsoleRenderer)
+    ):
 
   private val renderer = ConsoleRenderer
-  private val input = ConsoleInput(
+  private val input    = ConsoleInput(
     controller,
     CommandHandler(controller),
     () => inputFinished()
