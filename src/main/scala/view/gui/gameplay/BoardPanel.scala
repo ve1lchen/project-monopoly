@@ -12,7 +12,7 @@ private[gameplay] final class BoardPanel extends BorderPanel with StateRenderer:
 
   private case class TilePresentation(text: String, background: Color)
 
-  private val tileSize = new Dimension(74, 68)
+  private val tileSize = new Dimension(68, 58)
 
   background = GUITheme.background
   border = Swing.EmptyBorder(GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding, GUITheme.panelPadding)

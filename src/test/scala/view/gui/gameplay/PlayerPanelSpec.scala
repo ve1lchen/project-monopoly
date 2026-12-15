@@ -68,6 +68,25 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
 
       descendants(panel.peer).exists(_.isInstanceOf[javax.swing.JScrollPane]) shouldBe false
 
+    "size the player list for its rows, gaps, and border" in:
+      val panel = new PlayerPanel
+      render(
+        panel,
+        GameState(
+          Vector(Player("Alice", id = 0), Player("Renee", id = 1)),
+          currentPlayerIndex = 1
+        )
+      )
+
+      val rowHeight = labels(panel).map(_.getPreferredSize.height).max
+      val playerCount = 2
+      val insets = panel.playerList.peer.getInsets
+      val expectedHeight = playerCount * rowHeight +
+        (playerCount - 1) * GUITheme.rowGap + insets.top + insets.bottom
+
+      panel.setPlayerCount(playerCount) shouldBe expectedHeight
+      panel.playerList.peer.getPreferredSize.height shouldBe expectedHeight
+
     "replace old player rows when rendering an updated state" in:
       val panel = new PlayerPanel
       render(

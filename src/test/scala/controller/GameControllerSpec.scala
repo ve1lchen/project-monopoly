@@ -3,10 +3,47 @@ package controller
 import model.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import java.util.concurrent.{CountDownLatch, TimeUnit}
 
 class GameControllerSpec extends AnyWordSpec with Matchers:
 
+  private def shouldBlockOnControllerMonitor(
+                                               controller: GameController,
+                                               read: () => Any
+                                             ): Unit =
+    val started = new CountDownLatch(1)
+    val completed = new CountDownLatch(1)
+    val reader = new Thread(() =>
+      started.countDown()
+      try read()
+      finally completed.countDown()
+      ()
+    )
+
+    controller.synchronized:
+      reader.start()
+      started.await()
+      val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
+      while reader.getState != Thread.State.BLOCKED &&
+          completed.getCount != 0 && System.nanoTime() < deadline do
+        Thread.`yield`()
+      reader.getState.shouldBe(Thread.State.BLOCKED)
+
+    reader.join()
+    completed.getCount shouldBe 0
+
   "A controller.GameController" should:
+    "synchronize state and history reads with controller mutations" in:
+      val controller = GameController(GameState(Vector(Player("Alice"))))
+      val reads = Seq(
+        () => controller.getState,
+        () => controller.canUndo,
+        () => controller.canRedo,
+        () => controller.getViewState
+      )
+
+      reads.foreach(shouldBlockOnControllerMonitor(controller, _))
+
     "initialize with correct players" in:
       val players = Vector(Player("Alice"), Player("Renee"))
       val controller = GameController(GameState(players), FixedDice((3, 4)))

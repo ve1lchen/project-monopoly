@@ -31,7 +31,32 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
       finally
         gui.stop()
 
-    "use a minimum height that accommodates the maximum supported player count" in:
+    "show the complete standard board at the default window size" in:
+      val gui = MonopolyGUI(
+        GameController(GameState(Vector(Player("Alice", id = 0))))
+      )
+      gui.start()
+
+      try
+        Swing.onEDTWait {
+          val frame = gui.frame.peer
+          frame.setSize(1200, 800)
+          frame.validate()
+
+          val boardScrollPane = componentsUnder(frame).collectFirst {
+            case pane: JScrollPane => pane
+          }.get
+          val board = boardScrollPane.getViewport.getView
+          val viewport = boardScrollPane.getViewport.getExtentSize
+          val boardSize = board.getPreferredSize
+
+          viewport.width should be >= boardSize.width
+          viewport.height should be >= boardSize.height
+        }
+      finally
+        gui.stop()
+
+    "use a minimum height that accommodates the configured player count" in:
       def minimumHeightFor(playerCount: Int): (Int, Int) =
         val players = Vector.tabulate(playerCount)(index => Player(s"Player ${index + 1}", id = index))
         val gui = MonopolyGUI(GameController(GameState(players)))
@@ -51,7 +76,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
       val (minimumForFourPlayers, requiredForFourPlayers) = minimumHeightFor(4)
 
       minimumForTwoPlayers should be >= requiredForTwoPlayers
-      minimumForTwoPlayers shouldBe minimumForFourPlayers
+      minimumForFourPlayers should be > minimumForTwoPlayers
       minimumForFourPlayers should be >= requiredForFourPlayers
 
     "show every player row and action within the minimum-size window" in:

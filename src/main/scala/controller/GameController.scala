@@ -15,7 +15,8 @@ trait Controller(initialState: GameState) extends Observable:
 
   /** Returns the current game state. */
   def getState: GameState =
-    state
+    synchronized:
+      state
 
   private def updateState(newState: GameState): Unit =
     state = newState
@@ -47,15 +48,17 @@ trait Controller(initialState: GameState) extends Observable:
   def undo(): Unit = synchronized:
     undoManager.undoStep().foreach(updateState)
 
-  def canUndo: Boolean = undoManager.canUndo
+  def canUndo: Boolean = synchronized:
+    undoManager.canUndo
 
   /** Restores the most recently undone command. */
   def redo(): Unit = synchronized:
     undoManager.redoStep().foreach(updateState)
 
-  def canRedo: Boolean = undoManager.canRedo
+  def canRedo: Boolean = synchronized:
+    undoManager.canRedo
 
-  def getViewState =
+  def getViewState: ViewState = synchronized:
     ViewState(
       gameState = state,
       canUndo = undoManager.canUndo,
