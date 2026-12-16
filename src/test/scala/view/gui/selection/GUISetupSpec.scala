@@ -2,6 +2,7 @@ package view.gui.selection
 
 import model.data.Player
 import model.setup.GameSetup
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.theme.GUITheme
@@ -10,7 +11,7 @@ import java.awt.{Component, Container, Dimension, Window}
 import javax.swing.{JDialog, JFrame, JLabel, Timer}
 import scala.swing.{BoxPanel, Swing, TextField}
 
-class GUISetupSpec extends AnyWordSpec with Matchers:
+class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
   private val gameSetup = GameSetup()
 
   "GUISetup" should:
@@ -101,20 +102,20 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
       finally setup.stop()
 
     "submit trimmed names from the selected player fields" in:
-      var selected          = Vector.empty[Player]
-      var createdNames      = Vector.empty[String]
-      val injectedGameSetup = new GameSetup:
-        override def isValidPLayerCount(count: Int): Boolean =
-          gameSetup.isValidPLayerCount(count)
-
-        override def createPlayers(
-            names: Vector[String]
-        ): Either[String, Vector[Player]] =
-          createdNames = names
-          gameSetup.createPlayers(names)
+      val expectedNames   = Vector("Alice", "Bob", "Charlie")
+      val expectedPlayers = expectedNames.zipWithIndex.map { case (name, id) =>
+        Player(name = name, id = id)
+      }
+      val injectedGameSetup = mock[GameSetup]
+      injectedGameSetup.createPlayers
+        .expects(expectedNames)
+        .returning(Right(expectedPlayers))
+        .once()
+      val selected = mockFunction[Vector[Player], Unit]
+      selected.expects(expectedPlayers).once()
 
       val setup = new GUISetup(
-        players => selected = players,
+        selected,
         () => (),
         injectedGameSetup
       )
@@ -130,30 +131,29 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
           setup.startButton.peer.doClick()
         }
 
-        selected shouldBe Vector(
-          Player(name = "Alice", id = 0),
-          Player(name = "Bob", id = 1),
-          Player(name = "Charlie", id = 2)
-        )
-        createdNames shouldBe Vector("Alice", "Bob", "Charlie")
       finally setup.stop()
 
     "return to the previous screen when Back is clicked" in:
-      var wentBack = false
-      val setup    = new GUISetup(_ => (), () => wentBack = true, gameSetup)
+      val wentBack = mockFunction[Unit, Unit]
+      wentBack.expects(()).once()
+      val setup = new GUISetup(_ => (), () => wentBack(()), gameSetup)
       setup.start()
 
       try
         Swing.onEDTWait {
           setup.backButton.peer.doClick()
         }
-
-        wentBack shouldBe true
       finally setup.stop()
 
     "show validation feedback and not submit invalid names" in:
-      var selected = false
-      val setup    = new GUISetup(_ => selected = true, () => (), gameSetup)
+      val invalidSetup = mock[GameSetup]
+      invalidSetup.createPlayers
+        .expects(Vector("", "Player 2"))
+        .returning(Left("Player names must not be empty."))
+        .once()
+      val selected = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
+      val setup = new GUISetup(selected, () => (), invalidSetup)
       setup.start()
 
       try
@@ -178,8 +178,6 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
           setup.startButton.peer.doClick()
           closer.stop()
         }
-
-        selected shouldBe false
       finally setup.stop()
 
   private def playerFields(setup: GUISetup): Vector[TextField] =

@@ -2,6 +2,7 @@ package view.console.selection
 
 import model.data.Player
 import model.setup.GameSetup
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -16,22 +17,24 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-class ConsoleSetupSpec extends AnyWordSpec with Matchers:
+class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
   private val gameSetup = GameSetup()
 
   private def setupThatStopsSelection(
       selection: () => ConsolePlayerSelection
   ): GameSetup =
-    new GameSetup:
-      override def isValidPLayerCount(count: Int): Boolean =
+    val setup = mock[GameSetup]
+    inSequence {
+      setup.isValidPLayerCount.expects(*).onCall { count =>
         gameSetup.isValidPLayerCount(count)
-
-      override def createPlayers(
-          names: Vector[String]
-      ): Either[String, Vector[Player]] =
+      }.once()
+      setup.createPlayers.expects(*).onCall { names =>
         val result = gameSetup.createPlayers(names)
         selection().stop()
         result
+      }.once()
+    }
+    setup
 
   private def runSelection(input: String): (Vector[Player], String) =
     val in       = new ByteArrayInputStream(input.getBytes(UTF_8))
@@ -74,13 +77,16 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
     "accept the maximum player count and submit the selection once" in:
       val inputs        = Iterator("4", "Alice", "Bob", "Charlie", "Diana")
       var prompts       = Vector.empty[String]
-      var selected      = Vector.empty[Player]
-      var callbackCount = 0
+      val selected      = mockFunction[Vector[Player], Unit]
+      val expectedPlayers = gameSetup
+        .createPlayers(Vector("Alice", "Bob", "Charlie", "Diana"))
+        .toOption
+        .get
+      selected.expects(
+        expectedPlayers
+      ).once()
       val selection     = new ConsolePlayerSelection(
-        players =>
-          selected = players
-          callbackCount += 1
-        ,
+        selected,
         gameSetup,
         prompt =>
           prompts :+= prompt
@@ -90,8 +96,6 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       selection.start()
       selection.awaitTermination()
 
-      selected.map(_.name) shouldBe Vector("Alice", "Bob", "Charlie", "Diana")
-      callbackCount shouldBe 1
       prompts shouldBe Vector(
         "Enter players count: ",
         "Enter Player 1 name: ",
@@ -101,33 +105,26 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       )
 
     "use the injected setup service to validate and create players" in:
-      var validatedCount = 0
-      var createdNames   = Vector.empty[String]
-      val injectedSetup  = new GameSetup:
-        override def isValidPLayerCount(count: Int): Boolean =
-          validatedCount += 1
-          count == 2
-
-        override def createPlayers(
-            names: Vector[String]
-        ): Either[String, Vector[Player]] =
-          createdNames = names
-          Right(names.zipWithIndex.map { case (name, id) => Player(name, id) })
-
-      var selected  = Vector.empty[Player]
+      val injectedSetup = mock[GameSetup]
+      val expectedPlayers = Vector(Player("Alice", 0), Player("Renee", 1))
+      inSequence {
+        injectedSetup.isValidPLayerCount.expects(2).returning(true).once()
+        injectedSetup.createPlayers
+          .expects(Vector("Alice", "Renee"))
+          .returning(Right(expectedPlayers))
+          .once()
+      }
+      val selected  = mockFunction[Vector[Player], Unit]
+      selected.expects(expectedPlayers).once()
       val inputs    = Iterator("2", "Alice", "Renee")
       val selection = new ConsolePlayerSelection(
-        players => selected = players,
+        selected,
         injectedSetup,
         _ => inputs.next()
       )
 
       selection.start()
       selection.awaitTermination()
-
-      validatedCount shouldBe 1
-      createdNames shouldBe Vector("Alice", "Renee")
-      selected shouldBe Vector(Player("Alice", 0), Player("Renee", 1))
 
     "run selection on a daemon worker with the expected name" in:
       val inputs                            = Iterator("2", "Alice", "Renee")
@@ -190,9 +187,10 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
     "report invalid names without submitting a selection" in:
       val input     = new ByteArrayInputStream("2\n\nRenee\n".getBytes(UTF_8))
       val output    = new ByteArrayOutputStream()
-      var selected  = false
+      val selected  = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
       val selection =
-        new ConsolePlayerSelection(_ => selected = true, gameSetup)
+        new ConsolePlayerSelection(selected, gameSetup)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -202,16 +200,16 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       }
 
       selection.stop()
-      selected shouldBe false
       output.toString(UTF_8) should include("Player names must not be empty.")
 
     "skip the selection callback when stopped after player creation" in:
       val inputs                            = Iterator("2", "Alice", "Renee")
-      var selected                          = false
+      val selected                          = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
       val stoppingSetup = setupThatStopsSelection(() => selection)
       selection = new ConsolePlayerSelection(
-        _ => selected = true,
+        selected,
         stoppingSetup,
         _ => inputs.next()
       )
@@ -219,16 +217,15 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       selection.start()
       selection.awaitTermination()
 
-      selected shouldBe false
-
     "avoid reporting invalid names when stopped during player creation" in:
       val inputs                            = Iterator("2", "", "Renee")
       val output                            = new ByteArrayOutputStream()
-      var selected                          = false
+      val selected                          = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
       val stoppingSetup = setupThatStopsSelection(() => selection)
       selection = new ConsolePlayerSelection(
-        _ => selected = true,
+        selected,
         stoppingSetup,
         _ => inputs.next()
       )
@@ -238,14 +235,14 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         selection.awaitTermination()
       }
 
-      selected shouldBe false
       output.toString(
         UTF_8
       ) should not include "Player names must not be empty."
 
     "stop before retrying an invalid player count" in:
       val output                            = new ByteArrayOutputStream()
-      var selected                          = false
+      val selected                          = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
       val stoppingOutput                    = new OutputStream:
         override def write(value: Int): Unit =
@@ -257,7 +254,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
           selection.stop()
 
       selection = new ConsolePlayerSelection(
-        _ => selected = true,
+        selected,
         gameSetup,
         _ => "invalid"
       )
@@ -267,15 +264,15 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         selection.awaitTermination()
       }
 
-      selected shouldBe false
       output.toString(UTF_8) should include("Enter players count from 2 to 4.")
 
     "not report an invalid count if stopped while reading it" in:
       val output                            = new ByteArrayOutputStream()
-      var selected                          = false
+      val selected                          = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
       selection = new ConsolePlayerSelection(
-        _ => selected = true,
+        selected,
         gameSetup,
         _ =>
           selection.stop()
@@ -287,25 +284,22 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         selection.awaitTermination()
       }
 
-      selected shouldBe false
       output.toString(UTF_8) shouldBe ""
 
     "not report an invalid count if stopped during validation" in:
       val output                            = new ByteArrayOutputStream()
-      var selected                          = false
+      val selected                          = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
-      val stoppingSetup                     = new GameSetup:
-        override def isValidPLayerCount(count: Int): Boolean =
+      val stoppingSetup = mock[GameSetup]
+      stoppingSetup.isValidPLayerCount.expects(1).onCall { _ =>
           selection.stop()
           false
-
-        override def createPlayers(
-            names: Vector[String]
-        ): Either[String, Vector[Player]] =
-          gameSetup.createPlayers(names)
+        }.once()
+      stoppingSetup.createPlayers.expects(*).never()
 
       selection = new ConsolePlayerSelection(
-        _ => selected = true,
+        selected,
         stoppingSetup,
         _ => "1"
       )
@@ -315,16 +309,15 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         selection.awaitTermination()
       }
 
-      selected shouldBe false
       output.toString(UTF_8) shouldBe ""
 
     "finish cleanly on end of file while selecting the count or names" in:
       for inputText <- Vector("", "2\nAlice\n") do
         val input     = new ByteArrayInputStream(inputText.getBytes(UTF_8))
         val output    = new ByteArrayOutputStream()
-        var selected  = false
-        val selection =
-          new ConsolePlayerSelection(_ => selected = true, gameSetup)
+        val selected  = mockFunction[Vector[Player], Unit]
+        selected.expects(*).never()
+        val selection = new ConsolePlayerSelection(selected, gameSetup)
 
         scala.Console.withIn(input) {
           scala.Console.withOut(output) {
@@ -334,7 +327,6 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         }
 
         selection.stop()
-        selected shouldBe false
         output.toString(
           UTF_8
         ) should not include "Enter players count from 2 to 4."
@@ -342,9 +334,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
     "finish without selecting players when stopped while waiting for the count" in:
       val input     = new BlockingInputStream("")
       val output    = new ByteArrayOutputStream()
-      var selected  = false
-      val selection =
-        new ConsolePlayerSelection(_ => selected = true, gameSetup)
+      val selected  = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
+      val selection = new ConsolePlayerSelection(selected, gameSetup)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -355,15 +347,13 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
           selection.awaitTermination()
         }
       }
-
-      selected shouldBe false
 
     "finish without selecting players when stopped between player names" in:
       val input     = new BlockingInputStream("2\nAlice\n")
       val output    = new ByteArrayOutputStream()
-      var selected  = false
-      val selection =
-        new ConsolePlayerSelection(_ => selected = true, gameSetup)
+      val selected  = mockFunction[Vector[Player], Unit]
+      selected.expects(*).never()
+      val selection = new ConsolePlayerSelection(selected, gameSetup)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -374,8 +364,6 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
           selection.awaitTermination()
         }
       }
-
-      selected shouldBe false
 
   private class BlockingInputStream(prefix: String) extends InputStream:
     private val bytes  = prefix.getBytes(UTF_8)

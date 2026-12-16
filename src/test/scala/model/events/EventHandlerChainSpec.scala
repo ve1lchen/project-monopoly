@@ -1,18 +1,15 @@
 package model.events
 
-import model.board.{Board, ChestField, Field, StartField}
+import model.board.{Board, ChestField, StartField}
 import model.data.Player
 import model.state.{GameState, State}
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-class EventHandlerChainSpec extends AnyWordSpec with Matchers:
+class EventHandlerChainSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private val state = GameState(players = Vector(Player("Alice", id = 1)))
-
-  private def handler(result: Option[State]): EventHandler =
-    new EventHandler:
-      override def handle(event: Field, state: State): Option[State] = result
 
   "EventHandlerChain" should:
     "provide the standard handler chain as a singleton" in:
@@ -20,28 +17,39 @@ class EventHandlerChainSpec extends AnyWordSpec with Matchers:
 
     "handle events through the first handler that returns a state" in:
       val handledState = state.copy(isGameOver = true)
-      val chain        = EventHandlerChain(
-        List(handler(None), handler(Some(handledState)), handler(None))
-      )
+      val first        = mock[EventHandler]
+      val second       = mock[EventHandler]
+      val third        = mock[EventHandler]
+
+      inSequence {
+        first.handle.expects(ChestField, state).returning(None)
+        second.handle.expects(ChestField, state).returning(Some(handledState))
+      }
+      third.handle.expects(*, *).never()
+
+      val chain = EventHandlerChain(List(first, second, third))
 
       chain.handle(ChestField, state) shouldBe Some(handledState)
 
     "return None when no handler handles the event" in:
-      val chain = EventHandlerChain(List(handler(None), handler(None)))
+      val first  = mock[EventHandler]
+      val second = mock[EventHandler]
+
+      inSequence {
+        first.handle.expects(ChestField, state).returning(None)
+        second.handle.expects(ChestField, state).returning(None)
+      }
+
+      val chain = EventHandlerChain(List(first, second))
 
       chain.handle(ChestField, state) shouldBe None
 
     "be injectable into game state" in:
-      var handled         = false
-      val injectedHandler = new EventHandler:
-        override def handle(event: Field, state: State): Option[State] =
-          handled = true
-          Some(state)
+      val injectedHandler = mock[EventHandler]
       val gameState = GameState(
         players = Vector(Player("Alice", id = 1)),
         board = Board(Vector(StartField(1), ChestField))
       )
+      injectedHandler.handle.expects(*, *).returning(Some(gameState))
 
       gameState.movePlayer((0, 1), injectedHandler)
-
-      handled shouldBe true
