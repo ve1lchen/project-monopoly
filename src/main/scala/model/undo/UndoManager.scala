@@ -18,7 +18,7 @@ object UndoHistory:
   * Non-undoable commands act as history barriers. Commands that do not change
   * the game state are not recorded.
   */
-private[model] class UndoManager extends UndoHistory:
+private[undo] class UndoManager extends UndoHistory:
 
   private var undoStack: List[GameCommand] = Nil
   private var redoStack: List[GameCommand] = Nil

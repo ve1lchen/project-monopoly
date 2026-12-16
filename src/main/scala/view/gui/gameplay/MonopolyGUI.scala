@@ -2,7 +2,8 @@ package view.gui.gameplay
 
 import controller.Controller
 import view.*
-import view.gui.{GUITheme, SwingWindow}
+import view.gui.SwingWindow
+import view.gui.theme.GUITheme
 
 import java.awt.Dimension
 import scala.swing.*
@@ -27,23 +28,26 @@ final class MonopolyGUI private (
 
 object MonopolyGUI:
 
-  def apply(controller: Controller): MonopolyGUI =
+  def apply(
+      controller: Controller,
+      theme: GUITheme = GUITheme.standard
+  ): MonopolyGUI =
     val commandHandler = CommandHandler(controller)
 
-    val board            = new BoardPanel
-    val players          = new PlayerPanel
-    val actions          = new GameActionPanel(commandHandler)
+    val board            = new BoardPanel(theme)
+    val players          = new PlayerPanel(theme)
+    val actions          = new GameActionPanel(commandHandler, theme)
     val playerCount      = controller.getViewState.gameState.players.size
     val playerListHeight = players.setPlayerCount(playerCount)
-    val minimumHeight    = 454 + GUITheme.rowGap + playerListHeight
+    val minimumHeight    = 454 + theme.rowGap + playerListHeight
 
     val side = new BorderPanel:
-      background = GUITheme.background
+      background = theme.background
       border = Swing.EmptyBorder(
-        GUITheme.panelPadding,
-        GUITheme.panelPadding,
-        GUITheme.panelPadding,
-        GUITheme.panelPadding
+        theme.panelPadding,
+        theme.panelPadding,
+        theme.panelPadding,
+        theme.panelPadding
       )
       preferredSize = new Dimension(320, 700)
       layout(players) = BorderPanel.Position.Center
@@ -55,7 +59,7 @@ object MonopolyGUI:
       minimumSize = new Dimension(900, minimumHeight)
 
       contents = new BorderPanel:
-        background = GUITheme.background
+        background = theme.background
         border = Swing.EmptyBorder(8, 8, 8, 8)
         layout(board) = BorderPanel.Position.Center
         layout(side) = BorderPanel.Position.East

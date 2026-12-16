@@ -2,7 +2,7 @@ package view.gui.selection
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.GUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.{Component, Container, Dimension, Font, Window}
 import javax.swing.{JButton, JFrame, JLabel}
@@ -31,9 +31,9 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
           }.get
           title.getFont.getSize shouldBe 40
           title.getFont.getStyle shouldBe Font.BOLD
-          title.getForeground shouldBe GUITheme.accent
-          menu.newGameButton.background shouldBe GUITheme.accent
-          menu.exitButton.background shouldBe GUITheme.secondary
+          title.getForeground shouldBe GUITheme.standard.accent
+          menu.newGameButton.background shouldBe GUITheme.standard.accent
+          menu.exitButton.background shouldBe GUITheme.standard.secondary
           menu.newGameButton.peer.doClick()
         }
         newGameStarted shouldBe true

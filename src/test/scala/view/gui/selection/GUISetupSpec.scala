@@ -4,7 +4,7 @@ import model.data.Player
 import model.setup.GameSetup
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.GUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.{Component, Container, Dimension, Window}
 import javax.swing.{JDialog, JFrame, JLabel, Timer}
@@ -38,13 +38,13 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
           val title = labels.find(_.getText == "PLAYER SETUP").get
           title.getFont.isBold shouldBe true
           title.getFont.getSize shouldBe 30
-          title.getForeground shouldBe GUITheme.accent
+          title.getForeground shouldBe GUITheme.standard.accent
           componentsUnder(frame).exists(
-            _.getBackground == GUITheme.background
+            _.getBackground == GUITheme.standard.background
           ) shouldBe true
-          setup.playerNamePanel.component.background shouldBe GUITheme.surface
-          setup.startButton.background shouldBe GUITheme.accent
-          setup.backButton.background shouldBe GUITheme.secondary
+          setup.playerNamePanel.component.background shouldBe GUITheme.standard.surface
+          setup.startButton.background shouldBe GUITheme.standard.accent
+          setup.backButton.background shouldBe GUITheme.standard.secondary
           setup.playerCount.background shouldBe java.awt.Color.WHITE
           labels.map(_.getText) should contain("Number of players:")
         }

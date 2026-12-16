@@ -4,37 +4,40 @@ import controller.ViewState
 import model.board.{ChanceField, Field, PropertyField, TaxField}
 import model.state.State
 import view.StateRenderer
-import view.gui.GUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.{Color, Dimension, Font}
 import scala.swing.*
 
-final private[gameplay] class BoardPanel extends BorderPanel with StateRenderer:
+final private[gameplay] class BoardPanel(
+    private val theme: GUITheme = GUITheme.standard
+) extends BorderPanel
+    with StateRenderer:
 
   private case class TilePresentation(text: String, background: Color)
 
   private val tileSize = new Dimension(68, 58)
 
-  background = GUITheme.background
+  background = theme.background
   border = Swing.EmptyBorder(
-    GUITheme.panelPadding,
-    GUITheme.panelPadding,
-    GUITheme.panelPadding,
-    GUITheme.panelPadding
+    theme.panelPadding,
+    theme.panelPadding,
+    theme.panelPadding,
+    theme.panelPadding
   )
 
   private var tileButtons: Vector[Button] = Vector.empty
 
   private val initialGrid = new GridPanel(1, 1)
-  initialGrid.background = GUITheme.background
+  initialGrid.background = theme.background
   initialGrid.peer.add(createEmptyCell().peer)
   private val boardScrollPane = new ScrollPane(initialGrid):
-    background = GUITheme.background
-  GUITheme.styleScrollBar(boardScrollPane.peer.getVerticalScrollBar)
-  GUITheme.styleScrollBar(boardScrollPane.peer.getHorizontalScrollBar)
+    background = theme.background
+  theme.styleScrollBar(boardScrollPane.peer.getVerticalScrollBar)
+  theme.styleScrollBar(boardScrollPane.peer.getHorizontalScrollBar)
   boardScrollPane.verticalScrollBarPolicy = ScrollPane.BarPolicy.AsNeeded
   boardScrollPane.horizontalScrollBarPolicy = ScrollPane.BarPolicy.AsNeeded
-  boardScrollPane.peer.getViewport.setBackground(GUITheme.background)
+  boardScrollPane.peer.getViewport.setBackground(theme.background)
   layout(boardScrollPane) = BorderPanel.Position.Center
 
   override def render(viewState: ViewState): Unit =
@@ -68,10 +71,10 @@ final private[gameplay] class BoardPanel extends BorderPanel with StateRenderer:
       case _ => ""
 
     val background = field match
-      case _: PropertyField => GUITheme.tileProperty
-      case ChanceField      => GUITheme.tileChance
-      case _: TaxField      => GUITheme.tileTax
-      case _                => GUITheme.tileNeutral
+      case _: PropertyField => theme.tileProperty
+      case ChanceField      => theme.tileChance
+      case _: TaxField      => theme.tileTax
+      case _                => theme.tileNeutral
 
     TilePresentation(
       s"<html><center>${field.name}<br><small>$price</small><br><b>$playerMarkers</b></center></html>",
@@ -90,10 +93,10 @@ final private[gameplay] class BoardPanel extends BorderPanel with StateRenderer:
     }
 
     val grid = new GridPanel(side, side)
-    grid.background = GUITheme.background
+    grid.background = theme.background
     cells.foreach(cell => grid.peer.add(cell.peer))
     boardScrollPane.contents = grid
-    boardScrollPane.peer.getViewport.setBackground(GUITheme.background)
+    boardScrollPane.peer.getViewport.setBackground(theme.background)
     boardScrollPane.revalidate()
     revalidate()
     repaint()
@@ -103,14 +106,14 @@ final private[gameplay] class BoardPanel extends BorderPanel with StateRenderer:
 
   private def createTileButton(): Button =
     val button = new Button("")
-    button.font = GUITheme.tileFont
+    button.font = theme.tileFont
     button.preferredSize = tileSize
-    button.background = GUITheme.tileNeutral
-    button.foreground = GUITheme.ink
+    button.background = theme.tileNeutral
+    button.foreground = theme.ink
     button.opaque = true
     button.peer.setContentAreaFilled(true)
     button.peer.setFocusPainted(false)
-    button.border = Swing.LineBorder(GUITheme.ink, 1)
+    button.border = Swing.LineBorder(theme.ink, 1)
     button
 
   private def perimeterPositions(side: Int): Vector[(Int, Int)] =
@@ -130,8 +133,8 @@ final private[gameplay] class BoardPanel extends BorderPanel with StateRenderer:
       horizontalAlignment = Alignment.Center
       verticalAlignment = Alignment.Center
       opaque = true
-      background = GUITheme.tileEmpty
-      foreground = GUITheme.ink
+      background = theme.tileEmpty
+      foreground = theme.ink
       border = Swing.EmptyBorder(0, 0, 0, 0)
       font = new Font("SansSerif", Font.PLAIN, 10)
       preferredSize = tileSize

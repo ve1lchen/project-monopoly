@@ -1,13 +1,14 @@
 package view.gui.selection
 
-import view.gui.GUITheme
-
+import view.gui.theme.GUITheme
 import scala.swing.*
 
-final private[selection] class PlayerNamePanel:
+final private[selection] class PlayerNamePanel(
+    private val theme: GUITheme = GUITheme.standard
+):
 
   private val panel = new BoxPanel(Orientation.Vertical):
-    background = GUITheme.surface
+    background = theme.surface
     border = Swing.EmptyBorder(8, 12, 8, 12)
   panel.peer.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT)
 
@@ -25,10 +26,10 @@ final private[selection] class PlayerNamePanel:
 
   private def createPlayerField(index: Int): TextField =
     val label = new Label(s"Player ${index + 1} name:")
-    GUITheme.styleBodyLabel(label)
+    theme.styleBodyLabel(label)
 
     val field = new TextField(s"Player ${index + 1}", 15)
-    GUITheme.styleTextField(field)
+    theme.styleTextField(field)
 
     val row = new BoxPanel(Orientation.Horizontal):
       Seq(label, Swing.HStrut(8), field).foreach(component =>

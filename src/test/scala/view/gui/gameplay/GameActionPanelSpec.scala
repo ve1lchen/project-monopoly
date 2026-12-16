@@ -13,8 +13,8 @@ import model.turn.*
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.theme.GUITheme
 import view.{Command, CommandHandler}
-import view.gui.GUITheme
 
 import java.awt.Dimension
 
@@ -41,17 +41,17 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
     "style action buttons with consistent colors and sizing" in:
       val panel = GameActionPanel((_: Command) => ())
       val colors: Map[Command, java.awt.Color] = Map(
-        Command.Roll    -> GUITheme.accent,
-        Command.Buy     -> GUITheme.secondary,
-        Command.EndTurn -> GUITheme.actionTeal,
-        Command.Undo    -> GUITheme.actionNeutral,
-        Command.Redo    -> GUITheme.actionNeutral
+        Command.Roll    -> GUITheme.standard.accent,
+        Command.Buy     -> GUITheme.standard.secondary,
+        Command.EndTurn -> GUITheme.standard.actionTeal,
+        Command.Undo    -> GUITheme.standard.actionNeutral,
+        Command.Redo    -> GUITheme.standard.actionNeutral
       )
 
       panel.buttons.foreach { case (command, button) =>
         button.background shouldBe colors(command)
-        button.foreground shouldBe GUITheme.ink
-        button.font shouldBe GUITheme.buttonFont
+        button.foreground shouldBe GUITheme.standard.ink
+        button.font shouldBe GUITheme.standard.buttonFont
         button.preferredSize shouldBe new Dimension(130, 40)
       }
 
@@ -168,10 +168,14 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
       panel.render(controller.getViewState)
 
-      panel.buttons(Command.Roll).background shouldBe GUITheme.accent
-      panel.buttons(Command.Roll).foreground shouldBe GUITheme.ink
-      panel.buttons(Command.Buy).background shouldBe GUITheme.actionDisabled
-      panel.buttons(Command.Buy).foreground shouldBe GUITheme.actionDisabledText
+      panel.buttons(Command.Roll).background shouldBe GUITheme.standard.accent
+      panel.buttons(Command.Roll).foreground shouldBe GUITheme.standard.ink
+      panel
+        .buttons(Command.Buy)
+        .background shouldBe GUITheme.standard.actionDisabled
+      panel
+        .buttons(Command.Buy)
+        .foreground shouldBe GUITheme.standard.actionDisabledText
       javax.swing.UIManager.getColor(
         "Button.disabledText"
-      ) shouldBe GUITheme.actionDisabledText
+      ) shouldBe GUITheme.standard.actionDisabledText

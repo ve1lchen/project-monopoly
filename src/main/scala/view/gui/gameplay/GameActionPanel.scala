@@ -1,23 +1,25 @@
 package view.gui.gameplay
 
 import controller.ViewState
+import view.gui.theme.GUITheme
 import view.{Command, CommandHandler, StateRenderer}
-import view.gui.GUITheme
 
 import java.awt.Dimension
 import scala.swing.*
 import scala.swing.event.ButtonClicked
 
-final private[gameplay] class GameActionPanel(commandHandler: CommandHandler)
-    extends GridPanel(0, 1)
+final private[gameplay] class GameActionPanel(
+    commandHandler: CommandHandler,
+    private val theme: GUITheme = GUITheme.standard
+) extends GridPanel(0, 1)
     with StateRenderer:
 
-  background = GUITheme.background
+  background = theme.background
   border = Swing.EmptyBorder(
-    GUITheme.panelPadding,
-    GUITheme.panelPadding,
-    GUITheme.panelPadding,
-    GUITheme.panelPadding
+    theme.panelPadding,
+    theme.panelPadding,
+    theme.panelPadding,
+    theme.panelPadding
   )
 
   private val buttonEntries = Vector(
@@ -31,15 +33,15 @@ final private[gameplay] class GameActionPanel(commandHandler: CommandHandler)
   private[gameplay] val buttons: Map[Command, Button] = buttonEntries.toMap
 
   private val buttonColors = Map(
-    Command.Roll    -> GUITheme.accent,
-    Command.Buy     -> GUITheme.secondary,
-    Command.EndTurn -> GUITheme.actionTeal,
-    Command.Undo    -> GUITheme.actionNeutral,
-    Command.Redo    -> GUITheme.actionNeutral
+    Command.Roll    -> theme.accent,
+    Command.Buy     -> theme.secondary,
+    Command.EndTurn -> theme.actionTeal,
+    Command.Undo    -> theme.actionNeutral,
+    Command.Redo    -> theme.actionNeutral
   )
 
   buttonEntries.foreach { case (command, button) =>
-    GUITheme.styleButton(button, buttonColors(command), new Dimension(130, 40))
+    theme.styleButton(button, buttonColors(command), new Dimension(130, 40))
 
     button.reactions += { case ButtonClicked(_) =>
       commandHandler.execute(command)
@@ -62,7 +64,7 @@ final private[gameplay] class GameActionPanel(commandHandler: CommandHandler)
       val button = buttons(command)
       button.enabled = enabled
       button.background =
-        if enabled then buttonColors(command) else GUITheme.actionDisabled
+        if enabled then buttonColors(command) else theme.actionDisabled
       button.foreground =
-        if enabled then GUITheme.ink else GUITheme.actionDisabledText
+        if enabled then theme.ink else theme.actionDisabledText
     }

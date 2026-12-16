@@ -5,7 +5,8 @@ import model.data.Player
 import model.state.GameState
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.GUITheme
+import view.gui.DelegatingGUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.{Component, Container}
 import javax.swing.{AbstractButton, JFrame, JLabel, JScrollPane, SwingUtilities}
@@ -14,6 +15,17 @@ import scala.swing.Swing
 class MonopolyGUISpec extends AnyWordSpec with Matchers:
 
   "MonopolyGUI" should:
+    "apply an injected theme throughout the gameplay window" in:
+      val background = new java.awt.Color(1, 2, 3)
+      val gui        = MonopolyGUI(
+        Controller(GameState(Vector(Player("Alice", id = 0)))),
+        new DelegatingGUITheme(background)
+      )
+
+      componentsUnder(gui.frame.peer).exists(
+        _.getBackground == background
+      ) shouldBe true
+
     "show the game window with its title and configured size" in:
       val gui = MonopolyGUI(
         Controller(
@@ -30,7 +42,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
           frame.getTitle shouldBe "Monopoly"
           frame.getMinimumSize.width shouldBe 900
           componentsUnder(frame).exists(
-            _.getBackground == GUITheme.background
+            _.getBackground == GUITheme.standard.background
           ) shouldBe true
         }
       finally

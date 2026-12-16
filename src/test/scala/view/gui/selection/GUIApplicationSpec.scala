@@ -4,7 +4,9 @@ import model.setup.GameSetup
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.ManagedLifecycle
+import view.gui.DelegatingGUITheme
 
+import java.awt.Color
 import scala.collection.mutable.ArrayBuffer
 import scala.swing.{Button, MainFrame, Swing}
 
@@ -44,6 +46,19 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
       )
 
   "GUIApplication" should:
+    "apply an injected theme to its menu, setup screen, and player-name panel" in:
+      val background  = new Color(1, 2, 3)
+      val surface     = new Color(4, 5, 6)
+      val application = new GUIApplication(
+        _ => (),
+        GameSetup(),
+        theme = new DelegatingGUITheme(background, surface)
+      )
+
+      application.mainMenu.menuPanel.background shouldBe background
+      application.setup.mainPanel.background shouldBe background
+      application.setup.playerNamePanel.component.background shouldBe surface
+
     "switch between menu and setup and invoke the exit callback" in:
       var exited      = false
       val application = new GUIApplication(

@@ -50,7 +50,11 @@ flowchart LR
     subgraph GuiInfrastructureGroup["view.gui — shared GUI infrastructure"]
         GuiInfrastructure["«component»<br/>view.gui"]
         SwingWindow["SwingWindow"]
-        GUITheme["GUITheme"]
+    end
+    subgraph GUIThemeGroup["view.gui.theme — GUITheme styling component"]
+        GUITheme["«component»<br/>GUITheme companion<br/>standard theme factory"]
+        GUIThemeAPI(("«interface»<br/>GUITheme<br/>public theme contract"))
+        StandardGUITheme["view.gui.theme.StandardGUITheme<br/>private[theme] implementation"]
     end
     subgraph ViewInfrastructureGroup["view — shared contracts and infrastructure"]
         ViewInfrastructure["«component»<br/>view"]
@@ -133,6 +137,7 @@ flowchart LR
     PlayerSelectionAPI -. "provided by" .-> GUIApp
     App -. "wires selection roots" .-> PlayerSelectionAPI
     App -. "creates and injects" .-> GameSetupAPI
+    Main -. "injects shared GUI theme" .-> GUIThemeAPI
     ConsoleSelect -. "uses" .-> GameSetupAPI
     Setup -. "uses" .-> GameSetupAPI
     GameSetupAPI -. "provided by" .-> GameSetup
@@ -144,9 +149,13 @@ flowchart LR
     Setup --> SwingWindow
     GUIApp --> Lifecycle
     ConsoleSelect --> Lifecycle
-    Menu --> GUITheme
-    Setup --> GUITheme
-    Names --> GUITheme
+    GUITheme -. "creates" .-> StandardGUITheme
+    StandardGUITheme -. "implements" .-> GUIThemeAPI
+    GUIApp -. "accepts injected theme" .-> GUIThemeAPI
+    SwingUI -. "accepts injected theme" .-> GUIThemeAPI
+    Menu -. "uses" .-> GUIThemeAPI
+    Setup -. "uses" .-> GUIThemeAPI
+    Names -. "uses" .-> GUIThemeAPI
 
     GameSession -. "requires" .-> GameUIAPI
     GameSession -. "requires / supplies to UI factories" .-> ControllerAPI
@@ -163,10 +172,9 @@ flowchart LR
     ConsoleTree --> Presenter
     SwingTree --> SwingWindow
     SwingTree --> Presenter
-    SwingUI --> GUITheme
-    BoardPanel --> GUITheme
-    PlayerPanel --> GUITheme
-    Actions --> GUITheme
+    BoardPanel -. "uses" .-> GUIThemeAPI
+    PlayerPanel -. "uses" .-> GUIThemeAPI
+    Actions -. "uses" .-> GUIThemeAPI
     ConsoleUI --> ConsoleRenderer
     Input --> Parser
     Input -. "dispatches commands through" .-> CommandHandlerAPI
@@ -227,8 +235,8 @@ flowchart LR
     classDef component fill:#f7f9fc,stroke:#42546a,stroke-width:1px;
     classDef interface fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     classDef data fill:#f1f3f5,stroke:#667085,stroke-width:1px;
-    class Main,App,ConsoleSelect,GUIApp,ConsoleUI,SwingUI,GuiInfrastructure,ViewInfrastructure,GameController,GameSetup,GameState,GameData,BoardModel,TurnRules,EventHandlers,Economy,ModelCommands,UndoManager,DiceProviders component;
-    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI,StateAPI,UndoHistoryAPI,ViewState,EventHandlerAPI,GameSetupAPI interface;
+    class Main,App,ConsoleSelect,GUIApp,ConsoleUI,SwingUI,GuiInfrastructure,GUITheme,ViewInfrastructure,GameController,GameSetup,GameState,GameData,BoardModel,TurnRules,EventHandlers,Economy,ModelCommands,UndoManager,DiceProviders component;
+    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI,StateAPI,UndoHistoryAPI,ViewState,EventHandlerAPI,GameSetupAPI,GUIThemeAPI interface;
     class PlayerData,ResultStatusType data;
     style MainGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style AppGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
@@ -237,6 +245,7 @@ flowchart LR
     style ConsoleUIGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style SwingUIGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style GuiInfrastructureGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
+    style GUIThemeGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style ViewInfrastructureGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style GameControllerGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style GameSetupGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
@@ -253,17 +262,22 @@ flowchart LR
 
 Each yellow grouping represents a component boundary and contains the component
 root together with its implementation internals; internal classes are not
-presented as standalone components. Circular nodes are interfaces, and the gray
-nodes are model data types. The selection and gameplay adapter components
+presented as standalone components. `GUITheme` is also modeled as a standalone
+styling component within `view.gui.theme`; its public trait is the injectable
+theme contract and its companion object factory creates the `private[theme]`
+`StandardGUITheme` implementation.
+`SwingWindow` remains an internal helper of the shared GUI infrastructure
+component. Circular nodes are interfaces, and the gray nodes are model data
+types. The selection and gameplay adapter components
 correspond to their package boundaries; shared view contracts and infrastructure
-remain in `view`, while `SwingWindow` and `GUITheme` are shared GUI internals in
-`view.gui`. Solid arrows show ownership/composition or model usage, and dashed
-arrows show interface dependencies, provided interfaces, or observer
-notifications. The component nodes represent package-level components; repeated
-ownership of `GamePresenter` denotes one presenter instance per gameplay root,
-not a shared mutable presenter. Public contracts remain visible at the component
-boundaries, while package-internal contracts such as `StateRenderer` and
-`Observable` are grouped with their owning component.
+remain in `view`. Solid arrows show ownership/composition or model usage, and
+dashed arrows show interface dependencies, provided interfaces, or observer
+notifications. Component nodes generally represent package-level components;
+`GUITheme` is the styling-component exception. Repeated ownership of
+`GamePresenter` denotes one presenter instance per gameplay root, not a shared
+mutable presenter. Public contracts remain visible at the component boundaries,
+while package-internal contracts such as `StateRenderer` and `Observable` are
+grouped with their owning component.
 
 `view.application` is the application component package. Its public composition
 entry point is `GameApplication`; `GameLauncher`, `GameSession`,
@@ -329,7 +343,8 @@ interface directly.
 | `view.console.gameplay.ConsoleUI` / `ConsoleInput` / `ConsoleCommandParser` / `ConsoleRenderer` | Public `GameUI` root owns a lifecycle composite containing the presenter and package-scoped input. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
 | `CommandHandler` / `ControllerCommandAdapter` | View-internal command path from console and Swing actions into the game; the adapter maps shared view commands to `Controller` operations. |
 | `view.gui.gameplay.MonopolyGUI` | Public `GameUI` root owns a lifecycle composite containing its presenter and window lifecycle. |
-| `view.gui.SwingWindow` / `GUITheme` | `private[gui]` window lifecycle and styling helpers shared by GUI selection screens and gameplay. |
+| `view.gui.SwingWindow` | `private[gui]` window lifecycle helper shared by GUI selection screens and gameplay. |
+| `view.gui.theme.GUITheme` | Standalone styling component with its public contract and factory at `src/main/scala/view/gui/theme/GUITheme.scala` and standard implementation at `src/main/scala/view/gui/theme/StandardGUITheme.scala`; shared by selection and gameplay. `GUITheme.standard` creates the `private[theme]` implementation, and `monopoly.main` injects one theme into both `GUIApplication` and `MonopolyGUI.apply`, which pass it to their child screens and panels. |
 | `view.CompositeRenderer` / `view.gui.gameplay.BoardPanel` / `PlayerPanel` / `GameActionPanel` | The view-internal renderer fans out `ViewState` to board, player, and action renderers in the GUI gameplay component; action controls use `CommandHandler`. |
 | `GamePresenter` / `ViewState` / `StateRenderer` | The view-internal presenter observes the controller contract, obtains its public `ViewState` snapshot with undo/redo availability, and renders through the internal interface; console and Swing implementations provide `StateRenderer`. |
 | `controller.Controller` / `controller.GameController` / `controller.Observer` / `controller.ViewState` / `controller.Observable` | `Controller`, `Observer`, and `ViewState` are public contracts; `Controller.apply` is the public factory for the package-private `GameController` implementation. Package-private `Observable` and the private snapshot implementation are grouped with `GameController`; it executes model commands, maintains state, notifies observers, and coordinates history. |

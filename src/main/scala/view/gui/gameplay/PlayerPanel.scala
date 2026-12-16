@@ -2,40 +2,41 @@ package view.gui.gameplay
 
 import controller.ViewState
 import view.StateRenderer
-import view.gui.GUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.Dimension
 import scala.swing.*
 
-final private[gameplay] class PlayerPanel
-    extends BorderPanel
+final private[gameplay] class PlayerPanel(
+    private val theme: GUITheme = GUITheme.standard
+) extends BorderPanel
     with StateRenderer:
 
-  background = GUITheme.background
+  background = theme.background
   border = Swing.EmptyBorder(
-    GUITheme.panelPadding,
-    GUITheme.panelPadding,
-    GUITheme.panelPadding,
-    GUITheme.panelPadding
+    theme.panelPadding,
+    theme.panelPadding,
+    theme.panelPadding,
+    theme.panelPadding
   )
 
   private val heading = new Label("Players"):
-    font = GUITheme.sectionHeadingFont
-    foreground = GUITheme.accent
+    font = theme.sectionHeadingFont
+    foreground = theme.accent
     border = Swing.EmptyBorder(0, 0, 10, 0)
 
   private[gameplay] val playerList = new BoxPanel(Orientation.Vertical):
-    background = GUITheme.surface
+    background = theme.surface
 
-  playerList.border = Swing.LineBorder(GUITheme.ink, 1)
+  playerList.border = Swing.LineBorder(theme.ink, 1)
 
   private def playerLabel(text: String, isCurrentPlayer: Boolean): Label =
     new Label(text):
-      foreground = GUITheme.ink
-      background = if isCurrentPlayer then GUITheme.accent else GUITheme.surface
+      foreground = theme.ink
+      background = if isCurrentPlayer then theme.accent else theme.surface
       opaque = true
       border = Swing.EmptyBorder(8, 10, 8, 10)
-      font = if isCurrentPlayer then GUITheme.buttonFont else GUITheme.bodyFont
+      font = if isCurrentPlayer then theme.buttonFont else theme.bodyFont
 
   private val playerRowHeight = Vector(false, true)
     .map(isCurrent =>
@@ -48,7 +49,7 @@ final private[gameplay] class PlayerPanel
 
   private def playerListHeight(playerCount: Int): Int =
     require(playerCount > 0, "Player count must be positive")
-    playerCount * playerRowHeight + (playerCount - 1) * GUITheme.rowGap + 2
+    playerCount * playerRowHeight + (playerCount - 1) * theme.rowGap + 2
 
   private[gameplay] def setPlayerCount(playerCount: Int): Int =
     val height = playerListHeight(playerCount)
@@ -78,7 +79,7 @@ final private[gameplay] class PlayerPanel
         new Dimension(Int.MaxValue, label.peer.getPreferredSize.height)
       )
 
-      if index > 0 then playerList.peer.add(Swing.VStrut(GUITheme.rowGap).peer)
+      if index > 0 then playerList.peer.add(Swing.VStrut(theme.rowGap).peer)
       playerList.peer.add(label.peer)
     }
 

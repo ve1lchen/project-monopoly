@@ -13,7 +13,7 @@ import model.turn.*
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.GUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.{Dimension, Font}
 import javax.swing.border.LineBorder
@@ -125,8 +125,8 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       panel.peer.setSize(400, 300)
       panel.peer.doLayout()
       boardScrollPane.peer.getSize shouldBe new Dimension(
-        400 - 2 * GUITheme.panelPadding,
-        300 - 2 * GUITheme.panelPadding
+        400 - 2 * GUITheme.standard.panelPadding,
+        300 - 2 * GUITheme.standard.panelPadding
       )
       grid(panel).contents.collect { case button: Button =>
         button
@@ -146,15 +146,25 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       val property = buttonAt(panel, 11, 10, 9)
       property.text shouldBe
         "<html><center>Mediterranean Avenue<br><small>$60</small><br><b>A B</b></center></html>"
-      property.background shouldBe GUITheme.tileProperty
+      property.background shouldBe GUITheme.standard.tileProperty
       buttonAt(panel, 11, 10, 10).text should not include "$"
-      buttonAt(panel, 11, 10, 6).background shouldBe GUITheme.tileTax
-      buttonAt(panel, 11, 10, 3).background shouldBe GUITheme.tileChance
-      buttonAt(panel, 11, 10, 10).background shouldBe GUITheme.tileNeutral
+      buttonAt(panel, 11, 10, 6).background shouldBe GUITheme.standard.tileTax
+      buttonAt(
+        panel,
+        11,
+        10,
+        3
+      ).background shouldBe GUITheme.standard.tileChance
+      buttonAt(
+        panel,
+        11,
+        10,
+        10
+      ).background shouldBe GUITheme.standard.tileNeutral
 
       property.font.getStyle shouldBe Font.BOLD
-      property.font shouldBe GUITheme.tileFont
-      property.foreground shouldBe GUITheme.ink
+      property.font shouldBe GUITheme.standard.tileFont
+      property.foreground shouldBe GUITheme.standard.ink
       property.preferredSize shouldBe new Dimension(68, 58)
       property.peer.getBorder shouldBe a[LineBorder]
 
@@ -162,7 +172,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
         label
       }.get
       emptyCell.opaque shouldBe true
-      emptyCell.background shouldBe GUITheme.tileEmpty
+      emptyCell.background shouldBe GUITheme.standard.tileEmpty
       emptyCell.font.getStyle shouldBe Font.PLAIN
       emptyCell.font.getSize shouldBe 10
       emptyCell.preferredSize shouldBe new Dimension(68, 58)

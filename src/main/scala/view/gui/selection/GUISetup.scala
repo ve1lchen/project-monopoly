@@ -3,7 +3,8 @@ package view.gui.selection
 import model.data.Player
 import model.setup.GameSetup
 import view.ManagedLifecycle
-import view.gui.{GUITheme, SwingWindow}
+import view.gui.SwingWindow
+import view.gui.theme.GUITheme
 
 import java.awt.Dimension
 import scala.swing.*
@@ -12,26 +13,27 @@ import scala.swing.event.{ButtonClicked, SelectionChanged}
 final private[selection] class GUISetup(
     onPlayersSelected: Vector[Player] => Unit,
     onBack: () => Unit,
-    gameSetup: GameSetup
+    gameSetup: GameSetup,
+    private val theme: GUITheme = GUITheme.standard
 ) extends ManagedLifecycle:
 
-  private[selection] val playerNamePanel = new PlayerNamePanel
+  private[selection] val playerNamePanel = new PlayerNamePanel(theme)
 
   private[selection] val playerCount = new ComboBox(Seq(2, 3, 4))
   private[selection] val startButton = new Button("Start Game")
   private[selection] val backButton  = new Button("Back")
-  GUITheme.styleButton(startButton, GUITheme.accent)
-  GUITheme.styleButton(backButton, GUITheme.secondary)
+  theme.styleButton(startButton, theme.accent)
+  theme.styleButton(backButton, theme.secondary)
 
   private val titleLabel = new Label("PLAYER SETUP"):
-    GUITheme.styleHeading(this, 30)
+    theme.styleHeading(this, 30)
 
   private[selection] val playerCountLabel =
     new Label("Number of players:"):
-      foreground = GUITheme.muted
-      font = GUITheme.bodyFont
+      foreground = theme.muted
+      font = theme.bodyFont
 
-  GUITheme.styleComboBox(playerCount)
+  theme.styleComboBox(playerCount)
   private val playerCountSize = new Dimension(96, 34)
   playerCount.peer.setPreferredSize(playerCountSize)
   playerCount.peer.setMinimumSize(playerCountSize)
@@ -50,7 +52,7 @@ final private[selection] class GUISetup(
   }
 
   private[selection] val mainPanel = new BoxPanel(Orientation.Vertical):
-    background = GUITheme.background
+    background = theme.background
     border = Swing.EmptyBorder(10, 40, 10, 40)
 
     Seq(

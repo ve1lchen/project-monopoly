@@ -1,7 +1,8 @@
 package view.gui.selection
 
 import view.ManagedLifecycle
-import view.gui.{GUITheme, SwingWindow}
+import view.gui.SwingWindow
+import view.gui.theme.GUITheme
 
 import java.awt.Dimension
 import scala.swing.*
@@ -9,19 +10,20 @@ import scala.swing.event.ButtonClicked
 
 final private[selection] class MainMenu(
     onNewGame: () => Unit,
-    onExit: () => Unit = () => ()
+    onExit: () => Unit = () => (),
+    private val theme: GUITheme = GUITheme.standard
 ) extends ManagedLifecycle:
 
   private[selection] val newGameButton: Button = new Button("New Game")
   private[selection] val exitButton: Button    = new Button("Exit")
-  GUITheme.styleButton(newGameButton, GUITheme.accent)
-  GUITheme.styleButton(exitButton, GUITheme.secondary)
+  theme.styleButton(newGameButton, theme.accent)
+  theme.styleButton(exitButton, theme.secondary)
 
   private val titleLabel = new Label("MONOPOLY"):
-    GUITheme.styleHeading(this, 40)
+    theme.styleHeading(this, 40)
 
   private[selection] val menuPanel = new BoxPanel(Orientation.Vertical):
-    background = GUITheme.background
+    background = theme.background
     border = Swing.EmptyBorder(24, 32, 24, 32)
 
     Seq(

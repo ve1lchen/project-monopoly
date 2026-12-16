@@ -5,7 +5,7 @@ import model.data.Player
 import model.state.GameState
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.gui.GUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.Component
 import java.awt.Container
@@ -51,20 +51,20 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       val heading   = allLabels(panel).find(_.getText == "Players").get
       heading.getFont.getSize shouldBe 20
       heading.getFont.getStyle shouldBe Font.BOLD
-      heading.getForeground shouldBe GUITheme.accent
+      heading.getForeground shouldBe GUITheme.standard.accent
       displayed.map(_.getText) shouldBe Vector(
         "Alice — 1200 — Space 5",
         "Renee — 900 — Space 2"
       )
-      displayed(0).getForeground shouldBe GUITheme.ink
-      displayed(0).getBackground shouldBe GUITheme.surface
+      displayed(0).getForeground shouldBe GUITheme.standard.ink
+      displayed(0).getBackground shouldBe GUITheme.standard.surface
       displayed(0).isOpaque shouldBe true
       displayed(0).getFont.isBold shouldBe false
-      displayed(0).getFont.getSize shouldBe GUITheme.bodyFont.getSize
-      displayed(1).getForeground shouldBe GUITheme.ink
-      displayed(1).getBackground shouldBe GUITheme.accent
+      displayed(0).getFont.getSize shouldBe GUITheme.standard.bodyFont.getSize
+      displayed(1).getForeground shouldBe GUITheme.standard.ink
+      displayed(1).getBackground shouldBe GUITheme.standard.accent
       displayed(1).getFont.isBold shouldBe true
-      displayed(1).getFont.getSize shouldBe GUITheme.buttonFont.getSize
+      displayed(1).getFont.getSize shouldBe GUITheme.standard.buttonFont.getSize
 
     "show player rows without a scrollbar" in:
       val panel = new PlayerPanel
@@ -95,7 +95,7 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       val playerCount    = 2
       val insets         = panel.playerList.peer.getInsets
       val expectedHeight = playerCount * rowHeight +
-        (playerCount - 1) * GUITheme.rowGap + insets.top + insets.bottom
+        (playerCount - 1) * GUITheme.standard.rowGap + insets.top + insets.bottom
 
       panel.setPlayerCount(playerCount) shouldBe expectedHeight
       panel.playerList.peer.getPreferredSize.height shouldBe expectedHeight

@@ -3,11 +3,11 @@ package view.gui.selection
 import org.scalatest.BeforeAndAfterEach
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.gui.theme.GUITheme
 
 import java.awt.Dimension
 import scala.compiletime.uninitialized
 import scala.swing.*
-import view.gui.GUITheme
 
 class PlayerNamePanelSpec
     extends AnyWordSpec
@@ -21,7 +21,7 @@ class PlayerNamePanelSpec
 
   "PlayerNamePanel" should:
     "create a component with the expected background color" in:
-      sut.component.background shouldBe GUITheme.surface
+      sut.component.background shouldBe GUITheme.standard.surface
 
     "initially contain no player fields" in:
       sut.playerNames shouldBe Vector.empty
@@ -43,12 +43,12 @@ class PlayerNamePanelSpec
       val field = row.contents(2).asInstanceOf[TextField]
 
       label.text shouldBe "Player 1 name:"
-      label.foreground shouldBe GUITheme.ink
+      label.foreground shouldBe GUITheme.standard.ink
 
       field.text shouldBe "Player 1"
       field.columns shouldBe 15
       field.background shouldBe java.awt.Color.WHITE
-      field.foreground shouldBe GUITheme.ink
+      field.foreground shouldBe GUITheme.standard.ink
 
     "create the correct number of fields for multiple players" in:
       sut.setPlayerCount(3)
@@ -75,7 +75,7 @@ class PlayerNamePanelSpec
         "Player 3 name:"
       )
 
-      labels.foreach(_.foreground shouldBe GUITheme.ink)
+      labels.foreach(_.foreground shouldBe GUITheme.standard.ink)
 
       fields.map(_.text) shouldBe Vector(
         "Player 1",
