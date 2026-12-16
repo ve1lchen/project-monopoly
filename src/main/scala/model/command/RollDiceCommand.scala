@@ -1,7 +1,7 @@
 package model.command
 
-import controller.Controller
-import model.{Dice, State}
+import model.dice.Dice
+import model.state.State
 
 class RollDiceCommand(dice: Dice) extends SnapshotCommand:
 

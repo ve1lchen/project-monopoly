@@ -1,13 +1,22 @@
 package model
 
-import model.Player
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class PlayerSpec extends AnyWordSpec with Matchers:
 
   "A model.Player" should:
-    val player = Player("Rene")
+    val player: Player = Player("Rene")
     "start with 1500 money" in:
       player.money shouldBe 1500
 

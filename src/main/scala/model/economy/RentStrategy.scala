@@ -1,6 +1,6 @@
-package model
+package model.economy
 
-import model.DevelopmentLevel.*
+import DevelopmentLevel.*
 
 case class RentStructure(
     baseRent: Int,

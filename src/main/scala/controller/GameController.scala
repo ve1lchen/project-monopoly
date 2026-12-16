@@ -1,25 +1,28 @@
 package controller
 
-import model.*
+import controller.ViewState
 import model.command.{
   BuyPropertyCommand,
   EndTurnCommand,
   GameCommand,
   RollDiceCommand
 }
+import model.data.ResultStatus
+import model.dice.Dice
+import model.state.State
+import model.undo.UndoHistory
 
-trait Controller(initialState: State) extends Observable:
+private[controller] case class GameController(
+    protected val initialState: State,
+    override val dice: Dice = Dice(),
+    protected val undoManager: UndoHistory = UndoHistory()
+) extends Controller
+    with Observable:
 
   private var state: State = initialState
 
-  protected val undoManager: UndoManager
-
-  val dice: Dice = RandomDice()
-
-  protected val board: Board = state.board
-
   /** Returns the current game state. */
-  def getState: State =
+  override def getState: State =
     synchronized:
       state
 
@@ -40,40 +43,34 @@ trait Controller(initialState: State) extends Observable:
         notifyObservers()
         newState
 
-  def rollDice(): Unit =
+  override def rollDice(): Unit =
     executeCommand(RollDiceCommand(dice))
 
-  def endTurn(): Unit =
+  override def endTurn(): Unit =
     executeCommand(EndTurnCommand())
 
-  def buyProperty(): ResultStatus =
+  override def buyProperty(): ResultStatus =
     val command = BuyPropertyCommand()
     executeCommand(command)
     command.getResult
 
   /** Undoes the latest permitted command. */
-  def undo(): Unit = synchronized:
+  override def undo(): Unit = synchronized:
     undoManager.undoStep().foreach(updateState)
 
-  def canUndo: Boolean = synchronized:
+  override def canUndo: Boolean = synchronized:
     undoManager.canUndo
 
   /** Restores the most recently undone command. */
-  def redo(): Unit = synchronized:
+  override def redo(): Unit = synchronized:
     undoManager.redoStep().foreach(updateState)
 
-  def canRedo: Boolean = synchronized:
+  override def canRedo: Boolean = synchronized:
     undoManager.canRedo
 
-  def getViewState: ViewState = synchronized:
+  override def getViewState: ViewState = synchronized:
     ViewState(
       gameState = state,
       canUndo = undoManager.canUndo,
       canRedo = undoManager.canRedo
     )
-
-case class GameController(
-    protected val initialState: State,
-    override val dice: Dice = RandomDice(),
-    protected val undoManager: UndoManager = UndoManager()
-) extends Controller(initialState)

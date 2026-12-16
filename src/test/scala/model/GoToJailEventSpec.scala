@@ -1,5 +1,16 @@
 package model
 
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
+
 import model.events.GoToJailHandler
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -62,7 +73,7 @@ class GoToJailEventSpec extends AnyWordSpec with Matchers:
 
     "send the player to the first jail position" in:
       val state = initialState(28).copy(
-        board = MBoard(fields = fields)
+        board = Board(fields = fields)
       )
 
       val result = GoToJailHandler().handle(GoToJailField, state)

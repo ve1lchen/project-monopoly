@@ -1,7 +1,9 @@
-package model
+package model.board
+
+import model.economy.RentStructure
 
 object StandardBoard
-    extends MBoard(
+    extends GameBoard(
       Vector(
         StartField(200),
 

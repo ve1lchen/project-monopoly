@@ -1,6 +1,7 @@
 package view.gui.selection
 
-import model.Player
+import model.data.Player
+import model.setup.GameSetup
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.GUITheme
@@ -10,11 +11,12 @@ import javax.swing.{JDialog, JFrame, JLabel, Timer}
 import scala.swing.{BoxPanel, Swing, TextField}
 
 class GUISetupSpec extends AnyWordSpec with Matchers:
+  private val gameSetup = GameSetup()
 
   "GUISetup" should:
 
     "configure the player choices, labels, and setup window" in:
-      val setup = new GUISetup(_ => (), () => ())
+      val setup = new GUISetup(_ => (), () => (), gameSetup)
       setup.start()
 
       try
@@ -50,7 +52,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
         setup.stop()
 
     "keep the player-count selector fixed beside its label and center the setup buttons" in:
-      val setup = new GUISetup(_ => (), () => ())
+      val setup = new GUISetup(_ => (), () => (), gameSetup)
       val panel = setup.mainPanel.peer
       panel.setSize(new Dimension(500, 450))
       panel.doLayout()
@@ -83,7 +85,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
       }
 
     "initialize the default fields and update them when the player count changes" in:
-      val setup = new GUISetup(_ => (), () => ())
+      val setup = new GUISetup(_ => (), () => (), gameSetup)
 
       setup.playerCount.selection.item shouldBe 2
       setup.playerNamePanel.playerNames shouldBe Vector("Player 1", "Player 2")
@@ -99,8 +101,23 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
       finally setup.stop()
 
     "submit trimmed names from the selected player fields" in:
-      var selected = Vector.empty[Player]
-      val setup    = new GUISetup(players => selected = players, () => ())
+      var selected          = Vector.empty[Player]
+      var createdNames      = Vector.empty[String]
+      val injectedGameSetup = new GameSetup:
+        override def isValidPLayerCount(count: Int): Boolean =
+          gameSetup.isValidPLayerCount(count)
+
+        override def createPlayers(
+            names: Vector[String]
+        ): Either[String, Vector[Player]] =
+          createdNames = names
+          gameSetup.createPlayers(names)
+
+      val setup = new GUISetup(
+        players => selected = players,
+        () => (),
+        injectedGameSetup
+      )
       setup.start()
 
       try
@@ -118,11 +135,12 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
           Player(name = "Bob", id = 1),
           Player(name = "Charlie", id = 2)
         )
+        createdNames shouldBe Vector("Alice", "Bob", "Charlie")
       finally setup.stop()
 
     "return to the previous screen when Back is clicked" in:
       var wentBack = false
-      val setup    = new GUISetup(_ => (), () => wentBack = true)
+      val setup    = new GUISetup(_ => (), () => wentBack = true, gameSetup)
       setup.start()
 
       try
@@ -135,7 +153,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers:
 
     "show validation feedback and not submit invalid names" in:
       var selected = false
-      val setup    = new GUISetup(_ => selected = true, () => ())
+      val setup    = new GUISetup(_ => selected = true, () => (), gameSetup)
       setup.start()
 
       try

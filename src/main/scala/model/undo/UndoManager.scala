@@ -1,13 +1,24 @@
-package model
+package model.undo
 
 import model.command.GameCommand
+import model.state.State
+
+trait UndoHistory:
+  def doStep(command: GameCommand, state: State): Option[State]
+  def undoStep(): Option[State]
+  def redoStep(): Option[State]
+  def canUndo: Boolean
+  def canRedo: Boolean
+
+object UndoHistory:
+  def apply(): UndoHistory = new UndoManager
 
 /** Manages command history and coordinates undo and redo operations.
   *
   * Non-undoable commands act as history barriers. Commands that do not change
   * the game state are not recorded.
   */
-class UndoManager:
+private[model] class UndoManager extends UndoHistory:
 
   private var undoStack: List[GameCommand] = Nil
   private var redoStack: List[GameCommand] = Nil
@@ -17,7 +28,7 @@ class UndoManager:
     * @return
     *   true if the command changed the game state
     */
-  def doStep(command: GameCommand, state: State): Option[State] =
+  override def doStep(command: GameCommand, state: State): Option[State] =
     command.execute(state) match
       case Some(updatedState) if command.hasChanged =>
         if command.isUndoable then record(command)
@@ -29,7 +40,7 @@ class UndoManager:
         None
 
   /** Undoes the latest command if permitted. */
-  def undoStep(): Option[State] =
+  override def undoStep(): Option[State] =
     undoStack match
       case head :: stack =>
         head
@@ -43,7 +54,7 @@ class UndoManager:
         None
 
   /** Restores the most recently undone command. */
-  def redoStep(): Option[State] =
+  override def redoStep(): Option[State] =
     redoStack match
       case head :: stack =>
         head
@@ -57,11 +68,11 @@ class UndoManager:
         None
 
   /** Indicates whether the latest command can be undone. */
-  def canUndo: Boolean =
+  override def canUndo: Boolean =
     undoStack.nonEmpty
 
   /** Indicates whether a previously undone command is available. */
-  def canRedo: Boolean =
+  override def canRedo: Boolean =
     redoStack.nonEmpty
 
   private def record(command: GameCommand): Unit =

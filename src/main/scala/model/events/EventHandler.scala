@@ -1,8 +1,9 @@
 package model.events
 
-import model.{Field, State}
+import model.board.Field
+import model.state.State
 
-trait EventHandler:
+private[model] trait EventHandler:
   def handle(
       event: Field,
       state: State

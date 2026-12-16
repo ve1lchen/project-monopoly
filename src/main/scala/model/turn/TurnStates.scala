@@ -1,6 +1,8 @@
-package model
+package model.turn
 
-object AwaitingRollState extends TurnState:
+import model.state.State
+
+private[model] object AwaitingRollState extends TurnState:
 
   override def roll(
       state: State,
@@ -29,7 +31,7 @@ object AwaitingRollState extends TurnState:
 
     Some(state.undoNextTurn(isDouble))
 
-object AwaitingActionState extends TurnState:
+private[model] object AwaitingActionState extends TurnState:
 
   override def roll(state: State, diceRoll: (Int, Int)): Option[State] =
     None

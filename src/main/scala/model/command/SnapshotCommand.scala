@@ -1,6 +1,6 @@
 package model.command
 
-import model.State
+import model.state.State
 
 /** Base command that supports undo and redo by storing immutable game state
   * snapshots.

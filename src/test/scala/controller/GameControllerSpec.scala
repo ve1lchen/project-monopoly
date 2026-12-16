@@ -1,6 +1,14 @@
 package controller
 
-import model.*
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import java.util.concurrent.{CountDownLatch, TimeUnit}
@@ -50,14 +58,17 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
 
       controller.getState.players shouldBe players
 
-    "normally use RandomDice" in:
+    "normally use a dice provider that returns valid rolls" in:
       val players = Vector(Player("Alice"), Player("Renee"))
-      GameController(GameState(players)).dice shouldBe a[RandomDice]
+      val roll    = GameController(GameState(players)).dice.roll
+
+      roll._1 should (be >= 1 and be <= 6)
+      roll._2 should (be >= 1 and be <= 6)
 
     "return the board from its current game state" in:
       val initialState = GameState(
         Vector(Player("A")),
-        board = MBoard(Vector(StartField(1), ChanceField, FreeParkingField))
+        board = Board(Vector(StartField(1), ChanceField, FreeParkingField))
       )
       val controller = GameController(initialState)
 
@@ -238,10 +249,16 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
         Player("Renee", id = 1)
       )
 
+      val setupController = GameController(
+        GameState(players),
+        FixedDice((3, 3))
+      )
+      setupController.rollDice()
+
       val initialState = GameState(
         players,
         lastRoll = None,
-        turnState = AwaitingActionState
+        turnState = setupController.getState.turnState
       )
 
       val controller = GameController(initialState, FixedDice((3, 3)))

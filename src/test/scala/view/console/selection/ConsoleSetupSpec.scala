@@ -1,6 +1,7 @@
 package view.console.selection
 
-import model.{GameSetup, Player}
+import model.data.Player
+import model.setup.GameSetup
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -16,15 +17,34 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers:
+  private val gameSetup = GameSetup()
+
+  private def setupThatStopsSelection(
+      selection: () => ConsolePlayerSelection
+  ): GameSetup =
+    new GameSetup:
+      override def isValidPLayerCount(count: Int): Boolean =
+        gameSetup.isValidPLayerCount(count)
+
+      override def createPlayers(
+          names: Vector[String]
+      ): Either[String, Vector[Player]] =
+        val result = gameSetup.createPlayers(names)
+        selection().stop()
+        result
+
   private def runSelection(input: String): (Vector[Player], String) =
     val in       = new ByteArrayInputStream(input.getBytes(UTF_8))
     val out      = new ByteArrayOutputStream()
     val selected = new CountDownLatch(1)
 
     var players   = Vector.empty[Player]
-    val selection = new ConsolePlayerSelection(result =>
-      players = result
-      selected.countDown()
+    val selection = new ConsolePlayerSelection(
+      result =>
+        players = result
+        selected.countDown()
+      ,
+      gameSetup
     )
 
     scala.Console.withIn(in) {
@@ -61,6 +81,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
           selected = players
           callbackCount += 1
         ,
+        gameSetup,
         prompt =>
           prompts :+= prompt
           inputs.next()
@@ -79,6 +100,35 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         "Enter Player 4 name: "
       )
 
+    "use the injected setup service to validate and create players" in:
+      var validatedCount = 0
+      var createdNames   = Vector.empty[String]
+      val injectedSetup  = new GameSetup:
+        override def isValidPLayerCount(count: Int): Boolean =
+          validatedCount += 1
+          count == 2
+
+        override def createPlayers(
+            names: Vector[String]
+        ): Either[String, Vector[Player]] =
+          createdNames = names
+          Right(names.zipWithIndex.map { case (name, id) => Player(name, id) })
+
+      var selected  = Vector.empty[Player]
+      val inputs    = Iterator("2", "Alice", "Renee")
+      val selection = new ConsolePlayerSelection(
+        players => selected = players,
+        injectedSetup,
+        _ => inputs.next()
+      )
+
+      selection.start()
+      selection.awaitTermination()
+
+      validatedCount shouldBe 1
+      createdNames shouldBe Vector("Alice", "Renee")
+      selected shouldBe Vector(Player("Alice", 0), Player("Renee", 1))
+
     "run selection on a daemon worker with the expected name" in:
       val inputs                            = Iterator("2", "Alice", "Renee")
       var worker: Option[(String, Boolean)] = None
@@ -87,6 +137,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
           worker = Some(
             (Thread.currentThread().getName, Thread.currentThread().isDaemon)
           ),
+        gameSetup,
         _ => inputs.next()
       )
 
@@ -102,6 +153,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       val output    = new ByteArrayOutputStream()
       val selection = new ConsolePlayerSelection(
         players => selected = players,
+        gameSetup,
         prompt =>
           prompts :+= prompt
           inputs.next()
@@ -132,14 +184,15 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         output should include("Enter players count from 2 to 4.")
 
     "reject empty names during setup validation" in:
-      GameSetup.createPlayers(Vector("", "Renee")) shouldBe
+      gameSetup.createPlayers(Vector("", "Renee")) shouldBe
         Left("Player names must not be empty.")
 
     "report invalid names without submitting a selection" in:
       val input     = new ByteArrayInputStream("2\n\nRenee\n".getBytes(UTF_8))
       val output    = new ByteArrayOutputStream()
       var selected  = false
-      val selection = new ConsolePlayerSelection(_ => selected = true)
+      val selection =
+        new ConsolePlayerSelection(_ => selected = true, gameSetup)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -156,13 +209,11 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       val inputs                            = Iterator("2", "Alice", "Renee")
       var selected                          = false
       var selection: ConsolePlayerSelection = null
+      val stoppingSetup = setupThatStopsSelection(() => selection)
       selection = new ConsolePlayerSelection(
         _ => selected = true,
-        _ => inputs.next(),
-        names =>
-          val players = GameSetup.createPlayers(names)
-          selection.stop()
-          players
+        stoppingSetup,
+        _ => inputs.next()
       )
 
       selection.start()
@@ -175,12 +226,11 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       val output                            = new ByteArrayOutputStream()
       var selected                          = false
       var selection: ConsolePlayerSelection = null
+      val stoppingSetup = setupThatStopsSelection(() => selection)
       selection = new ConsolePlayerSelection(
         _ => selected = true,
-        _ => inputs.next(),
-        names =>
-          selection.stop()
-          GameSetup.createPlayers(names)
+        stoppingSetup,
+        _ => inputs.next()
       )
 
       scala.Console.withOut(output) {
@@ -208,6 +258,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
 
       selection = new ConsolePlayerSelection(
         _ => selected = true,
+        gameSetup,
         _ => "invalid"
       )
 
@@ -225,6 +276,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       var selection: ConsolePlayerSelection = null
       selection = new ConsolePlayerSelection(
         _ => selected = true,
+        gameSetup,
         _ =>
           selection.stop()
           "invalid"
@@ -243,7 +295,8 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
         val input     = new ByteArrayInputStream(inputText.getBytes(UTF_8))
         val output    = new ByteArrayOutputStream()
         var selected  = false
-        val selection = new ConsolePlayerSelection(_ => selected = true)
+        val selection =
+          new ConsolePlayerSelection(_ => selected = true, gameSetup)
 
         scala.Console.withIn(input) {
           scala.Console.withOut(output) {
@@ -262,7 +315,8 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       val input     = new BlockingInputStream("")
       val output    = new ByteArrayOutputStream()
       var selected  = false
-      val selection = new ConsolePlayerSelection(_ => selected = true)
+      val selection =
+        new ConsolePlayerSelection(_ => selected = true, gameSetup)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -280,7 +334,8 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       val input     = new BlockingInputStream("2\nAlice\n")
       val output    = new ByteArrayOutputStream()
       var selected  = false
-      val selection = new ConsolePlayerSelection(_ => selected = true)
+      val selection =
+        new ConsolePlayerSelection(_ => selected = true, gameSetup)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {

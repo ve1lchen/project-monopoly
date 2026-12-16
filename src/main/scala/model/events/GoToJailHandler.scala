@@ -1,8 +1,10 @@
 package model.events
 
-import model.{Field, State, GoToJailField, JailField}
+import model.board.{Field, GoToJailField, JailField}
+import model.data.Player
+import model.state.State
 
-class GoToJailHandler extends EventHandler:
+private[model] class GoToJailHandler extends EventHandler:
   override def handle(
       event: Field,
       state: State
@@ -10,11 +12,17 @@ class GoToJailHandler extends EventHandler:
 
     event match
       case GoToJailField =>
+        val player = state.getCurrentPlayer
         Some(
           state.updatePlayer(
-            state.getCurrentPlayer.copy(
+            Player(
+              name = player.name,
+              money = player.money,
               inJail = true,
-              position = state.board.fields.indexOf(JailField)
+              onVacation = player.onVacation,
+              isBankrupt = player.isBankrupt,
+              position = state.board.fields.indexOf(JailField),
+              id = player.id
             )
           )
         )

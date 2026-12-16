@@ -1,6 +1,13 @@
-package model
+package model.dice
 
-class RandomDice extends Dice:
+trait Dice:
+  def roll: (Int, Int)
+
+object Dice:
+  def apply(): Dice =
+    RandomDice()
+
+private[dice] class RandomDice extends Dice:
   def roll: (Int, Int) =
     (scala.util.Random.between(1, 7), scala.util.Random.between(1, 7))
 

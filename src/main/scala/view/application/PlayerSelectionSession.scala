@@ -1,6 +1,6 @@
 package view.application
 
-import model.Player
+import model.data.Player
 import view.PlayerSelection
 
 private enum SelectionSessionStatus:

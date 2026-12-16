@@ -1,4 +1,4 @@
-package model
+package model.board
 
 trait Board:
   def size: Int = fields.length
@@ -21,4 +21,8 @@ trait Board:
 
   require(fields.nonEmpty, "A board cannot be empty.")
 
-case class MBoard(fields: Vector[Field]) extends Board
+object Board:
+  def apply(fields: Vector[Field]): Board =
+    GameBoard(fields)
+
+private[board] case class GameBoard(fields: Vector[Field]) extends Board

@@ -1,9 +1,22 @@
 package controller
 
-import model.State
+import model.state.State
 
-case class ViewState(
-    gameState: State,
-    canUndo: Boolean,
-    canRedo: Boolean
-)
+trait ViewState:
+  def gameState: State
+  def canUndo: Boolean
+  def canRedo: Boolean
+
+private[controller] object ViewState:
+  private case class Snapshot(
+      gameState: State,
+      canUndo: Boolean,
+      canRedo: Boolean
+  ) extends ViewState
+
+  def apply(
+      gameState: State,
+      canUndo: Boolean,
+      canRedo: Boolean
+  ): ViewState =
+    Snapshot(gameState, canUndo, canRedo)

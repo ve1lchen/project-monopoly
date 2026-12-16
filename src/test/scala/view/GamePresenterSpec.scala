@@ -1,7 +1,16 @@
 package view
 
-import controller.{Controller, GameController, Observer, ViewState}
-import model.*
+import controller.{Controller, Observer, ViewState}
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -14,7 +23,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
 
   "GamePresenter" should:
     "send current state to each renderer and stop observing after shutdown" in:
-      val controller = GameController(
+      val controller = Controller(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
         FixedDice((2, 3))
       )
@@ -41,7 +50,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
       playerRenderer.states shouldBe boardRenderer.states
 
     "skip queued refreshes before startup and after shutdown" in:
-      val controller = GameController(
+      val controller = Controller(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       )
       val renderer  = RecordingStateRenderer()
@@ -67,11 +76,22 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
     "preserve an initial render failure and suppress observer cleanup failures" in:
       val renderError  = new IllegalStateException("render failed")
       val cleanupError = new IllegalArgumentException("observer cleanup failed")
-      val controller   = new Controller(
+      val delegate     = Controller(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
-      ):
-        override protected val undoManager = UndoManager()
-
+      )
+      val controller = new Controller:
+        override def dice                        = delegate.dice
+        override def getState                    = delegate.getState
+        override def rollDice(): Unit            = delegate.rollDice()
+        override def endTurn(): Unit             = delegate.endTurn()
+        override def buyProperty(): ResultStatus = delegate.buyProperty()
+        override def undo(): Unit                = delegate.undo()
+        override def canUndo: Boolean            = delegate.canUndo
+        override def redo(): Unit                = delegate.redo()
+        override def canRedo: Boolean            = delegate.canRedo
+        override def getViewState: ViewState     = delegate.getViewState
+        override def addObserver(observer: Observer): Unit =
+          delegate.addObserver(observer)
         override def removeObserver(observer: Observer): Unit =
           throw cleanupError
 
@@ -90,7 +110,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers:
       controller.rollDice()
 
     "remove itself from the controller when initial rendering fails" in:
-      val controller = GameController(
+      val controller = Controller(
         GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
         FixedDice((2, 3))
       )

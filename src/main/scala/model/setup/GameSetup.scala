@@ -1,6 +1,17 @@
-package model
+package model.setup
+
+import model.data.Player
+
+trait GameSetup:
+  def isValidPLayerCount(count: Int): Boolean
+
+  def createPlayers(names: Vector[String]): Either[String, Vector[Player]]
 
 object GameSetup:
+  def apply(): GameSetup =
+    DefaultGameSetup()
+
+private[setup] class DefaultGameSetup extends GameSetup:
   def isValidPLayerCount(count: Int): Boolean =
     count >= 2 && count <= 4
 

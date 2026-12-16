@@ -1,7 +1,8 @@
 package model.command
 
-import model.{State, ResultStatus}
-import model.ResultStatus.*
+import model.data.ResultStatus
+import model.data.ResultStatus.*
+import model.state.State
 
 class BuyPropertyCommand extends SnapshotCommand:
 

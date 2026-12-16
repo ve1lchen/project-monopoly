@@ -1,6 +1,7 @@
 package view
 
-import controller.{Controller, Observer}
+import controller.Controller
+import controller.Observer
 
 import scala.swing.Swing
 

@@ -1,5 +1,6 @@
 package controller
 
+import controller.Observer
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 

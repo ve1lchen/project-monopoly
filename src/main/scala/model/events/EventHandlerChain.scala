@@ -1,8 +1,9 @@
 package model.events
 
-import model.{Field, State}
+import model.board.Field
+import model.state.State
 
-class EventHandlerChain(
+private[model] class EventHandlerChain(
     handlers: List[EventHandler]
 ):
 
@@ -14,7 +15,7 @@ class EventHandlerChain(
       .flatMap(_.handle(event, state))
       .headOption
 
-object EventHandlerChain:
+private[model] object EventHandlerChain:
 
   private val chain = EventHandlerChain(
     List(

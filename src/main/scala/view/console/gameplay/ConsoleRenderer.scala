@@ -1,7 +1,8 @@
 package view.console.gameplay
 
 import controller.ViewState
-import model.{PropertyField, State}
+import model.board.PropertyField
+import model.state.State
 import view.StateRenderer
 
 private[gameplay] object ConsoleRenderer extends StateRenderer:

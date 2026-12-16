@@ -1,7 +1,16 @@
 package view.gui.gameplay
 
 import controller.ViewState
-import model.*
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.GUITheme
@@ -39,7 +48,10 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       (1 until last).map(row => (row, last))
 
   private def viewState(state: GameState): ViewState =
-    ViewState(state, canUndo = false, canRedo = false)
+    new ViewState:
+      override def gameState = state
+      override def canUndo   = false
+      override def canRedo   = false
 
   "BoardPanel" should:
     "place all 40 board tiles at the correct corners and edges" in:
@@ -55,7 +67,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
 
     "place every field of a smaller board in board order" in:
       val panel = new BoardPanel
-      val board = MBoard(StandardBoard.fields.take(6))
+      val board = Board(StandardBoard.fields.take(6))
       val state = GameState(Vector(Player("Alice", id = 0))).copy(board = board)
 
       panel.render(viewState(state))
@@ -81,7 +93,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
           ChanceField,
           TaxField(25)
         )
-      val board = MBoard(StandardBoard.fields ++ additionalFields)
+      val board = Board(StandardBoard.fields ++ additionalFields)
       val state = GameState(Vector(Player("Alice", id = 0))).copy(board = board)
 
       panel.render(viewState(state))
@@ -100,7 +112,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
 
     "keep a larger board reachable through a scrollable viewport" in:
       val panel = new BoardPanel
-      val board = MBoard(
+      val board = Board(
         StandardBoard.fields ++ Vector.fill[Field](5)(StandardBoard.fields(1))
       )
       val state = GameState(Vector(Player("Alice", id = 0))).copy(board = board)
@@ -161,7 +173,16 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       buttonAt(panel, 11, 10, 9).text should include("<b>A B</b>")
 
       val movedState = ownedState.copy(
-        players = state.players.map(_.copy(position = 0))
+        players = state.players.map: player =>
+          Player(
+            name = player.name,
+            money = player.money,
+            position = 0,
+            inJail = player.inJail,
+            onVacation = player.onVacation,
+            isBankrupt = player.isBankrupt,
+            id = player.id
+          )
       )
       panel.render(viewState(movedState))
       buttonAt(panel, 11, 10, 9).text should include("<b></b>")
@@ -169,7 +190,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
 
     "update variable-board details across state and board-size changes" in:
       val panel        = new BoardPanel
-      val smallBoard   = MBoard(StandardBoard.fields.take(6))
+      val smallBoard   = Board(StandardBoard.fields.take(6))
       val initialState = GameState(
         Vector(Player("Alice", position = 1, id = 0))
       ).copy(board = smallBoard)
@@ -192,7 +213,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       smallProperty.text should not include "$60"
       buttonAt(panel, 3, 0, 1).text should include("<b>A</b>")
 
-      val largerBoard = MBoard(
+      val largerBoard = Board(
         StandardBoard.fields ++ Vector.fill[Field](5)(StandardBoard.fields(1))
       )
       val largerState = updatedState.copy(

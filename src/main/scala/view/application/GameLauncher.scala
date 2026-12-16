@@ -1,11 +1,12 @@
 package view.application
 
-import controller.GameController
-import model.{GameState, Player}
+import controller.Controller
+import model.data.Player
+import model.state.GameState
 
 final private[view] class GameLauncher:
 
   def launch(players: Vector[Player]): GameSession =
     new GameSession(
-      GameController(GameState(players = players))
+      Controller(GameState(players = players))
     )

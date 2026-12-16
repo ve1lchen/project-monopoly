@@ -1,8 +1,15 @@
 package model.events
 
-import model.*
+import model.board.{Field, MoneyField, RentField}
+import model.economy.{
+  DefaultRentFunctions,
+  DevelopmentLevel,
+  MoneyCalculator,
+  RentContext
+}
+import model.state.State
 
-class MoneyHandler extends EventHandler:
+private[model] class MoneyHandler extends EventHandler:
 
   override def handle(
       event: Field,

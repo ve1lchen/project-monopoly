@@ -1,12 +1,24 @@
 package model
 
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
+
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class GameSetupSpec extends AnyWordSpec with Matchers:
 
-  private val invalidCountMessage = "Players count must be from 2 to 4."
-  private val emptyNameMessage    = "Player names must not be empty."
+  private val invalidCountMessage  = "Players count must be from 2 to 4."
+  private val emptyNameMessage     = "Player names must not be empty."
+  private val gameSetup: GameSetup = GameSetup()
 
   private def namesOf(count: Int): Vector[String] =
     Vector.tabulate(count)(i => s"Player $i")
@@ -15,33 +27,33 @@ class GameSetupSpec extends AnyWordSpec with Matchers:
 
     "isValidPLayerCount" should:
       "accept counts from 2 to 4" in:
-        for count <- 2 to 4 do GameSetup.isValidPLayerCount(count) shouldBe true
+        for count <- 2 to 4 do gameSetup.isValidPLayerCount(count) shouldBe true
 
       "reject counts outside 2 to 4" in:
         for count <- Vector(-1, 0, 1, 5) do
-          GameSetup.isValidPLayerCount(count) shouldBe false
+          gameSetup.isValidPLayerCount(count) shouldBe false
 
     "createPlayers" should:
       "reject counts outside 2 to 4 with an error message" in:
         for count <- Vector(0, 1, 5) do
-          GameSetup.createPlayers(namesOf(count)) shouldBe
+          gameSetup.createPlayers(namesOf(count)) shouldBe
             Left(invalidCountMessage)
 
       "reject empty and blank names" in:
         for blank <- Vector("", " ", "   ") do
-          GameSetup.createPlayers(Vector("Alice", blank)) shouldBe
+          gameSetup.createPlayers(Vector("Alice", blank)) shouldBe
             Left(emptyNameMessage)
 
       "check the player count before the names" in:
-        GameSetup.createPlayers(Vector(" ")) shouldBe
+        gameSetup.createPlayers(Vector(" ")) shouldBe
           Left(invalidCountMessage)
 
       "accept two and four players" in:
         for count <- Vector(2, 4) do
-          GameSetup.createPlayers(namesOf(count)).isRight shouldBe true
+          gameSetup.createPlayers(namesOf(count)).isRight shouldBe true
 
       "create players with sequential IDs" in:
-        GameSetup.createPlayers(Vector("Alice", "Renee")) shouldBe
+        gameSetup.createPlayers(Vector("Alice", "Renee")) shouldBe
           Right(
             Vector(
               Player(name = "Alice", id = 0),

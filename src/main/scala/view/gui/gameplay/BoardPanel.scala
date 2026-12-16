@@ -1,7 +1,8 @@
 package view.gui.gameplay
 
 import controller.ViewState
-import model.{ChanceField, Field, PropertyField, State, TaxField}
+import model.board.{ChanceField, Field, PropertyField, TaxField}
+import model.state.State
 import view.StateRenderer
 import view.gui.GUITheme
 

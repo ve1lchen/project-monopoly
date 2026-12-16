@@ -1,7 +1,8 @@
 package view.gui.gameplay
 
 import controller.ViewState
-import model.{GameState, Player}
+import model.data.Player
+import model.state.GameState
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.GUITheme
@@ -28,7 +29,10 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       case _ => Vector.empty)
 
   private def render(panel: PlayerPanel, state: GameState): Unit =
-    panel.render(ViewState(state, canUndo = false, canRedo = false))
+    panel.render(new ViewState:
+      override def gameState = state
+      override def canUndo   = false
+      override def canRedo   = false)
 
   "PlayerPanel" should:
     "show each player in order with the current player highlighted without a turn glyph" in:

@@ -1,6 +1,6 @@
 package model.command
 
-import model.State
+import model.state.State
 
 class EndTurnCommand extends SnapshotCommand:
 

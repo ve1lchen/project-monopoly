@@ -1,13 +1,13 @@
 package model
 
-import model.{FixedDice, RandomDice}
+import model.dice.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class DiceSpec extends AnyWordSpec with Matchers:
-  "A RandomDice" should:
+  "The default dice provider" should:
     "return a number between 1 and 6" in:
-      val result = RandomDice().roll
+      val result = Dice().roll
       result._1 should (be >= 1 and be <= 6)
       result._2 should (be >= 1 and be <= 6)
 

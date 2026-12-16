@@ -1,8 +1,9 @@
 package model.events
 
-import model.{ChestField, Field, State}
+import model.board.{ChestField, Field}
+import model.state.State
 
-class ChestHandler extends EventHandler:
+private[model] class ChestHandler extends EventHandler:
   override def handle(
       event: Field,
       state: State

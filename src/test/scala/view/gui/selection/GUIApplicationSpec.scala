@@ -1,5 +1,6 @@
 package view.gui.selection
 
+import model.setup.GameSetup
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.ManagedLifecycle
@@ -45,9 +46,13 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
   "GUIApplication" should:
     "switch between menu and setup and invoke the exit callback" in:
       var exited      = false
-      val application = new GUIApplication(_ => (), () => exited = true)
-      val mainMenu    = application.mainMenu
-      val setup       = application.setup
+      val application = new GUIApplication(
+        _ => (),
+        GameSetup(),
+        () => exited = true
+      )
+      val mainMenu = application.mainMenu
+      val setup    = application.setup
       application.start()
 
       try
@@ -66,7 +71,7 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
       finally application.stop()
 
     "allow the default exit callback to be invoked" in:
-      val application = new GUIApplication(_ => ())
+      val application = new GUIApplication(_ => (), GameSetup())
       val mainMenu    = application.mainMenu
       application.start()
 

@@ -1,7 +1,15 @@
 package view.console.gameplay
 
-import controller.GameController
-import model.*
+import controller.Controller
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -31,8 +39,8 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       input: String,
       state: GameState = newState(),
       dice: (Int, Int) = (2, 3)
-  ): (GameController, String) =
-    val controller = GameController(state, new FixedDice(dice))
+  ): (Controller, String) =
+    val controller = Controller(state, new FixedDice(dice))
     val ui         = ConsoleUI(controller)
     val in         = new ByteArrayInputStream(input.getBytes(UTF_8))
     val out        = new ByteArrayOutputStream()
@@ -61,7 +69,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       text should include(">>")
 
     "clear the screen before displaying the ui" in:
-      val controller = GameController(newState(), new FixedDice((2, 3)))
+      val controller = Controller(newState(), new FixedDice((2, 3)))
       val ui         = ConsoleUI(controller)
       val input      = new ByteArrayInputStream("0\n".getBytes(UTF_8))
       val output     = new ByteArrayOutputStream()
@@ -77,7 +85,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       output.toString(UTF_8) should include("\u001b[H\u001b[2J\u001b[3J")
 
     "show results when the game is over" in:
-      val controller = GameController(
+      val controller = Controller(
         GameState(Vector(Player("Alice"), Player("Renee")))
           .copy(isGameOver = true),
         new FixedDice((2, 3))
@@ -111,7 +119,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
     "not change the game state when the user exits immediately" in:
       val (controller, _) = runUi("0\n")
       controller.getState.currentPlayerIndex shouldBe 0
-      controller.getState.turnState shouldBe AwaitingRollState
+      controller.getState.canRoll shouldBe true
       controller.getState.lastRoll shouldBe None
 
     "omit property details when the current field is not a property" in:
@@ -127,7 +135,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       val state              = controller.getState
       state.getCurrentPlayer.position shouldBe 5
       state.lastRoll shouldBe Some((0, (2, 3)))
-      state.turnState shouldBe AwaitingActionState
+      state.canEnd shouldBe true
       text should include(StandardBoard.get(5).name.toLowerCase)
 
     "ignore a second roll in the same turn" in:
@@ -164,12 +172,12 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
     "switch to the next player after a roll and end of turn" in:
       val (controller, _) = runUi("1\n3\n0\n")
       controller.getState.currentPlayerIndex shouldBe 1
-      controller.getState.turnState shouldBe AwaitingRollState
+      controller.getState.canRoll shouldBe true
 
     "undo end of turn" in:
       val (controller, _) = runUi("1\n3\n4\n0\n")
       controller.getState.currentPlayerIndex shouldBe 0
-      controller.getState.turnState shouldBe AwaitingActionState
+      controller.getState.canEnd shouldBe true
 
     "remember who rolled after the turn ends" in:
       val (controller, text) = runUi("1\n3\n0\n")
@@ -179,12 +187,12 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
     "keep the same player after a double" in:
       val (controller, _) = runUi("1\n3\n0\n", dice = (3, 3))
       controller.getState.currentPlayerIndex shouldBe 0
-      controller.getState.turnState shouldBe AwaitingRollState
+      controller.getState.canRoll shouldBe true
 
     "ignore end of turn before the dice were rolled" in:
       val (controller, _) = runUi("3\n0\n")
       controller.getState.currentPlayerIndex shouldBe 0
-      controller.getState.turnState shouldBe AwaitingRollState
+      controller.getState.canRoll shouldBe true
 
     "ignore unknown input and keep running" in:
       val (controller, text) = runUi("abc\n9\n\n0\n")
@@ -301,7 +309,7 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       result.isGameOver shouldBe false
       result.players(0).isBankrupt shouldBe true
       result.currentPlayerIndex shouldBe 1
-      result.turnState shouldBe AwaitingRollState
+      result.canRoll shouldBe true
 
       text.sliding(2).count(_ == ">>") shouldBe 3
 
@@ -310,6 +318,6 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       val state           = controller.getState
 
       state.currentPlayerIndex shouldBe 1
-      state.turnState shouldBe AwaitingRollState
+      state.canRoll shouldBe true
       state.lastRoll shouldBe Some((0, (2, 3)))
       state.getCurrentPlayer.name shouldBe "Renee"

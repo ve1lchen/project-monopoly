@@ -1,5 +1,16 @@
 package model
 
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
+
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -9,7 +20,7 @@ class BoardSpec extends AnyWordSpec with Matchers:
     "set with values" should:
       val vec =
         Vector(StartField(100), FreeParkingField, ChestField, ChanceField)
-      val board = MBoard(vec)
+      val board = Board(vec)
 
       "have the same fields" in:
         board.size shouldBe 4
@@ -30,7 +41,7 @@ class BoardSpec extends AnyWordSpec with Matchers:
     "set with an empty field" should:
       "throw an IllegalArgumentException" in:
         val err = intercept[IllegalArgumentException]:
-          MBoard(Vector[Field]())
+          Board(Vector[Field]())
         err.getMessage should include("A board cannot be empty.")
 
   "Board event handling" should:
@@ -52,6 +63,6 @@ class BoardSpec extends AnyWordSpec with Matchers:
 
     "return passed events when landing on a field without enter events" in:
       val start = StartField(200)
-      val board = MBoard(Vector[Field](start, FreeParkingField))
+      val board = Board(Vector[Field](start, FreeParkingField))
 
       board.getEvents(3, 2) shouldBe Vector(start)

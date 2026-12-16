@@ -1,6 +1,7 @@
-package model
+package model.economy
 
-import model.*
+import model.board.{MoneyField, StationField, UtilityField}
+import model.state.State
 
 case class RentContext(
     ownedStationsCount: Int = 0,
@@ -8,7 +9,7 @@ case class RentContext(
 )
 
 object RentContext:
-  def createMap(state: State): Map[Int, RentContext] =
+  private[model] def createMap(state: State): Map[Int, RentContext] =
     state.propertyMap.foldLeft(Map.empty[Int, RentContext]):
       case (acc, (fieldId, playerId)) =>
         val current = acc.getOrElse(playerId, RentContext())
@@ -36,7 +37,7 @@ trait RentFunctions:
   def developmentLevel: DevelopmentLevel
   def diceRoll: Int
 
-case class DefaultRentFunctions(
+private[model] case class DefaultRentFunctions(
     getLevel: () => DevelopmentLevel,
     rollDice: () => Int
 ) extends RentFunctions:
@@ -47,7 +48,7 @@ case class DefaultRentFunctions(
   override def diceRoll: Int =
     rollDice()
 
-case class MoneyCalculator(rentFunctions: RentFunctions):
+private[model] case class MoneyCalculator(rentFunctions: RentFunctions):
   def calculateMoney(
       field: MoneyField,
       context: RentContext

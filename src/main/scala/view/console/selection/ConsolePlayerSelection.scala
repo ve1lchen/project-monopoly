@@ -1,6 +1,7 @@
 package view.console.selection
 
-import model.{GameSetup, Player}
+import model.data.Player
+import model.setup.GameSetup
 import view.{ManagedLifecycle, PlayerSelection}
 
 import java.util.concurrent.atomic.AtomicBoolean
@@ -10,9 +11,8 @@ import scala.util.Try
 
 final class ConsolePlayerSelection(
     onPlayersSelected: Vector[Player] => Unit,
-    readInput: String => String = prompt => readLine(prompt),
-    createPlayers: Vector[String] => Either[String, Vector[Player]] = names =>
-      GameSetup.createPlayers(names)
+    gameSetup: GameSetup,
+    readInput: String => String = prompt => readLine(prompt)
 ) extends ManagedLifecycle
     with PlayerSelection:
 
@@ -52,7 +52,7 @@ final class ConsolePlayerSelection(
       case Some(count) =>
         readPlayerNames(count) match
           case Some(names) if running.get() =>
-            createPlayers(names) match
+            gameSetup.createPlayers(names) match
               case Right(players) =>
                 Some(players)
 
@@ -75,7 +75,7 @@ final class ConsolePlayerSelection(
       if !running.get() || input == null then None
       else
         Try(input.toInt).toOption match
-          case Some(number) if GameSetup.isValidPLayerCount(number) =>
+          case Some(number) if gameSetup.isValidPLayerCount(number) =>
             Some(number)
 
           case _ =>

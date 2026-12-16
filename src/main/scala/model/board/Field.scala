@@ -1,4 +1,6 @@
-package model
+package model.board
+
+import model.economy.*
 
 trait Field:
   def name: String = "Field"

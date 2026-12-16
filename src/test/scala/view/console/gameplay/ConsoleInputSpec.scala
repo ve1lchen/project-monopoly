@@ -1,7 +1,16 @@
 package view.console.gameplay
 
-import controller.GameController
-import model.*
+import controller.Controller
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.{Command, CommandHandler}
@@ -12,8 +21,8 @@ import scala.collection.mutable.ArrayBuffer
 
 class ConsoleInputSpec extends AnyWordSpec with Matchers:
 
-  private def newController(): GameController =
-    GameController(
+  private def newController(): Controller =
+    Controller(
       GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       new FixedDice((2, 3))
     )

@@ -1,6 +1,6 @@
 package model.command
 
-import model.State
+import model.state.State
 
 /** Represents an executable game action with undo and redo support. */
 trait GameCommand:

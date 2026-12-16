@@ -1,4 +1,6 @@
-package model
+package model.turn
+
+import model.state.State
 
 trait TurnState:
   def roll(

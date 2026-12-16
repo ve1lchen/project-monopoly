@@ -1,5 +1,16 @@
 package model
 
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
+
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -194,7 +205,7 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
       val state = initialState.copy(
         players = initialState.players.updated(
           0,
-          initialState.players(0).copy(isBankrupt = true)
+          Player("Alice", money = 100, isBankrupt = true, id = 1)
         )
       )
 
@@ -233,8 +244,16 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
 
       "end the game when no active players remain" in:
         val state = initialState.copy(
-          players = initialState.players.map(
-            _.copy(isBankrupt = true, money = 0)
+          players = initialState.players.map(player =>
+            Player(
+              name = player.name,
+              money = 0,
+              position = player.position,
+              inJail = player.inJail,
+              onVacation = player.onVacation,
+              isBankrupt = true,
+              id = player.id
+            )
           )
         )
 

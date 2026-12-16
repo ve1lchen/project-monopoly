@@ -1,7 +1,16 @@
 package view.gui.gameplay
 
-import controller.GameController
-import model.*
+import controller.Controller
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.{Command, CommandHandler}
@@ -11,8 +20,8 @@ import java.awt.Dimension
 
 class GameActionPanelSpec extends AnyWordSpec with Matchers:
 
-  private def newController(): GameController =
-    GameController(
+  private def newController(): Controller =
+    Controller(
       GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       FixedDice((2, 3))
     )

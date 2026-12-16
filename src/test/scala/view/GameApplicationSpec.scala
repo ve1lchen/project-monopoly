@@ -1,7 +1,8 @@
 package view
 
-import controller.{Controller, GameController}
-import model.{GameState, Player}
+import controller.Controller
+import model.data.Player
+import model.state.GameState
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.application.{GameApplication, GameSession, PlayerSelectionSession}
@@ -85,7 +86,7 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
   "GameSession" should:
     "stop each attached game UI when the session stops" in:
       val events  = ArrayBuffer.empty[String]
-      val session = new GameSession(GameController(GameState(players)))
+      val session = new GameSession(Controller(GameState(players)))
       session.attach(RecordingGameUI("console-game", events))
       session.attach(RecordingGameUI("swing-game", events))
       session.isStopped shouldBe false

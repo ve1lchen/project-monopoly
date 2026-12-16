@@ -1,7 +1,16 @@
 package model
 
-import model.ResultStatus.*
-import model.{GameState, Player}
+import model.board.*
+import model.command.*
+import model.data.*
+import model.data.ResultStatus.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 

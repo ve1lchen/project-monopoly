@@ -1,7 +1,7 @@
 package view.application
 
 import controller.Controller
-import model.Player
+import model.data.Player
 import view.{GameUI, PlayerSelection}
 
 final class GameApplication(

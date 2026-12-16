@@ -1,8 +1,9 @@
 package model.events
 
-import model.{ChanceField, Field, State}
+import model.board.{ChanceField, Field}
+import model.state.State
 
-class ChanceHandler extends EventHandler:
+private[model] class ChanceHandler extends EventHandler:
   override def handle(
       event: Field,
       state: State

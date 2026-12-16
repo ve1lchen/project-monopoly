@@ -1,5 +1,16 @@
 package model
 
+import model.board.*
+import model.command.*
+import model.data.*
+import model.dice.*
+import model.economy.*
+import model.events.*
+import model.setup.*
+import model.state.*
+import model.turn.*
+import model.undo.*
+
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -34,7 +45,7 @@ class TurnStateSpec extends AnyWordSpec with Matchers:
       val state = initialState.copy(
         players = initialState.players.updated(
           0,
-          initialState.players(0).copy(isBankrupt = true)
+          Player("Alice", isBankrupt = true, id = 0)
         )
       )
 
@@ -140,7 +151,7 @@ class TurnStateSpec extends AnyWordSpec with Matchers:
       val state = initialState.copy(
         players = initialState.players.updated(
           0,
-          initialState.players(0).copy(position = 5)
+          Player("Alice", position = 5, id = 0)
         ),
         turnState = AwaitingActionState,
         lastRoll = Some((0, (4, 3)))

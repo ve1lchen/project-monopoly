@@ -1,7 +1,9 @@
 package model.command
 
-import controller.GameController
-import model.{FixedDice, GameState, Player}
+import controller.Controller
+import model.data.Player
+import model.dice.FixedDice
+import model.state.GameState
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -13,7 +15,7 @@ class RollDiceCommandSpec extends AnyWordSpec with Matchers:
       val state = GameState(
         players = Vector(Player("Alice", id = 0), Player("Renee", id = 1))
       )
-      val controller = GameController(state, dice)
+      val controller = Controller(state, dice)
 
       controller.rollDice()
 
