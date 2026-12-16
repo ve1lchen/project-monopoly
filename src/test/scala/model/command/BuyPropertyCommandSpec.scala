@@ -2,15 +2,10 @@ package model.command
 
 import controller.Controller
 import model.board.*
-import model.data.*
-import model.dice.*
-import model.economy.*
-import model.events.*
-import model.setup.*
-import model.state.*
-import model.turn.*
-import model.undo.*
 import model.command.BuyPropertyCommand
+import model.data.*
+import model.state.*
+import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -42,7 +37,7 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
         )
       )
 
-      val manager    = UndoManager()
+      val manager    = UndoHistory()
       val controller = Controller(initialState, undoManager = manager)
 
       controller.buyProperty()
@@ -65,7 +60,7 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
         )
       )
 
-      val manager    = UndoManager()
+      val manager    = UndoHistory()
       val controller = Controller(initialState, undoManager = manager)
 
       controller.buyProperty()
