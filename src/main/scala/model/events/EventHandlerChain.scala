@@ -3,11 +3,11 @@ package model.events
 import model.board.Field
 import model.state.State
 
-private[model] class EventHandlerChain(
+private[events] class EventHandlerChain(
     handlers: List[EventHandler]
-):
+) extends EventHandler:
 
-  def handle(
+  override def handle(
       event: Field,
       state: State
   ): Option[State] =
@@ -15,19 +15,12 @@ private[model] class EventHandlerChain(
       .flatMap(_.handle(event, state))
       .headOption
 
-private[model] object EventHandlerChain:
-
-  private val chain = EventHandlerChain(
-    List(
-      MoneyHandler(),
-      ChestHandler(),
-      ChanceHandler(),
-      GoToJailHandler()
+private[events] object EventHandlerChain
+    extends EventHandlerChain(
+      List(
+        MoneyHandler(),
+        ChestHandler(),
+        ChanceHandler(),
+        GoToJailHandler()
+      )
     )
-  )
-
-  def handle(
-      event: Field,
-      state: State
-  ): Option[State] =
-    chain.handle(event, state)

@@ -8,3 +8,7 @@ private[model] trait EventHandler:
       event: Field,
       state: State
   ): Option[State]
+
+private[model] object EventHandler:
+  def apply(): EventHandler =
+    EventHandlerChain

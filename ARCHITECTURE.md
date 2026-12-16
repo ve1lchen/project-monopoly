@@ -92,7 +92,7 @@ flowchart LR
         TurnRules["«component»<br/>model.turn<br/>TurnState / AwaitingRollState (private[model]) / AwaitingActionState (private[model])"]
     end
     subgraph EventHandlersGroup["model.events"]
-        EventHandlers["«component»<br/>model.events<br/>EventHandlerChain and concrete handlers"]
+        EventHandlers["«component»<br/>model.events<br/>EventHandlerChain / standard singleton / concrete handlers"]
     end
     subgraph EconomyGroup["model.economy"]
         Economy["«component»<br/>model.economy<br/>MoneyCalculator / RentContext / RentStrategy"]
@@ -114,6 +114,7 @@ flowchart LR
     LifecycleAPI(("«interface»<br/>Lifecycle"))
     ControllerAPI(("«interface»<br/>controller.Controller"))
     ObserverAPI(("«interface»<br/>controller.Observer"))
+    EventHandlerAPI(("«interface»<br/>EventHandler<br/>private[model]"))
 
     Main --> App
     App --> SelectionSession
@@ -206,6 +207,8 @@ flowchart LR
     ModelCommands -. "uses" .-> StateAPI
     Launcher -. "constructs" .-> GameState
     GameState -. "implements" .-> StateAPI
+    EventHandlers -. "provides" .-> EventHandlerAPI
+    GameState -. "uses" .-> EventHandlerAPI
     ModelCommands --> GameData
     ModelCommands -. "returns" .-> ResultStatusType
     ModelCommands -. "requires" .-> DiceAPI
@@ -225,7 +228,7 @@ flowchart LR
     classDef interface fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     classDef data fill:#f1f3f5,stroke:#667085,stroke-width:1px;
     class Main,App,ConsoleSelect,GUIApp,ConsoleUI,SwingUI,GuiInfrastructure,ViewInfrastructure,GameController,GameSetup,GameState,GameData,BoardModel,TurnRules,EventHandlers,Economy,ModelCommands,UndoManager,DiceProviders component;
-    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI,StateAPI,UndoHistoryAPI,ViewState,GameSetupAPI interface;
+    class PlayerSelectionAPI,GameUIAPI,LifecycleAPI,ControllerAPI,ObservableAPI,ObserverAPI,CommandHandlerAPI,CommandAPI,StateRendererAPI,DiceAPI,StateAPI,UndoHistoryAPI,ViewState,EventHandlerAPI,GameSetupAPI interface;
     class PlayerData,ResultStatusType data;
     style MainGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
     style AppGroup fill:#fff8e7,stroke:#b38b00,stroke-width:2px;
@@ -289,11 +292,17 @@ observe the controller and render the `ViewState` contract. `State` is the model
 contract for game state, implemented currently by `GameState`, which depends on board/field,
 turn-state, event, and money/rent behavior. `GameController` works with the
 `State` contract while coordinating model commands, undo/redo, and dice through
-the `UndoHistory` contract. State transitions and mutation helpers, event
-handlers, and selected rent-calculation
-helpers are `private[model]`; the controller uses the public state queries and
+the `UndoHistory` contract. State transitions and mutation helpers, the
+`EventHandler` contract, and selected rent-calculation helpers are
+`private[model]`; `EventHandlerChain` and the concrete event handlers are
+`private[events]`. The controller uses the public state queries and
 delegates gameplay changes through model commands rather than calling those
-internals directly.
+internals directly. `State.movePlayer(rolled)` uses `EventHandler.apply()` to
+obtain the standard handler singleton, while its handler-accepting overload
+allows event dispatch to be injected. `GameState` applies the supplied handler
+to each event collected during movement; the chain returns the first handled
+state, and leaves an event unchanged when no handler handles it. The standard
+chain processes money, chest, chance, and go-to-jail events in that order.
 
 `PlayerSelectionSession` and `GameSession` attach only their respective UI-role
 roots and can manage multiple roots at once. Console input, parsing, and
@@ -328,7 +337,7 @@ interface directly.
 | `model.state` / `model.data` | `model.state.State` is the model contract for game snapshots and public queries; `GameState` is its current case-class implementation. State transitions and mutation helpers are `private[model]` and invoked from model commands and turn rules. `Player` is a public player-data contract created through `Player.apply`, which hides the `PlayerRecord` implementation; `ResultStatus` is already a closed enum contract for purchase outcomes, so it needs no additional interface layer. |
 | `model.board` | `Board` and `Field` contracts, `StandardBoard`, and event, property, money, and rent field variants. `Board.apply(fields)` creates a `Board` backed by the package-private `GameBoard`; the board provides size, position wrapping, lookup, and event collection. |
 | `model.turn` | The `TurnState` contract and its `private[model]` `AwaitingRollState` and `AwaitingActionState` implementations decide which roll, end-turn, and undo transitions are currently allowed. |
-| `model.events` | Package-internal `EventHandlerChain`, `EventHandler`, `MoneyHandler`, `ChestHandler`, `ChanceHandler`, and `GoToJailHandler` process events collected while moving. |
+| `model.events` | The `private[model]` `EventHandler` contract abstracts dispatch. `State.movePlayer` defaults to the standard `EventHandlerChain` singleton; `GameState` accepts an injected handler. The `private[events]` chain tries handlers in order and returns the first handled state; package-scoped `MoneyHandler`, `ChestHandler`, `ChanceHandler`, and `GoToJailHandler` provide the standard behavior. |
 | `model.economy` | `MoneyCalculator`, `DefaultRentFunctions`, and `RentContext.createMap` are package-internal helpers; `RentContext`, `RentFunctions`, `RentStrategy`, `StreetRentStrategy`, `StationRentStrategy`, `UtilityRentStrategy`, `RentStructure`, and `DevelopmentLevel` support field-payment calculations. |
 | `model.command` | `GameCommand`, `SnapshotCommand`, `RollDiceCommand`, `BuyPropertyCommand`, and `EndTurnCommand` represent model actions. |
 | `model.undo` | `UndoHistory` is the controller-facing contract; the package-scoped `UndoManager` implementation stores model-command history and coordinates undo/redo. |

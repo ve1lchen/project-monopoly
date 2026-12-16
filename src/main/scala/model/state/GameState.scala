@@ -4,7 +4,7 @@ import model.board.*
 import model.data.*
 import model.data.ResultStatus.*
 import model.economy.*
-import model.events.EventHandlerChain
+import model.events.EventHandler
 import model.turn.*
 
 case class GameState(
@@ -60,7 +60,10 @@ case class GameState(
     * @param rolled
     *   the dice roll
     */
-  private[model] def movePlayer(rolled: (Int, Int)): State =
+  private[model] def movePlayer(
+      rolled: (Int, Int),
+      eventHandler: EventHandler
+  ): State =
     val currentPlayer = players(currentPlayerIndex)
     val sumRoll       = rolled._2 + rolled._1
 
@@ -80,7 +83,7 @@ case class GameState(
     )
 
     events.foldLeft(movedState) { (state, event) =>
-      EventHandlerChain.handle(event, state).getOrElse(state)
+      eventHandler.handle(event, state).getOrElse(state)
     }
 
   private[model] def undoMovePlayer(diceRoll: (Int, Int)): State =

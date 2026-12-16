@@ -3,6 +3,7 @@ package model.state
 import model.board.{Board, Field}
 import model.data.{Player, ResultStatus}
 import model.economy.{DevelopmentLevel, RentContext}
+import model.events.EventHandler
 import model.turn.TurnState
 
 trait State:
@@ -19,7 +20,12 @@ trait State:
   private[model] def checkGameOver: State
   private[model] def nextTurn(isDouble: Boolean): State
   private[model] def undoNextTurn(isDouble: Boolean): State
-  private[model] def movePlayer(rolled: (Int, Int)): State
+  private[model] def movePlayer(rolled: (Int, Int)): State =
+    movePlayer(rolled, EventHandler())
+  private[model] def movePlayer(
+      rolled: (Int, Int),
+      eventHandler: EventHandler
+  ): State
   private[model] def undoMovePlayer(diceRoll: (Int, Int)): State
   private[model] def buyProperty(
       playerIndex: Int = currentPlayerIndex,

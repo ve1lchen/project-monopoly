@@ -9,7 +9,7 @@ import model.economy.{
 }
 import model.state.State
 
-private[model] class MoneyHandler extends EventHandler:
+private[events] class MoneyHandler extends EventHandler:
 
   override def handle(
       event: Field,

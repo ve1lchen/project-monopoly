@@ -4,7 +4,7 @@ import model.board.{Field, GoToJailField, JailField}
 import model.data.Player
 import model.state.State
 
-private[model] class GoToJailHandler extends EventHandler:
+private[events] class GoToJailHandler extends EventHandler:
   override def handle(
       event: Field,
       state: State
