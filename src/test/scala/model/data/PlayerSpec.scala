@@ -1,4 +1,4 @@
-package model
+package model.data
 
 import model.board.*
 import model.command.*
@@ -19,6 +19,16 @@ class PlayerSpec extends AnyWordSpec with Matchers:
     val player: Player = Player("Rene")
     "start with 1500 money" in:
       player.money shouldBe 1500
+
+    "apply the default values to game players" in:
+      val gamePlayer = GamePlayer("Rene")
+
+      gamePlayer.money shouldBe 1500
+      gamePlayer.position shouldBe 0
+      gamePlayer.inJail shouldBe false
+      gamePlayer.onVacation shouldBe false
+      gamePlayer.isBankrupt shouldBe false
+      gamePlayer.id shouldBe -1
 
     "start at position 0" in:
       player.position shouldBe 0
@@ -44,6 +54,11 @@ class PlayerSpec extends AnyWordSpec with Matchers:
 
     "not receive money for zero receive" in:
       val updated = player.receive(0)
+      updated.money shouldBe 1500
+      updated should be theSameInstanceAs player
+
+    "not receive money for negative receive" in:
+      val updated = player.receive(-50)
       updated.money shouldBe 1500
       updated should be theSameInstanceAs player
 

@@ -1,4 +1,4 @@
-package model
+package model.undo
 
 import model.board.*
 import model.command.*

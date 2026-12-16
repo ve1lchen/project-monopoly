@@ -1,4 +1,4 @@
-package model
+package model.state
 
 import model.board.*
 import model.command.*

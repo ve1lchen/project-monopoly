@@ -1,4 +1,4 @@
-package model
+package model.dice
 
 import model.dice.*
 import org.scalatest.matchers.should.Matchers

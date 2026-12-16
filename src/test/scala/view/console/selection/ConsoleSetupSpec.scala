@@ -290,6 +290,34 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers:
       selected shouldBe false
       output.toString(UTF_8) shouldBe ""
 
+    "not report an invalid count if stopped during validation" in:
+      val output                            = new ByteArrayOutputStream()
+      var selected                          = false
+      var selection: ConsolePlayerSelection = null
+      val stoppingSetup                     = new GameSetup:
+        override def isValidPLayerCount(count: Int): Boolean =
+          selection.stop()
+          false
+
+        override def createPlayers(
+            names: Vector[String]
+        ): Either[String, Vector[Player]] =
+          gameSetup.createPlayers(names)
+
+      selection = new ConsolePlayerSelection(
+        _ => selected = true,
+        stoppingSetup,
+        _ => "1"
+      )
+
+      scala.Console.withOut(output) {
+        selection.start()
+        selection.awaitTermination()
+      }
+
+      selected shouldBe false
+      output.toString(UTF_8) shouldBe ""
+
     "finish cleanly on end of file while selecting the count or names" in:
       for inputText <- Vector("", "2\nAlice\n") do
         val input     = new ByteArrayInputStream(inputText.getBytes(UTF_8))

@@ -1,11 +1,11 @@
-package view
+package view.application
 
 import controller.Controller
 import model.data.Player
 import model.state.GameState
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.application.{GameApplication, GameSession, PlayerSelectionSession}
+import view.{GameUI, ManagedLifecycle, PlayerSelection}
 
 import scala.collection.mutable.ArrayBuffer
 

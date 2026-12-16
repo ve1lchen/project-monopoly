@@ -1,4 +1,4 @@
-package model
+package model.economy
 
 import model.board.*
 import model.command.*

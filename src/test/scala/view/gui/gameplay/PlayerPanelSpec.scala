@@ -100,6 +100,14 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       panel.setPlayerCount(playerCount) shouldBe expectedHeight
       panel.playerList.peer.getPreferredSize.height shouldBe expectedHeight
 
+    "reject a non-positive player count when sizing the list" in:
+      val panel = new PlayerPanel
+
+      val error = intercept[IllegalArgumentException]:
+        panel.setPlayerCount(0)
+
+      error.getMessage should include("Player count must be positive")
+
     "replace old player rows when rendering an updated state" in:
       val panel = new PlayerPanel
       render(
