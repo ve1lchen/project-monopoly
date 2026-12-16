@@ -1,13 +1,14 @@
 package model.events
 
-import model.{ChanceField, Field, GameState}
+import model.board.{ChanceField, Field}
+import model.state.State
 
-class ChanceHandler extends BaseEventHandler:
-  override protected def handleEvent(
+private[events] class ChanceHandler extends EventHandler:
+  override def handle(
       event: Field,
-      gameState: GameState
-  ): Option[GameState] =
+      state: State
+  ): Option[State] =
 
     event match
-      case ChanceField => Some(gameState)
+      case ChanceField => Some(state)
       case _           => None

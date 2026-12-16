@@ -1,18 +1,26 @@
 package model.events
 
-import model.{Field, GameState}
+import model.board.Field
+import model.state.State
 
-object EventHandlerChain:
+private[events] class EventHandlerChain(
+    handlers: List[EventHandler]
+) extends EventHandler:
 
-  private val moneyHandler    = MoneyHandler()
-  private val chestHandler    = ChestHandler()
-  private val chanceHandler   = ChanceHandler()
-  private val goToJailHandler = GoToJailHandler()
+  override def handle(
+      event: Field,
+      state: State
+  ): Option[State] =
+    handlers.view
+      .flatMap(_.handle(event, state))
+      .headOption
 
-  moneyHandler
-    .setNext(chestHandler)
-    .setNext(chanceHandler)
-    .setNext(goToJailHandler)
-
-  def handle(event: Field, gameState: GameState): Option[GameState] =
-    moneyHandler.handle(event, gameState)
+private[events] object EventHandlerChain
+    extends EventHandlerChain(
+      List(
+        MoneyHandler(),
+        ChestHandler(),
+        ChanceHandler(),
+        GoToJailHandler()
+      )
+    )

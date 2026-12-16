@@ -6,7 +6,9 @@
 
 
 A university Software Engineering project implementing Monopoly in Scala 3.
-The current prototype uses a console interface; a GUI is planned.
+It includes console and Swing front ends, with shared command handling and game
+state presentation. The Swing interface provides a main menu, player setup,
+board, player status and game actions.
 
 ## Run
 
@@ -16,22 +18,27 @@ With a JDK and sbt installed:
 sbt run
 ```
 
-The prototype starts with two players, Alice and Renee.
+Running the application opens the Swing main menu and console player-selection
+flow. Selecting players through either front end starts both game views.
 
 | Command | Action |
 |---|---|
 | `1` | Roll dice and move the current player |
 | `2` | Buy the current property if it is available and affordable |
 | `3` | End the turn after rolling; a double keeps the same player |
-| `0` | Exit and display player balances and owned field positions |
+| `4` | Undo the latest permitted command |
+| `5` | Redo the latest undone command |
+| `0` | Exit the console game view |
 
-Use `0` to exit: EOF handling is not implemented yet.
+End-of-file also stops console input. The results screen is shown when the game
+state is over; exiting only the console view does not stop the Swing view.
 
 ## Development Status
 
-Rolling, movement, property purchases and turn changes are implemented.
-Rent, Start rewards, special-field actions, bankruptcy integration and automatic
-game termination remain unfinished.
+Player selection, menu/setup navigation, rolling, movement, property purchases,
+turn changes, undo/redo, and board/player rendering are implemented across both
+front ends. Rent, Start rewards, special-field actions, bankruptcy integration
+and automatic game termination remain unfinished.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for component responsibilities, the turn
 flow, integration contracts and known limitations.
