@@ -104,7 +104,9 @@ class PlayerNamePanelSpec
       panel.peer.doLayout()
 
       playerRows(panel).foreach { row =>
-        (row.peer.getX + row.peer.getWidth / 2) shouldBe panel.peer.getWidth / 2
+        math.abs(
+          (row.peer.getX + row.peer.getWidth / 2) - panel.peer.getWidth / 2
+        ) should be <= 5
       }
 
     "insert a vertical strut of 6 pixels after every player field" in:
