@@ -1,5 +1,6 @@
 package view.gui.selection
 
+import configuration.DefaultConfiguration.given
 import view.gui.selection.impl.*
 
 import model.data.Player
@@ -16,10 +17,17 @@ import scala.swing.{BoxPanel, Swing, TextField}
 class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
   private val gameSetup = GameSetup()
 
+  private def newSetup(
+      onPlayersSelected: Vector[Player] => Unit,
+      onBack: () => Unit,
+      setup: GameSetup = gameSetup
+  ): GUISetup =
+    new GUISetup(onPlayersSelected, onBack)(using setup, GUITheme.standard)
+
   "GUISetup" should:
 
     "configure the player choices, labels, and setup window" in:
-      val setup = new GUISetup(_ => (), () => (), gameSetup)
+      val setup = newSetup(_ => (), () => ())
       setup.start()
 
       try
@@ -55,7 +63,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
         setup.stop()
 
     "keep the player-count selector fixed beside its label and center the setup buttons" in:
-      val setup = new GUISetup(_ => (), () => (), gameSetup)
+      val setup = newSetup(_ => (), () => ())
       val panel = setup.mainPanel.peer
       panel.setSize(new Dimension(500, 450))
       panel.doLayout()
@@ -88,7 +96,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
       }
 
     "initialize the default fields and update them when the player count changes" in:
-      val setup = new GUISetup(_ => (), () => (), gameSetup)
+      val setup = newSetup(_ => (), () => ())
 
       setup.playerCount.selection.item shouldBe 2
       setup.playerNamePanel.playerNames shouldBe Vector("Player 1", "Player 2")
@@ -116,7 +124,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(expectedPlayers).once()
 
-      val setup = new GUISetup(
+      val setup = newSetup(
         selected,
         () => (),
         injectedGameSetup
@@ -138,7 +146,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
     "return to the previous screen when Back is clicked" in:
       val wentBack = mockFunction[Unit, Unit]
       wentBack.expects(()).once()
-      val setup = new GUISetup(_ => (), () => wentBack(()), gameSetup)
+      val setup = newSetup(_ => (), () => wentBack(()))
       setup.start()
 
       try
@@ -155,7 +163,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
         .once()
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(*).never()
-      val setup = new GUISetup(selected, () => (), invalidSetup)
+      val setup = newSetup(selected, () => (), invalidSetup)
       setup.start()
 
       try

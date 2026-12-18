@@ -62,9 +62,8 @@ case class GameState(
     *   the dice roll
     */
   private[model] def movePlayer(
-      rolled: (Int, Int),
-      eventHandler: EventHandler
-  ): State =
+      rolled: (Int, Int)
+  )(using eventHandler: EventHandler): State =
     val currentPlayer = players(currentPlayerIndex)
     val sumRoll       = rolled._2 + rolled._1
 

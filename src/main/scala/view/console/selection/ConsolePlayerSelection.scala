@@ -6,15 +6,26 @@ import view.{ManagedLifecycle, PlayerSelection}
 
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.annotation.tailrec
-import scala.io.StdIn.readLine
 import scala.util.Try
 
 final class ConsolePlayerSelection(
-    onPlayersSelected: Vector[Player] => Unit,
+    onPlayersSelected: Vector[Player] => Unit
+)(using
     gameSetup: GameSetup,
-    readInput: String => String = prompt => readLine(prompt)
+    selectionReader: ConsoleSelectionReader
 ) extends ManagedLifecycle
     with PlayerSelection:
+
+  def this(
+      onPlayersSelected: Vector[Player] => Unit,
+      gameSetup: GameSetup,
+      readInput: String => String
+  ) =
+    this(onPlayersSelected)(using
+      gameSetup,
+      new ConsoleSelectionReader:
+        override def read(prompt: String): String = readInput(prompt)
+    )
 
   private val running                         = new AtomicBoolean(false)
   private var selectionThread: Option[Thread] = None
@@ -70,7 +81,7 @@ final class ConsolePlayerSelection(
   private def readPlayerCount(): Option[Int] =
     if !running.get() then None
     else
-      val input = readInput("Enter players count: ")
+      val input = selectionReader.read("Enter players count: ")
 
       if !running.get() || input == null then None
       else
@@ -90,7 +101,7 @@ final class ConsolePlayerSelection(
     var cancelled = false
 
     while index < count && !cancelled && running.get() do
-      val name = readInput(s"Enter Player ${index + 1} name: ")
+      val name = selectionReader.read(s"Enter Player ${index + 1} name: ")
 
       if !running.get() || name == null then cancelled = true
       else

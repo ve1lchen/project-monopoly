@@ -7,8 +7,8 @@ import view.gui.theme.GUITheme
 import java.awt.Dimension
 import scala.swing.*
 
-final private[gameplay] class PlayerPanel(
-    private val theme: GUITheme = GUITheme.standard
+final private[gameplay] class PlayerPanel(using
+    private val theme: GUITheme
 ) extends BorderPanel
     with StateRenderer:
 

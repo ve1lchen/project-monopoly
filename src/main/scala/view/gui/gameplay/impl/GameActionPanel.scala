@@ -10,8 +10,8 @@ import scala.swing.event.ButtonClicked
 
 final private[gameplay] class GameActionPanel(
     commandHandler: CommandHandler,
-    private val theme: GUITheme = GUITheme.standard
-) extends GridPanel(0, 1)
+)(using private val theme: GUITheme)
+    extends GridPanel(0, 1)
     with StateRenderer:
 
   background = theme.background

@@ -1,5 +1,6 @@
 package model.command
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.board.*
 import model.data.*

@@ -8,26 +8,24 @@ import view.gui.selection.impl.{ExclusiveScreenHost, GUISetup, MainMenu}
 
 final class GUIApplication(
     onPlayersSelected: Vector[Player] => Unit,
+    onExit: () => Unit = () => ()
+)(using
     gameSetup: GameSetup,
-    onExit: () => Unit = () => (),
-    theme: GUITheme = GUITheme.standard
+    theme: GUITheme
 ) extends ManagedLifecycle,
       PlayerSelection:
 
   private[selection] lazy val mainMenu: MainMenu =
     new MainMenu(
       onNewGame = () => screenHost.showSetup(),
-      onExit = () => onExit(),
-      theme = theme
-    )
+      onExit = () => onExit()
+    )(using theme)
 
   private[selection] lazy val setup: GUISetup =
     new GUISetup(
       onPlayersSelected = onPlayersSelected,
-      onBack = () => screenHost.showMainMenu(),
-      gameSetup = gameSetup,
-      theme = theme
-    )
+      onBack = () => screenHost.showMainMenu()
+    )(using gameSetup, theme)
 
   private lazy val screenHost = new ExclusiveScreenHost(
     () => mainMenu,

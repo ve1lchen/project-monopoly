@@ -11,11 +11,12 @@ import model.data.ResultStatus
 import model.dice.Dice
 import model.state.State
 import model.undo.UndoHistory
+import scala.annotation.targetName
 
 private[controller] case class GameController(
     protected val initialState: State,
-    override val dice: Dice = Dice(),
-    protected val undoManager: UndoHistory = UndoHistory()
+    override val dice: Dice,
+    protected val undoManager: UndoHistory
 ) extends Controller
     with Observable:
 
@@ -74,3 +75,11 @@ private[controller] case class GameController(
       canUndo = undoManager.canUndo,
       canRedo = undoManager.canRedo
     )
+
+private[controller] object GameController:
+  def apply(initialState: State)(using dice: Dice): GameController =
+    new GameController(initialState, dice, UndoHistory())
+
+  @targetName("applyWithDice")
+  def apply(initialState: State, dice: Dice): GameController =
+    new GameController(initialState, dice, UndoHistory())

@@ -1,5 +1,6 @@
 package view.console.gameplay
 
+import configuration.DefaultConfiguration.given
 import view.console.gameplay.impl.*
 
 import controller.Controller

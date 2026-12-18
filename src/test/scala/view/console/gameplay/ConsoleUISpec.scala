@@ -1,5 +1,6 @@
 package view.console.gameplay
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -62,6 +63,24 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       .toLowerCase
 
   "ConsoleUI" should:
+
+    "use a locally supplied contextual input reader" in:
+      var reads = 0
+      given ConsoleInputReader with
+        override def read(): String =
+          reads += 1
+          "0"
+
+      val ui      = ConsoleUI(Controller(newState(), new FixedDice((2, 3))))
+      val output  = new ByteArrayOutputStream()
+      val printer = new PrintStream(output, true, UTF_8)
+
+      scala.Console.withOut(printer):
+        ui.start()
+        ui.awaitInputTermination()
+
+      reads shouldBe 1
+      output.toString(UTF_8) should include("MONOPOLY")
 
     "display the ui" in:
       val (_, text) = runUi("0\n")

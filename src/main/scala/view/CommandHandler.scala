@@ -16,4 +16,4 @@ private[view] trait CommandHandler:
 
 private[view] object CommandHandler:
   def apply(controller: Controller): CommandHandler =
-    new impl.ControllerCommandAdapter(controller)
+    impl.ControllerCommandAdapter(controller)

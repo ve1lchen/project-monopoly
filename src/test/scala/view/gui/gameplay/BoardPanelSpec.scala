@@ -1,5 +1,6 @@
 package view.gui.gameplay
 
+import configuration.DefaultConfiguration.given
 import view.gui.gameplay.impl.*
 
 import controller.ViewState

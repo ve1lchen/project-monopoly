@@ -1,5 +1,6 @@
 package view.gui.gameplay
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.data.Player
 import model.state.State
@@ -17,10 +18,8 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
   "MonopolyGUI" should:
     "apply an injected theme throughout the gameplay window" in:
       val background = new java.awt.Color(1, 2, 3)
-      val gui        = MonopolyGUI(
-        Controller(State(Vector(Player("Alice", id = 0)))),
-        new DelegatingGUITheme(background)
-      )
+      given GUITheme = new DelegatingGUITheme(background)
+      val gui = MonopolyGUI(Controller(State(Vector(Player("Alice", id = 0)))))
 
       componentsUnder(gui.frame.peer).exists(
         _.getBackground == background

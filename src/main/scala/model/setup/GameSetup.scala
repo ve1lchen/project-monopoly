@@ -8,5 +8,8 @@ trait GameSetup:
   def createPlayers(names: Vector[String]): Either[String, Vector[Player]]
 
 object GameSetup:
-  def apply(): GameSetup =
+  def apply()(using gameSetup: GameSetup): GameSetup =
+    gameSetup
+
+  def default: GameSetup =
     impl.DefaultGameSetup()

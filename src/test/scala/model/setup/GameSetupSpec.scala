@@ -1,5 +1,6 @@
 package model.setup
 
+import configuration.DefaultConfiguration.given
 import model.board.*
 import model.command.*
 import model.data.*
@@ -24,6 +25,15 @@ class GameSetupSpec extends AnyWordSpec with Matchers:
     Vector.tabulate(count)(i => s"Player $i")
 
   "GameSetup" should:
+    "allow a local given to replace the default setup" in:
+      given GameSetup with
+        override def isValidPLayerCount(count: Int): Boolean = false
+        override def createPlayers(
+            names: Vector[String]
+        ): Either[String, Vector[Player]] = Left("local setup")
+
+      GameSetup().createPlayers(Vector("Alice", "Renee")) shouldBe
+        Left("local setup")
 
     "isValidPLayerCount" should:
       "accept counts from 2 to 4" in:

@@ -1,8 +1,6 @@
 package view.gui.selection.impl
 
 import view.{Lifecycle, ManagedLifecycle}
-import view.gui.selection.impl.GUISetup
-import view.gui.selection.impl.MainMenu
 
 final private[selection] class ExclusiveScreenHost(
     mainMenu: () => Lifecycle,

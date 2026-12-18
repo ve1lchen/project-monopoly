@@ -1,13 +1,14 @@
 package view.gui.selection
 
+import configuration.DefaultConfiguration.given
 import view.gui.selection.impl.*
 
-import model.setup.GameSetup
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.Lifecycle
 import view.gui.DelegatingGUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.Color
 import scala.swing.{Button, MainFrame, Swing}
@@ -37,11 +38,8 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
     "apply an injected theme to its menu, setup screen, and player-name panel" in:
       val background  = new Color(1, 2, 3)
       val surface     = new Color(4, 5, 6)
-      val application = new GUIApplication(
-        _ => (),
-        mock[GameSetup],
-        theme = new DelegatingGUITheme(background, surface)
-      )
+      given GUITheme = new DelegatingGUITheme(background, surface)
+      val application = new GUIApplication(_ => ())
 
       application.mainMenu.menuPanel.background shouldBe background
       application.setup.mainPanel.background shouldBe background
@@ -52,7 +50,6 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       exited.expects(()).once()
       val application = new GUIApplication(
         _ => (),
-        mock[GameSetup],
         () => exited(())
       )
       val mainMenu = application.mainMenu
@@ -74,7 +71,7 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       finally application.stop()
 
     "allow the default exit callback to be invoked" in:
-      val application = new GUIApplication(_ => (), mock[GameSetup])
+      val application = new GUIApplication(_ => ())
       val mainMenu    = application.mainMenu
       application.start()
 

@@ -3,8 +3,8 @@ package view.gui.selection.impl
 import view.gui.theme.GUITheme
 import scala.swing.*
 
-final private[selection] class PlayerNamePanel(
-    private val theme: GUITheme = GUITheme.standard
+final private[selection] class PlayerNamePanel(using
+    private val theme: GUITheme
 ):
 
   private val panel = new BoxPanel(Orientation.Vertical):

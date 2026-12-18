@@ -1,5 +1,6 @@
 package view.console.selection
 
+import configuration.DefaultConfiguration.given
 import model.data.Player
 import model.setup.GameSetup
 import org.scalamock.scalatest.MockFactory
@@ -19,6 +20,15 @@ import java.util.concurrent.TimeUnit
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
   private val gameSetup = GameSetup()
+
+  private def newSelection(
+      onPlayersSelected: Vector[Player] => Unit,
+      setup: GameSetup = gameSetup
+  ): ConsolePlayerSelection =
+    new ConsolePlayerSelection(onPlayersSelected)(using
+      setup,
+      summon[ConsoleSelectionReader]
+    )
 
   private def setupThatStopsSelection(
       selection: () => ConsolePlayerSelection
@@ -48,12 +58,10 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
     val selected = new CountDownLatch(1)
 
     var players   = Vector.empty[Player]
-    val selection = new ConsolePlayerSelection(
+    val selection = newSelection(
       result =>
         players = result
         selected.countDown()
-      ,
-      gameSetup
     )
 
     scala.Console.withIn(in) {
@@ -197,8 +205,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val output   = new ByteArrayOutputStream()
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(*).never()
-      val selection =
-        new ConsolePlayerSelection(selected, gameSetup)
+      val selection = newSelection(selected)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -328,7 +335,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
         val output   = new ByteArrayOutputStream()
         val selected = mockFunction[Vector[Player], Unit]
         selected.expects(*).never()
-        val selection = new ConsolePlayerSelection(selected, gameSetup)
+        val selection = newSelection(selected)
 
         scala.Console.withIn(input) {
           scala.Console.withOut(output) {
@@ -347,7 +354,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val output   = new ByteArrayOutputStream()
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(*).never()
-      val selection = new ConsolePlayerSelection(selected, gameSetup)
+      val selection = newSelection(selected)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {
@@ -364,7 +371,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val output   = new ByteArrayOutputStream()
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(*).never()
-      val selection = new ConsolePlayerSelection(selected, gameSetup)
+      val selection = newSelection(selected)
 
       scala.Console.withIn(input) {
         scala.Console.withOut(output) {

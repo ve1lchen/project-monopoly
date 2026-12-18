@@ -10,5 +10,6 @@ private[model] trait EventHandler:
   ): Option[State]
 
 private[model] object EventHandler:
-  def apply(): EventHandler =
-    impl.EventHandlerChain
+  private[model] given default: EventHandler = impl.EventHandlerChain
+
+  def apply()(using eventHandler: EventHandler): EventHandler = eventHandler

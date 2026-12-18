@@ -2,20 +2,26 @@ package view.impl
 
 import controller.{Controller, Observer}
 import scala.swing.Swing
-import view.{ManagedLifecycle, StateRenderer, UiScheduler}
+import view.{
+  ConsolePresenterScheduler,
+  ManagedLifecycle,
+  StateRenderer,
+  SwingPresenterScheduler,
+  UiScheduler
+}
 
-private[view] object ImmediateScheduler extends UiScheduler:
+private[view] object ImmediateScheduler extends ConsolePresenterScheduler:
   override def execute(task: () => Unit): Unit =
     task()
 
-private[view] object SwingScheduler extends UiScheduler:
+private[view] object SwingScheduler extends SwingPresenterScheduler:
   override def execute(task: () => Unit): Unit =
     Swing.onEDT(task())
 
 final private[view] class GamePresenter(
     controller: Controller,
     renderer: StateRenderer,
-    scheduler: UiScheduler = ImmediateScheduler
+    scheduler: UiScheduler
 ) extends ManagedLifecycle
     with Observer:
 

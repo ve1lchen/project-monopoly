@@ -54,4 +54,4 @@ class EventHandlerChainSpec extends AnyWordSpec with Matchers with MockFactory:
       )
       injectedHandler.handle.expects(*, *).returning(Some(gameState))
 
-      gameState.movePlayer((0, 1), injectedHandler)
+      gameState.movePlayer((0, 1))(using injectedHandler)

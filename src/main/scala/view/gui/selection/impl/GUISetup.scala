@@ -4,7 +4,6 @@ import model.data.Player
 import model.setup.GameSetup
 import view.ManagedLifecycle
 import view.gui.impl.SwingWindow
-import view.gui.selection.impl.PlayerNamePanel
 import view.gui.theme.GUITheme
 
 import java.awt.Dimension
@@ -13,12 +12,13 @@ import scala.swing.event.{ButtonClicked, SelectionChanged}
 
 final private[selection] class GUISetup(
     onPlayersSelected: Vector[Player] => Unit,
-    onBack: () => Unit,
+    onBack: () => Unit
+)(using
     gameSetup: GameSetup,
-    private val theme: GUITheme = GUITheme.standard
+    private val theme: GUITheme
 ) extends ManagedLifecycle:
 
-  private[selection] val playerNamePanel = new PlayerNamePanel(theme)
+  private[selection] val playerNamePanel = new PlayerNamePanel(using theme)
 
   private[selection] val playerCount = new ComboBox(Seq(2, 3, 4))
   private[selection] val startButton = new Button("Start Game")

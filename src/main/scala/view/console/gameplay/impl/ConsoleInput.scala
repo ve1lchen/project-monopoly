@@ -3,13 +3,11 @@ package view.console.gameplay.impl
 import controller.Controller
 import view.*
 
-import scala.io.StdIn.readLine
-
 final private[gameplay] class ConsoleInput(
     controller: Controller,
     commandHandler: CommandHandler,
     onFinished: () => Unit,
-    readInput: () => String = () => readLine(">> ")
+    readInput: () => String
 ) extends ManagedLifecycle:
 
   @volatile

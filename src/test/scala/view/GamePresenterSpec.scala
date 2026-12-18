@@ -1,5 +1,6 @@
 package view
 
+import configuration.DefaultConfiguration.given
 import view.impl.*
 
 import controller.Controller
@@ -34,7 +35,8 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
       val playerRenderer = RecordingStateRenderer()
       val presenter      = GamePresenter(
         controller,
-        CompositeRenderer(Seq(boardRenderer, playerRenderer))
+        CompositeRenderer(Seq(boardRenderer, playerRenderer)),
+        ImmediateScheduler
       )
 
       presenter.start()
@@ -97,7 +99,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
         controller.removeObserver.expects(*).once().throws(cleanupError)
       }
 
-      val presenter = GamePresenter(controller, renderer)
+      val presenter = GamePresenter(controller, renderer, ImmediateScheduler)
 
       val thrown = intercept[IllegalStateException]:
         presenter.start()
@@ -113,7 +115,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
       val renderError = new IllegalStateException("render failed")
       val renderer    = mock[StateRenderer]
       renderer.render.expects(*).once().throws(renderError)
-      val presenter = GamePresenter(controller, renderer)
+      val presenter = GamePresenter(controller, renderer, ImmediateScheduler)
 
       intercept[IllegalStateException]:
         presenter.start()

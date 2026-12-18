@@ -21,12 +21,9 @@ trait State:
   private[model] def checkGameOver: State
   private[model] def nextTurn(isDouble: Boolean): State
   private[model] def undoNextTurn(isDouble: Boolean): State
-  private[model] def movePlayer(rolled: (Int, Int)): State =
-    movePlayer(rolled, EventHandler())
   private[model] def movePlayer(
-      rolled: (Int, Int),
-      eventHandler: EventHandler
-  ): State
+      rolled: (Int, Int)
+  )(using eventHandler: EventHandler): State
   private[model] def undoMovePlayer(diceRoll: (Int, Int)): State
   private[model] def buyProperty(
       playerIndex: Int = currentPlayerIndex,

@@ -1,5 +1,6 @@
 package controller
 
+import configuration.DefaultConfiguration.given
 import controller.impl.GameController
 import model.board.*
 import model.command.*
@@ -42,6 +43,23 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
     completed.getCount shouldBe 0
 
   "A controller.GameController" should:
+    "create a separate undo history for each controller" in:
+      given Dice = FixedDice((2, 3))
+      val state = State(
+        Vector(Player("Alice"), Player("Renee"))
+      )
+      val first  = Controller(state)
+      val second = Controller(state)
+
+      first.rollDice()
+      first.endTurn()
+
+      first.canUndo shouldBe true
+      second.canUndo shouldBe false
+
+      first.undo()
+      first.canUndo shouldBe false
+      second.canUndo shouldBe false
     "synchronize state and history reads with controller mutations" in:
       val controller = GameController(State(Vector(Player("Alice"))))
       val reads      = Seq(

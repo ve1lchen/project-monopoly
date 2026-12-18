@@ -1,5 +1,6 @@
 package view.gui.selection
 
+import configuration.DefaultConfiguration.given
 import view.gui.selection.impl.*
 
 import org.scalamock.scalatest.MockFactory

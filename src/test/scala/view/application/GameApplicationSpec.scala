@@ -1,9 +1,11 @@
 package view.application
 
+import configuration.DefaultConfiguration.given
 import view.application.impl.*
 
 import controller.Controller
 import model.data.Player
+import model.dice.{Dice, FixedDice}
 import model.state.State
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
@@ -21,6 +23,8 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       val gameRoots      = Vector(mock[GameUI], mock[GameUI])
       var submitPlayers: Vector[Player] => Unit  = _ => ()
       var suppliedController: Option[Controller] = None
+      given Dice = FixedDice((2, 3))
+
       inSequence {
         (() => selectionRoots(0).start()).expects().once()
         (() => selectionRoots(1).start()).expects().once()
@@ -45,6 +49,7 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       submitPlayers(players)
 
       suppliedController.map(_.getState.players) shouldBe Some(players)
+      suppliedController.map(_.dice.roll) shouldBe Some((2, 3))
 
       submitPlayers(players)
 
