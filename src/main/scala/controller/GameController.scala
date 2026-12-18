@@ -12,6 +12,14 @@ import model.dice.Dice
 import model.state.State
 import model.undo.UndoHistory
 
+/** Default implementation of the controller interface.
+  *
+  * Coordinates command execution, immutable state transitions, command history
+  * and observer notifications.
+  *
+  * Synchronizes state access and command execution to support concurrent
+  * interaction through the GUI and TUI.
+  */
 private[controller] case class GameController(
     protected val initialState: State,
     override val dice: Dice = Dice(),
@@ -21,17 +29,27 @@ private[controller] case class GameController(
 
   private var state: State = initialState
 
-  /** Returns the current game state. */
   override def getState: State =
     synchronized:
       state
 
+  /** Replaces the current state and notifies registered observers.
+    *
+    * Must be called while holding the controller monitor.
+    */
   private def updateState(newState: State): Unit =
     state = newState
     notifyObservers()
 
-  /** Executes a command and refreshes all registered observers. Synchronization
-    * prevents concurrent GUI and TUI actions.
+  /** Executes a command through the command history.
+    *
+    * Applies the resulting state and notifies observers only when the history
+    * returns a successful state transition.
+    *
+    * @param command
+    *   the command to execute
+    * @return
+    *   the updated state, or None if no change occured
     */
   private def executeCommand(
       command: GameCommand
@@ -54,20 +72,22 @@ private[controller] case class GameController(
     executeCommand(command)
     command.getResult
 
-  /** Undoes the latest permitted command. */
   override def undo(): Unit = synchronized:
     undoManager.undoStep().foreach(updateState)
 
   override def canUndo: Boolean = synchronized:
     undoManager.canUndo
 
-  /** Restores the most recently undone command. */
   override def redo(): Unit = synchronized:
     undoManager.redoStep().foreach(updateState)
 
   override def canRedo: Boolean = synchronized:
     undoManager.canRedo
 
+  /** Captures the game state and history availability under the same monitor to
+    * provide a consistent rendering snapshot.
+    * @return
+    */
   override def getViewState: ViewState = synchronized:
     ViewState(
       gameState = state,
