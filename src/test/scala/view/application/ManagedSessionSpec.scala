@@ -1,12 +1,11 @@
 package view.application
 
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.Lifecycle
 
-import scala.collection.mutable.ArrayBuffer
-
-class ManagedSessionSpec extends AnyWordSpec with Matchers:
+class ManagedSessionSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private enum SessionState:
     case Created, Running, Completed, Stopped
@@ -28,21 +27,21 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
     def isIn(state: SessionState): Boolean =
       isInState(state)
 
-  private class RecordingLifecycle(name: String, events: ArrayBuffer[String])
-      extends Lifecycle:
-    override def start(): Unit =
-      events += s"$name.start"
-
-    override def stop(): Unit =
-      events += s"$name.stop"
-
   "ManagedSession" should:
     "start newly attached components exactly once and stop detached and remaining components" in:
-      val events     = ArrayBuffer.empty[String]
       val session    = new TestSession
-      val first      = new RecordingLifecycle("first", events)
-      val second     = new RecordingLifecycle("second", events)
-      val unattached = new RecordingLifecycle("unattached", events)
+      val first      = mock[Lifecycle]
+      val second     = mock[Lifecycle]
+      val unattached = mock[Lifecycle]
+
+      inSequence {
+        (() => first.start()).expects().once()
+        (() => second.start()).expects().once()
+        (() => second.stop()).expects().once()
+        (() => first.stop()).expects().once()
+      }
+      (() => unattached.start()).expects().never()
+      (() => unattached.stop()).expects().never()
 
       session.attach(first)
       session.attach(first)
@@ -67,17 +66,12 @@ class ManagedSessionSpec extends AnyWordSpec with Matchers:
       session.isRunning shouldBe false
       session.isTerminal shouldBe true
       session.isIn(SessionState.Stopped) shouldBe true
-      events.toVector shouldBe Vector(
-        "first.start",
-        "second.start",
-        "second.stop",
-        "first.stop"
-      )
 
     "return attached components once when explicitly completed" in:
       val session   = new TestSession
-      val component =
-        new RecordingLifecycle("selection", ArrayBuffer.empty[String])
+      val component = mock[Lifecycle]
+      (() => component.start()).expects().never()
+      (() => component.stop()).expects().never()
 
       session.attach(component)
       session.complete() shouldBe Some(Vector(component))

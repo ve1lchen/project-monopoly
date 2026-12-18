@@ -1,98 +1,67 @@
 package view
 
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-import scala.collection.mutable.ArrayBuffer
-
-class LifecycleSpec extends AnyWordSpec with Matchers:
-
-  private class RecordingLifecycle(
-      name: String,
-      events: ArrayBuffer[String],
-      startupFailure: Option[Throwable] = None,
-      shutdownFailure: Option[Throwable] = None
-  ) extends ManagedLifecycle:
-
-    override protected def doStart(): Unit =
-      events += s"$name.start"
-      startupFailure.foreach(error => throw error)
-
-    override protected def doStop(): Unit =
-      events += s"$name.stop"
-      shutdownFailure.foreach(error => throw error)
+class LifecycleSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "CompositeLifecycle" should:
     "start components in order, stop them in reverse order, and ignore repeated lifecycle calls" in:
-      val events    = ArrayBuffer.empty[String]
-      val lifecycle = CompositeLifecycle(
-        Seq(
-          RecordingLifecycle("first", events),
-          RecordingLifecycle("second", events)
-        )
-      )
+      val first     = mock[Lifecycle]
+      val second    = mock[Lifecycle]
+      val lifecycle = CompositeLifecycle(Seq(first, second))
+
+      inSequence {
+        (() => first.start()).expects().once()
+        (() => second.start()).expects().once()
+        (() => second.stop()).expects().once()
+        (() => first.stop()).expects().once()
+      }
 
       lifecycle.start()
       lifecycle.start()
       lifecycle.stop()
       lifecycle.stop()
-
-      events.toVector shouldBe Vector(
-        "first.start",
-        "second.start",
-        "second.stop",
-        "first.stop"
-      )
 
     "stop only started components and suppress cleanup failures when startup fails" in:
-      val events       = ArrayBuffer.empty[String]
       val startupError = new IllegalStateException("startup failed")
       val cleanupError = new IllegalArgumentException("cleanup failed")
+      val started      = mock[Lifecycle]
+      val failing      = mock[Lifecycle]
+      val unreached    = mock[Lifecycle]
       val lifecycle    = CompositeLifecycle(
-        Seq(
-          RecordingLifecycle(
-            "started",
-            events,
-            shutdownFailure = Some(cleanupError)
-          ),
-          RecordingLifecycle(
-            "failing",
-            events,
-            startupFailure = Some(startupError)
-          ),
-          RecordingLifecycle("unreached", events)
-        )
+        Seq(started, failing, unreached)
       )
+
+      inSequence {
+        (() => started.start()).expects().once()
+        (() => failing.start()).expects().once().throws(startupError)
+        (() => started.stop()).expects().once().throws(cleanupError)
+      }
+      (() => failing.stop()).expects().never()
+      (() => unreached.start()).expects().never()
+      (() => unreached.stop()).expects().never()
 
       val thrown = intercept[IllegalStateException]:
         lifecycle.start()
 
       thrown shouldBe startupError
       thrown.getSuppressed.toSeq shouldBe Seq(cleanupError)
-      events.toVector shouldBe Vector(
-        "started.start",
-        "failing.start",
-        "started.stop"
-      )
 
     "continue stopping components and throw the first stop failure" in:
-      val events         = ArrayBuffer.empty[String]
       val firstStopError = new IllegalArgumentException("first stop failed")
       val lastStopError  = new IllegalStateException("last stop failed")
-      val lifecycle      = CompositeLifecycle(
-        Seq(
-          RecordingLifecycle(
-            "first",
-            events,
-            shutdownFailure = Some(firstStopError)
-          ),
-          RecordingLifecycle(
-            "last",
-            events,
-            shutdownFailure = Some(lastStopError)
-          )
-        )
-      )
+      val first          = mock[Lifecycle]
+      val last           = mock[Lifecycle]
+      val lifecycle      = CompositeLifecycle(Seq(first, last))
+
+      inSequence {
+        (() => first.start()).expects().once()
+        (() => last.start()).expects().once()
+        (() => last.stop()).expects().once().throws(lastStopError)
+        (() => first.stop()).expects().once().throws(firstStopError)
+      }
 
       lifecycle.start()
       val thrown = intercept[IllegalStateException]:
@@ -100,12 +69,5 @@ class LifecycleSpec extends AnyWordSpec with Matchers:
 
       thrown shouldBe lastStopError
       thrown.getSuppressed.toSeq shouldBe Seq(firstStopError)
-      events.toVector shouldBe Vector(
-        "first.start",
-        "last.start",
-        "last.stop",
-        "first.stop"
-      )
 
       lifecycle.stop()
-      events.count(_.endsWith(".stop")) shouldBe 2

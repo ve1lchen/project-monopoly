@@ -3,54 +3,30 @@ package view.application
 import controller.Controller
 import model.data.Player
 import model.state.GameState
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.{GameUI, ManagedLifecycle, PlayerSelection}
+import view.{GameUI, PlayerSelection}
 
-import scala.collection.mutable.ArrayBuffer
-
-class GameApplicationSpec extends AnyWordSpec with Matchers:
-
-  private class RecordingSelection(
-      name: String,
-      events: ArrayBuffer[String]
-  ) extends ManagedLifecycle,
-        PlayerSelection:
-
-    override protected def doStart(): Unit =
-      events += s"$name.start"
-
-    override protected def doStop(): Unit =
-      events += s"$name.stop"
-
-  private class RecordingGameUI(
-      name: String,
-      events: ArrayBuffer[String]
-  ) extends ManagedLifecycle,
-        GameUI:
-
-    override protected def doStart(): Unit =
-      events += s"$name.start"
-
-    override protected def doStop(): Unit =
-      events += s"$name.stop"
+class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private val players =
     Vector(Player("Alice", id = 0), Player("Renee", id = 1))
 
   "GameApplication" should:
     "start multiple role roots after completing player selection" in:
-      val events         = ArrayBuffer.empty[String]
-      val selectionRoots = Vector(
-        RecordingSelection("gui-selection", events),
-        RecordingSelection("console-selection", events)
-      )
-      val gameRoots = Vector(
-        RecordingGameUI("console-game", events),
-        RecordingGameUI("swing-game", events)
-      )
+      val selectionRoots = Vector(mock[PlayerSelection], mock[PlayerSelection])
+      val gameRoots      = Vector(mock[GameUI], mock[GameUI])
       var submitPlayers: Vector[Player] => Unit  = _ => ()
       var suppliedController: Option[Controller] = None
+      inSequence {
+        (() => selectionRoots(0).start()).expects().once()
+        (() => selectionRoots(1).start()).expects().once()
+        (() => selectionRoots(0).stop()).expects().once()
+        (() => selectionRoots(1).stop()).expects().once()
+        (() => gameRoots(0).start()).expects().once()
+        (() => gameRoots(1).start()).expects().once()
+      }
 
       val application = new GameApplication(
         selectionUIFactories = (submit, _onExit) =>
@@ -63,51 +39,42 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
       )
 
       application.start()
-      events.toVector shouldBe Vector(
-        "gui-selection.start",
-        "console-selection.start"
-      )
 
       submitPlayers(players)
 
-      events.toVector shouldBe Vector(
-        "gui-selection.start",
-        "console-selection.start",
-        "gui-selection.stop",
-        "console-selection.stop",
-        "console-game.start",
-        "swing-game.start"
-      )
       suppliedController.map(_.getState.players) shouldBe Some(players)
 
       submitPlayers(players)
-      events.count(_.endsWith(".start")) shouldBe 4
 
   "GameSession" should:
     "stop each attached game UI when the session stops" in:
-      val events  = ArrayBuffer.empty[String]
       val session = new GameSession(Controller(GameState(players)))
-      session.attach(RecordingGameUI("console-game", events))
-      session.attach(RecordingGameUI("swing-game", events))
+      val consoleGame = mock[GameUI]
+      val swingGame   = mock[GameUI]
+      inSequence {
+        (() => consoleGame.start()).expects().once()
+        (() => swingGame.start()).expects().once()
+        (() => consoleGame.stop()).expects().once()
+        (() => swingGame.stop()).expects().once()
+      }
+      session.attach(consoleGame)
+      session.attach(swingGame)
       session.isStopped shouldBe false
 
       session.start()
       session.stop()
       session.isStopped shouldBe true
 
-      events.toVector shouldBe Vector(
-        "console-game.start",
-        "swing-game.start",
-        "console-game.stop",
-        "swing-game.stop"
-      )
-
   "PlayerSelectionSession" should:
     "stop selection roots once and ignore submissions after completion or cancellation" in:
-      val events    = ArrayBuffer.empty[String]
-      var selected  = Vector.empty[Player]
-      val completed = new PlayerSelectionSession(players => selected = players)
-      val selectionUI = RecordingSelection("selection", events)
+      val selected    = mockFunction[Vector[Player], Unit]
+      val completed   = new PlayerSelectionSession(selected)
+      val selectionUI = mock[PlayerSelection]
+      selected.expects(players).once()
+      inSequence {
+        (() => selectionUI.start()).expects().once()
+        (() => selectionUI.stop()).expects().once()
+      }
 
       completed.attach(selectionUI)
       completed.isCompleted shouldBe false
@@ -117,49 +84,47 @@ class GameApplicationSpec extends AnyWordSpec with Matchers:
       completed.submit(Vector.empty)
       completed.stop()
 
-      selected shouldBe players
       completed.isCompleted shouldBe true
       completed.isStopped shouldBe false
       completed.isTerminal shouldBe true
-      events.toVector shouldBe Vector("selection.start", "selection.stop")
 
-      val cancelledEvents = ArrayBuffer.empty[String]
-      val cancelled       = new PlayerSelectionSession(_ =>
-        fail("cancelled session must not submit")
-      )
-      cancelled.attach(RecordingSelection("cancelled", cancelledEvents))
+      val cancelledCallback = mockFunction[Vector[Player], Unit]
+      cancelledCallback.expects(*).never()
+      val cancelledUI = mock[PlayerSelection]
+      inSequence {
+        (() => cancelledUI.start()).expects().once()
+        (() => cancelledUI.stop()).expects().once()
+      }
+      val cancelled = new PlayerSelectionSession(cancelledCallback)
+      cancelled.attach(cancelledUI)
       cancelled.start()
       cancelled.stop()
       cancelled.submit(players)
 
       cancelled.isStopped shouldBe true
       cancelled.isCompleted shouldBe false
-      cancelledEvents.toVector shouldBe Vector(
-        "cancelled.start",
-        "cancelled.stop"
-      )
 
   "GameApplication" should:
     "stop the selection session when a selection UI exits" in:
-      val events                                = ArrayBuffer.empty[String]
+      val selection                            = mock[PlayerSelection]
       var submitPlayers: Vector[Player] => Unit = _ => ()
       var exitSelection: () => Unit             = () => ()
-      var gameFactoryCalls                      = 0
+      val gameUIs                               = mockFunction[Controller, Vector[GameUI]]
+      gameUIs.expects(*).never()
+      inSequence {
+        (() => selection.start()).expects().once()
+        (() => selection.stop()).expects().once()
+      }
 
       val application = new GameApplication(
         selectionUIFactories = (submit, onExit) =>
           submitPlayers = submit
           exitSelection = onExit
-          Vector(RecordingSelection("selection", events))
+          Vector(selection)
         ,
-        gameUIs = _ =>
-          gameFactoryCalls += 1
-          Vector.empty
+        gameUIs = gameUIs
       )
 
       application.start()
       exitSelection()
       submitPlayers(players)
-
-      events.toVector shouldBe Vector("selection.start", "selection.stop")
-      gameFactoryCalls shouldBe 0

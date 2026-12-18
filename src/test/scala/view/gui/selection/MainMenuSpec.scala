@@ -1,5 +1,6 @@
 package view.gui.selection
 
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.theme.GUITheme
@@ -8,13 +9,14 @@ import java.awt.{Component, Container, Dimension, Font, Window}
 import javax.swing.{JButton, JFrame, JLabel}
 import scala.swing.*
 
-class MainMenuSpec extends AnyWordSpec with Matchers:
+class MainMenuSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "The MainMenu" should:
 
     "display a New Game button" in:
-      var newGameStarted = false
-      val menu           = new MainMenu(() => newGameStarted = true)
+      val newGameStarted = mockFunction[Unit, Unit]
+      newGameStarted.expects(()).once()
+      val menu = new MainMenu(() => newGameStarted(()))
       menu.start()
 
       try
@@ -36,12 +38,12 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
           menu.exitButton.background shouldBe GUITheme.standard.secondary
           menu.newGameButton.peer.doClick()
         }
-        newGameStarted shouldBe true
       finally menu.stop()
 
     "display an Exit button" in:
-      var exited = false
-      val menu   = new MainMenu(() => (), () => exited = true)
+      val exited = mockFunction[Unit, Unit]
+      exited.expects(()).once()
+      val menu = new MainMenu(() => (), () => exited(()))
       menu.start()
 
       try
@@ -49,7 +51,6 @@ class MainMenuSpec extends AnyWordSpec with Matchers:
           menu.exitButton.text shouldBe "Exit"
           menu.exitButton.peer.doClick()
         }
-        exited shouldBe true
       finally menu.stop()
 
     "center the menu content horizontally and vertically" in:
