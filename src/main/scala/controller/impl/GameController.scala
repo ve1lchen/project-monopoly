@@ -77,9 +77,14 @@ private[controller] case class GameController(
     )
 
 private[controller] object GameController:
-  def apply(initialState: State)(using dice: Dice): GameController =
-    new GameController(initialState, dice, UndoHistory())
+  def apply(initialState: State)(using
+      dice: Dice,
+      undoHistoryFactory: () => UndoHistory
+  ): GameController =
+    new GameController(initialState, dice, undoHistoryFactory())
 
   @targetName("applyWithDice")
-  def apply(initialState: State, dice: Dice): GameController =
-    new GameController(initialState, dice, UndoHistory())
+  def apply(initialState: State, dice: Dice)(using
+      undoHistoryFactory: () => UndoHistory
+  ): GameController =
+    new GameController(initialState, dice, undoHistoryFactory())

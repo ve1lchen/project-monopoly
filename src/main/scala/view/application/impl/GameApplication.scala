@@ -1,8 +1,9 @@
 package view.application.impl
 
 import controller.Controller
-import model.dice.Dice
 import model.data.Player
+import model.dice.Dice
+import model.undo.UndoHistory
 import view.application.Application
 import view.{GameUI, PlayerSelection}
 
@@ -12,9 +13,10 @@ final private[application] class GameApplication(
     ],
     gameUIs: Controller => Vector[GameUI]
 )(using
-    dice: Dice
+    dice: Dice,
+    undoHistoryFactory: () => UndoHistory
 ) extends Application:
-  private val launcher = new GameLauncher(using dice)
+  private val launcher = new GameLauncher(using dice, undoHistoryFactory)
 
   private val selectionSession =
     new PlayerSelectionSession(startGame)

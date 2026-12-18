@@ -1,8 +1,9 @@
 package view.application
 
 import controller.Controller
-import model.dice.Dice
 import model.data.Player
+import model.dice.Dice
+import model.undo.UndoHistory
 import view.{GameUI, PlayerSelection}
 import view.application.impl.GameApplication
 
@@ -16,5 +17,11 @@ object Application:
         PlayerSelection
       ],
       gameUIs: Controller => Vector[GameUI]
-  )(using dice: Dice): Application =
-    GameApplication(selectionUIFactories, gameUIs)(using dice)
+  )(using
+      dice: Dice,
+      undoHistoryFactory: () => UndoHistory
+  ): Application =
+    GameApplication(selectionUIFactories, gameUIs)(using
+      dice,
+      undoHistoryFactory
+    )

@@ -23,8 +23,7 @@ final class ConsolePlayerSelection(
   ) =
     this(onPlayersSelected)(using
       gameSetup,
-      new ConsoleSelectionReader:
-        override def read(prompt: String): String = readInput(prompt)
+      (prompt: String) => readInput(prompt)
     )
 
   private val running                         = new AtomicBoolean(false)

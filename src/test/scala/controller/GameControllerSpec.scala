@@ -45,11 +45,17 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
   "A controller.GameController" should:
     "create a separate undo history for each controller" in:
       given Dice = FixedDice((2, 3))
+      var historiesCreated = 0
+      given undoHistoryFactory: Function0[UndoHistory] = () =>
+        historiesCreated += 1
+        UndoHistory()
       val state = State(
         Vector(Player("Alice"), Player("Renee"))
       )
       val first  = Controller(state)
       val second = Controller(state)
+
+      historiesCreated shouldBe 2
 
       first.rollDice()
       first.endTurn()
