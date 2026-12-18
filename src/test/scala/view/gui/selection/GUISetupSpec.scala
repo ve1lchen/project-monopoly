@@ -1,5 +1,7 @@
 package view.gui.selection
 
+import view.gui.selection.impl.*
+
 import model.data.Player
 import model.setup.GameSetup
 import org.scalamock.scalatest.MockFactory

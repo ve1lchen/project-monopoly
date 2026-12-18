@@ -1,8 +1,10 @@
 package view.gui.gameplay
 
+import view.gui.gameplay.impl.*
+
 import controller.ViewState
 import model.data.Player
-import model.state.GameState
+import model.state.State
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.theme.GUITheme
@@ -28,16 +30,16 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
         container.getComponents.toVector.flatMap(descendants)
       case _ => Vector.empty)
 
-  private def render(panel: PlayerPanel, state: GameState): Unit =
+  private def render(panel: PlayerPanel, state: State): Unit =
     panel.render(new ViewState:
-      override def gameState = state
+      override def gameState: State = state
       override def canUndo   = false
       override def canRedo   = false)
 
   "PlayerPanel" should:
     "show each player in order with the current player highlighted without a turn glyph" in:
       val panel = new PlayerPanel
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", money = 1200, position = 4, id = 0),
           Player("Renee", money = 900, position = 1, id = 1)
@@ -70,7 +72,7 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       val panel = new PlayerPanel
       render(
         panel,
-        GameState(
+        State(
           Vector.tabulate(4)(index =>
             Player(s"Player ${index + 1}", id = index)
           )
@@ -85,7 +87,7 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       val panel = new PlayerPanel
       render(
         panel,
-        GameState(
+        State(
           Vector(Player("Alice", id = 0), Player("Renee", id = 1)),
           currentPlayerIndex = 1
         )
@@ -112,8 +114,8 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       val panel = new PlayerPanel
       render(
         panel,
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       )
-      render(panel, GameState(Vector(Player("Charlie", position = 8, id = 2))))
+      render(panel, State(Vector(Player("Charlie", position = 8, id = 2))))
 
       labels(panel).map(_.getText) shouldBe Vector("Charlie — 1500 — Space 9")

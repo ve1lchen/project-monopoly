@@ -9,6 +9,7 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec

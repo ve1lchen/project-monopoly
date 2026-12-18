@@ -4,6 +4,7 @@ import model.data.Player
 import model.setup.GameSetup
 import view.gui.theme.GUITheme
 import view.{ManagedLifecycle, PlayerSelection}
+import view.gui.selection.impl.{ExclusiveScreenHost, GUISetup, MainMenu}
 
 final class GUIApplication(
     onPlayersSelected: Vector[Player] => Unit,

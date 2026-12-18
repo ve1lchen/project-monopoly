@@ -1,5 +1,7 @@
 package view.application
 
+import view.application.impl.*
+
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec

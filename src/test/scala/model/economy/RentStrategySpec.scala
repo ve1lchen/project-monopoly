@@ -5,6 +5,7 @@ import model.command.*
 import model.data.*
 import model.dice.*
 import model.economy.*
+import model.economy.impl.DefaultRentFunctions
 import model.economy.DevelopmentLevel.*
 import model.events.*
 import model.setup.*

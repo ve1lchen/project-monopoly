@@ -1,5 +1,5 @@
 import model.setup.GameSetup
-import view.application.GameApplication
+import view.application.Application
 import view.console.gameplay.ConsoleUI
 import view.console.selection.ConsolePlayerSelection
 import view.gui.gameplay.MonopolyGUI
@@ -13,7 +13,7 @@ object monopoly:
     val guiTheme: GUITheme = GUITheme.standard
 
     val application =
-      new GameApplication(
+      Application(
         selectionUIFactories = (submit, exit) =>
           Vector(
             new GUIApplication(

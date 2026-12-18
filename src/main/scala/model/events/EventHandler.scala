@@ -11,4 +11,4 @@ private[model] trait EventHandler:
 
 private[model] object EventHandler:
   def apply(): EventHandler =
-    EventHandlerChain
+    impl.EventHandlerChain

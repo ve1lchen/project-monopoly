@@ -24,4 +24,4 @@ object Controller:
       dice: Dice = Dice(),
       undoManager: UndoHistory = UndoHistory()
   ): Controller =
-    GameController(initialState, dice, undoManager)
+    impl.GameController(initialState, dice, undoManager)

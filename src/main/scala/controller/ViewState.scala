@@ -8,15 +8,9 @@ trait ViewState:
   def canRedo: Boolean
 
 private[controller] object ViewState:
-  private case class Snapshot(
-      gameState: State,
-      canUndo: Boolean,
-      canRedo: Boolean
-  ) extends ViewState
-
   def apply(
       gameState: State,
       canUndo: Boolean,
       canRedo: Boolean
   ): ViewState =
-    Snapshot(gameState, canUndo, canRedo)
+    impl.ViewStateSnapshot(gameState, canUndo, canRedo)

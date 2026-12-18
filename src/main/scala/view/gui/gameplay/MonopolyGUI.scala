@@ -2,8 +2,15 @@ package view.gui.gameplay
 
 import controller.Controller
 import view.*
-import view.gui.SwingWindow
+import view.gui.impl.SwingWindow
+import view.gui.gameplay.impl.{BoardPanel, GameActionPanel, PlayerPanel}
 import view.gui.theme.GUITheme
+import view.impl.{
+  CompositeRenderer,
+  GamePresenter,
+  PresentedGameUI,
+  SwingScheduler
+}
 
 import java.awt.Dimension
 import scala.swing.*

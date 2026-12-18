@@ -8,6 +8,7 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.turn.*
 import model.undo.*
 
@@ -124,7 +125,7 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
   "Turn management after bankruptcy" should:
 
     "skip a bankrupt player" in:
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", id = 1),
           Player("Bob", id = 2, isBankrupt = true),
@@ -138,7 +139,7 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
       result.getCurrentPlayer.name shouldBe "Charlie"
 
     "skip multiple bankrupt players" in:
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", id = 1),
           Player("Bob", id = 2, isBankrupt = true),
@@ -150,7 +151,7 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
       state.nextTurn(false).currentPlayerIndex shouldBe 3
 
     "wrap around and skip bankrupt players" in:
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", id = 1, isBankrupt = true),
           Player("Bob", id = 2),
@@ -162,7 +163,7 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
       state.nextTurn(false).currentPlayerIndex shouldBe 1
 
     "not grant an extra turn to a bankrupt player" in:
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", id = 1, isBankrupt = true),
           Player("Bob", id = 2),
@@ -185,7 +186,7 @@ class BankruptcySpec extends AnyWordSpec with Matchers:
       state.nextTurn(true) shouldBe state
 
     "reset the turn state after skipping a bankrupt player" in:
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", id = 1),
           Player("Bob", id = 2, isBankrupt = true),

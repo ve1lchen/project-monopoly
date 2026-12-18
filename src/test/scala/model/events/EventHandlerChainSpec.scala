@@ -2,7 +2,9 @@ package model.events
 
 import model.board.{Board, ChestField, StartField}
 import model.data.Player
-import model.state.{GameState, State}
+import model.events.impl.EventHandlerChain
+import model.state.State
+import model.state.impl.GameState
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -46,7 +48,7 @@ class EventHandlerChainSpec extends AnyWordSpec with Matchers with MockFactory:
 
     "be injectable into game state" in:
       val injectedHandler = mock[EventHandler]
-      val gameState = GameState(
+      val gameState       = State(
         players = Vector(Player("Alice", id = 1)),
         board = Board(Vector(StartField(1), ChestField))
       )

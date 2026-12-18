@@ -1,5 +1,7 @@
 package view.gui.gameplay
 
+import view.gui.gameplay.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -23,7 +25,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private def newController(): Controller =
     Controller(
-      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       FixedDice((2, 3))
     )
 

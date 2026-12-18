@@ -1,5 +1,7 @@
 package view.gui.selection
 
+import view.gui.selection.impl.*
+
 import model.setup.GameSetup
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
@@ -46,7 +48,7 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       application.setup.playerNamePanel.component.background shouldBe surface
 
     "switch between menu and setup and invoke the exit callback" in:
-      val exited      = mockFunction[Unit, Unit]
+      val exited = mockFunction[Unit, Unit]
       exited.expects(()).once()
       val application = new GUIApplication(
         _ => (),

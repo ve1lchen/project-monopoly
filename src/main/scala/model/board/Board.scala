@@ -23,6 +23,4 @@ trait Board:
 
 object Board:
   def apply(fields: Vector[Field]): Board =
-    GameBoard(fields)
-
-private[board] case class GameBoard(fields: Vector[Field]) extends Board
+    impl.GameBoard(fields)

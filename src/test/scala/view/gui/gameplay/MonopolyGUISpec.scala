@@ -2,7 +2,7 @@ package view.gui.gameplay
 
 import controller.Controller
 import model.data.Player
-import model.state.GameState
+import model.state.State
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.DelegatingGUITheme
@@ -18,7 +18,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
     "apply an injected theme throughout the gameplay window" in:
       val background = new java.awt.Color(1, 2, 3)
       val gui        = MonopolyGUI(
-        Controller(GameState(Vector(Player("Alice", id = 0)))),
+        Controller(State(Vector(Player("Alice", id = 0)))),
         new DelegatingGUITheme(background)
       )
 
@@ -29,7 +29,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
     "show the game window with its title and configured size" in:
       val gui = MonopolyGUI(
         Controller(
-          GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+          State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
         )
       )
       gui.start()
@@ -50,7 +50,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
 
     "show the complete standard board at the default window size" in:
       val gui = MonopolyGUI(
-        Controller(GameState(Vector(Player("Alice", id = 0))))
+        Controller(State(Vector(Player("Alice", id = 0))))
       )
       gui.start()
 
@@ -78,7 +78,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
         val players = Vector.tabulate(playerCount)(index =>
           Player(s"Player ${index + 1}", id = index)
         )
-        val gui = MonopolyGUI(Controller(GameState(players)))
+        val gui = MonopolyGUI(Controller(State(players)))
         gui.start()
 
         try
@@ -101,7 +101,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
     "show every player row and action within the minimum-size window" in:
       val players =
         Vector.tabulate(4)(index => Player(s"Player ${index + 1}", id = index))
-      val gui = MonopolyGUI(Controller(GameState(players)))
+      val gui = MonopolyGUI(Controller(State(players)))
       gui.start()
 
       try

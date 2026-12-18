@@ -2,6 +2,8 @@ package view.console.gameplay
 
 import controller.Controller
 import view.*
+import view.console.gameplay.impl.{ConsoleInput, ConsoleRenderer}
+import view.impl.{GamePresenter, PresentedGameUI}
 
 final class ConsoleUI(
     controller: Controller

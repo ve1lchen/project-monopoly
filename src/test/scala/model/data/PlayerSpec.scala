@@ -3,6 +3,7 @@ package model.data
 import model.board.*
 import model.command.*
 import model.data.*
+import model.data.impl.GamePlayer
 import model.dice.*
 import model.economy.*
 import model.events.*

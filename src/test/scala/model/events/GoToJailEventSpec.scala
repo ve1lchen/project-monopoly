@@ -8,10 +8,11 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.turn.*
 import model.undo.*
 
-import model.events.GoToJailHandler
+import model.events.impl.GoToJailHandler
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 

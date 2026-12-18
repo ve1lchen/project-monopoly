@@ -1,5 +1,7 @@
 package view.console.gameplay
 
+import view.console.gameplay.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -24,7 +26,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private def newController(): Controller =
     Controller(
-      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       new FixedDice((2, 3))
     )
 
@@ -33,7 +35,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
     (() => controller.getState)
       .expects()
       .returning(
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       )
       .anyNumberOfTimes()
     controller

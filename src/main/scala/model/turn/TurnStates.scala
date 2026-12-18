@@ -1,6 +1,7 @@
 package model.turn
 
 import model.state.State
+import model.turn.TurnState
 
 private[model] object AwaitingRollState extends TurnState:
 

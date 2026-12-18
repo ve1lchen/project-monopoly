@@ -1,8 +1,10 @@
 package view.application
 
+import view.application.impl.*
+
 import controller.Controller
 import model.data.Player
-import model.state.GameState
+import model.state.State
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -48,7 +50,7 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "GameSession" should:
     "stop each attached game UI when the session stops" in:
-      val session = new GameSession(Controller(GameState(players)))
+      val session     = new GameSession(Controller(State(players)))
       val consoleGame = mock[GameUI]
       val swingGame   = mock[GameUI]
       inSequence {
@@ -106,10 +108,10 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "GameApplication" should:
     "stop the selection session when a selection UI exits" in:
-      val selection                            = mock[PlayerSelection]
+      val selection                             = mock[PlayerSelection]
       var submitPlayers: Vector[Player] => Unit = _ => ()
       var exitSelection: () => Unit             = () => ()
-      val gameUIs                               = mockFunction[Controller, Vector[GameUI]]
+      val gameUIs = mockFunction[Controller, Vector[GameUI]]
       gameUIs.expects(*).never()
       inSequence {
         (() => selection.start()).expects().once()

@@ -1,0 +1,76 @@
+package controller.impl
+
+import controller.{Controller, Observable, ViewState}
+import model.command.{
+  BuyPropertyCommand,
+  EndTurnCommand,
+  GameCommand,
+  RollDiceCommand
+}
+import model.data.ResultStatus
+import model.dice.Dice
+import model.state.State
+import model.undo.UndoHistory
+
+private[controller] case class GameController(
+    protected val initialState: State,
+    override val dice: Dice = Dice(),
+    protected val undoManager: UndoHistory = UndoHistory()
+) extends Controller
+    with Observable:
+
+  private var state: State = initialState
+
+  /** Returns the current game state. */
+  override def getState: State =
+    synchronized:
+      state
+
+  private def updateState(newState: State): Unit =
+    state = newState
+    notifyObservers()
+
+  /** Executes a command and refreshes all registered observers. Synchronization
+    * prevents concurrent GUI and TUI actions.
+    */
+  private def executeCommand(
+      command: GameCommand
+  ): Option[State] = synchronized:
+    undoManager
+      .doStep(command, state)
+      .map: newState =>
+        state = newState
+        notifyObservers()
+        newState
+
+  override def rollDice(): Unit =
+    executeCommand(RollDiceCommand(dice))
+
+  override def endTurn(): Unit =
+    executeCommand(EndTurnCommand())
+
+  override def buyProperty(): ResultStatus =
+    val command = BuyPropertyCommand()
+    executeCommand(command)
+    command.getResult
+
+  /** Undoes the latest permitted command. */
+  override def undo(): Unit = synchronized:
+    undoManager.undoStep().foreach(updateState)
+
+  override def canUndo: Boolean = synchronized:
+    undoManager.canUndo
+
+  /** Restores the most recently undone command. */
+  override def redo(): Unit = synchronized:
+    undoManager.redoStep().foreach(updateState)
+
+  override def canRedo: Boolean = synchronized:
+    undoManager.canRedo
+
+  override def getViewState: ViewState = synchronized:
+    ViewState(
+      gameState = state,
+      canUndo = undoManager.canUndo,
+      canRedo = undoManager.canRedo
+    )

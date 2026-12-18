@@ -1,10 +1,11 @@
 package model.state
 
-import model.board.{Board, Field}
+import model.board.{Board, Field, StandardBoard}
 import model.data.{Player, ResultStatus}
 import model.economy.{DevelopmentLevel, RentContext}
 import model.events.EventHandler
 import model.turn.TurnState
+import model.turn.AwaitingRollState
 
 trait State:
   def players: Vector[Player]
@@ -50,3 +51,25 @@ trait State:
       playerId: Int,
       creditorId: Option[Int]
   ): State
+
+object State:
+  def apply(
+      players: Vector[Player],
+      currentPlayerIndex: Int = 0,
+      isGameOver: Boolean = false,
+      propertyMap: Map[Int, Int] = Map.empty,
+      levels: Map[Int, DevelopmentLevel] = Map.empty,
+      board: Board = StandardBoard,
+      lastRoll: Option[(Int, (Int, Int))] = None,
+      turnState: TurnState = AwaitingRollState
+  ): State =
+    impl.GameState(
+      players,
+      currentPlayerIndex,
+      isGameOver,
+      propertyMap,
+      levels,
+      board,
+      lastRoll,
+      turnState
+    )
