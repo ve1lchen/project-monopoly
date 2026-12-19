@@ -1,5 +1,8 @@
 package view.gui.gameplay
 
+import configuration.DefaultConfiguration.given
+import view.gui.gameplay.impl.*
+
 import controller.ViewState
 import model.board.*
 import model.command.*
@@ -9,6 +12,7 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.turn.*
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
@@ -47,16 +51,16 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       Vector((0, last)) ++
       (1 until last).map(row => (row, last))
 
-  private def viewState(state: GameState): ViewState =
+  private def viewState(state: State): ViewState =
     new ViewState:
-      override def gameState = state
-      override def canUndo   = false
-      override def canRedo   = false
+      override def gameState: State = state
+      override def canUndo          = false
+      override def canRedo          = false
 
   "BoardPanel" should:
     "place all 40 board tiles at the correct corners and edges" in:
       val panel = new BoardPanel
-      panel.render(viewState(GameState(Vector(Player("Alice", id = 0)))))
+      panel.render(viewState(State(Vector(Player("Alice", id = 0)))))
 
       grid(panel).contents should have size 121
       buttonAt(panel, 11, 10, 10).text should include(StandardBoard.get(0).name)

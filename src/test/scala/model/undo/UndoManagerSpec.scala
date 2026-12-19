@@ -3,18 +3,19 @@ package model.undo
 import model.command.*
 import model.state.*
 import model.undo.*
+import model.undo.impl.UndoManager
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class UndoManagerSpec extends AnyWordSpec with Matchers with MockFactory:
 
-  private val initialState: State = GameState(Vector.empty)
+  private val initialState: State = State(Vector.empty)
 
   private def createCommand(
-      executeResult: Option[State] = Some(GameState(Vector.empty)),
-      undoResult: Option[State] = Some(GameState(Vector.empty)),
-      redoResult: Option[State] = Some(GameState(Vector.empty)),
+      executeResult: Option[State] = Some(State(Vector.empty)),
+      undoResult: Option[State] = Some(State(Vector.empty)),
+      redoResult: Option[State] = Some(State(Vector.empty)),
       changed: Boolean = true,
       undoable: Boolean = true,
       onExecute: () => Unit = () => (),
@@ -22,18 +23,27 @@ class UndoManagerSpec extends AnyWordSpec with Matchers with MockFactory:
       onRedo: () => Unit = () => ()
   ): GameCommand =
     val command = mock[GameCommand]
-    command.execute.expects(*).onCall { _ =>
+    command.execute
+      .expects(*)
+      .onCall { _ =>
         onExecute()
         executeResult
-      }.anyNumberOfTimes()
-    (() => command.undo()).expects().onCall { () =>
+      }
+      .anyNumberOfTimes()
+    (() => command.undo())
+      .expects()
+      .onCall { () =>
         onUndo()
         undoResult
-      }.anyNumberOfTimes()
-    (() => command.redo()).expects().onCall { () =>
+      }
+      .anyNumberOfTimes()
+    (() => command.redo())
+      .expects()
+      .onCall { () =>
         onRedo()
         redoResult
-      }.anyNumberOfTimes()
+      }
+      .anyNumberOfTimes()
     (() => command.hasChanged).expects().returning(changed).anyNumberOfTimes()
     (() => command.isUndoable).expects().returning(undoable).anyNumberOfTimes()
 
@@ -54,7 +64,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers with MockFactory:
 
     "return the updated game state after successful execution" in:
       val manager      = new UndoManager
-      val updatedState = GameState(Vector.empty)
+      val updatedState = State(Vector.empty)
 
       val command = createCommand(
         executeResult = Some(updatedState)

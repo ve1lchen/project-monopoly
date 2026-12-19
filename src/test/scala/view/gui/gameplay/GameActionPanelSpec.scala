@@ -1,5 +1,8 @@
 package view.gui.gameplay
 
+import configuration.DefaultConfiguration.given
+import view.gui.gameplay.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -20,10 +23,11 @@ import view.{Command, CommandHandler}
 import java.awt.Dimension
 
 class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newController(): Controller =
     Controller(
-      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       FixedDice((2, 3))
     )
 

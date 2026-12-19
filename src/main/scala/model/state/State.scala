@@ -1,10 +1,11 @@
 package model.state
 
-import model.board.{Board, Field}
+import model.board.{Board, Field, StandardBoard}
 import model.data.{Player, ResultStatus}
 import model.economy.{DevelopmentLevel, RentContext}
 import model.events.EventHandler
 import model.turn.TurnState
+import model.turn.AwaitingRollState
 
 trait State:
   def players: Vector[Player]
@@ -20,12 +21,9 @@ trait State:
   private[model] def checkGameOver: State
   private[model] def nextTurn(isDouble: Boolean): State
   private[model] def undoNextTurn(isDouble: Boolean): State
-  private[model] def movePlayer(rolled: (Int, Int)): State =
-    movePlayer(rolled, EventHandler())
   private[model] def movePlayer(
-      rolled: (Int, Int),
-      eventHandler: EventHandler
-  ): State
+      rolled: (Int, Int)
+  )(using eventHandler: EventHandler): State
   private[model] def undoMovePlayer(diceRoll: (Int, Int)): State
   private[model] def buyProperty(
       playerIndex: Int = currentPlayerIndex,
@@ -50,3 +48,38 @@ trait State:
       playerId: Int,
       creditorId: Option[Int]
   ): State
+
+object State:
+  type Factory = (
+      Vector[Player],
+      Int,
+      Boolean,
+      Map[Int, Int],
+      Map[Int, DevelopmentLevel],
+      Board,
+      Option[(Int, (Int, Int))],
+      TurnState
+  ) => State
+
+  val defaultTurnState: TurnState = AwaitingRollState
+
+  def apply(
+      players: Vector[Player],
+      currentPlayerIndex: Int = 0,
+      isGameOver: Boolean = false,
+      propertyMap: Map[Int, Int] = Map.empty,
+      levels: Map[Int, DevelopmentLevel] = Map.empty,
+      board: Board = StandardBoard,
+      lastRoll: Option[(Int, (Int, Int))] = None,
+      turnState: TurnState = AwaitingRollState
+  ): State =
+    impl.GameState(
+      players,
+      currentPlayerIndex,
+      isGameOver,
+      propertyMap,
+      levels,
+      board,
+      lastRoll,
+      turnState
+    )

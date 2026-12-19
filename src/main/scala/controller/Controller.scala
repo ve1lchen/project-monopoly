@@ -3,8 +3,10 @@ package controller
 import controller.ViewState
 import model.data.ResultStatus
 import model.dice.Dice
+import model.events.EventHandler
 import model.state.State
 import model.undo.UndoHistory
+import scala.annotation.targetName
 
 trait Controller extends Observable:
   def dice: Dice
@@ -19,9 +21,50 @@ trait Controller extends Observable:
   def getViewState: ViewState
 
 object Controller:
+  type Factory = (State, Dice, UndoHistory, EventHandler) => Controller
+
+  def apply(initialState: State)(using
+      dice: Dice,
+      undoHistoryFactory: UndoHistory.Factory,
+      eventHandler: EventHandler
+  ): Controller =
+    impl.GameController(
+      initialState,
+      dice,
+      undoHistoryFactory(),
+      eventHandler
+    )
+
+  @targetName("applyWithDice")
+  def apply(initialState: State, dice: Dice)(using
+      undoHistoryFactory: UndoHistory.Factory,
+      eventHandler: EventHandler
+  ): Controller =
+    impl.GameController(
+      initialState,
+      dice,
+      undoHistoryFactory(),
+      eventHandler
+    )
+
+  def apply(initialState: State, undoManager: UndoHistory)(using
+      dice: Dice,
+      eventHandler: EventHandler
+  ): Controller =
+    impl.GameController(initialState, dice, undoManager, eventHandler)
+
+  @targetName("applyWithUndoHistoryAndEventHandler")
   def apply(
       initialState: State,
-      dice: Dice = Dice(),
-      undoManager: UndoHistory = UndoHistory()
+      dice: Dice,
+      undo: UndoHistory
+  )(using eventHandler: EventHandler): Controller =
+    impl.GameController(initialState, dice, undo, eventHandler)
+
+  def apply(
+      initialState: State,
+      dice: Dice,
+      undo: UndoHistory,
+      eventHandler: EventHandler
   ): Controller =
-    GameController(initialState, dice, undoManager)
+    impl.GameController(initialState, dice, undo, eventHandler)

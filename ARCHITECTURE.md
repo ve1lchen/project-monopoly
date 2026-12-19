@@ -16,53 +16,57 @@ flowchart LR
         Main["«component»<br/>monopoly.main"]
     end
 
+    subgraph ConfigurationGroup["configuration"]
+        Configuration["«component»<br/>DefaultConfiguration<br/>root and component factory defaults"]
+    end
+
     subgraph AppGroup["view.application — application components"]
-        App["«component»<br/>GameApplication<br/>public entry point"]
-        SelectionSession["PlayerSelectionSession"]
-        Launcher["GameLauncher"]
-        GameSession["GameSession"]
-        ManagedSession["ManagedSession"]
+        App["«component»<br/>Application contract<br/>GameApplication implementation"]
+        SelectionSession["view.application.impl.PlayerSelectionSession"]
+        Launcher["view.application.impl.GameLauncher"]
+        GameSession["view.application.impl.GameSession"]
+        ManagedSession["view.application.impl.ManagedSession"]
     end
     subgraph ConsoleSelectGroup["view.console.selection"]
         ConsoleSelect["«component»<br/>ConsolePlayerSelection<br/>public selection root"]
     end
     subgraph GUIAppGroup["view.gui.selection"]
         GUIApp["«component»<br/>GUIApplication<br/>public selection root"]
-        ScreenHost["ExclusiveScreenHost"]
-        Menu["MainMenu"]
-        Setup["GUISetup"]
-        Names["PlayerNamePanel"]
+        ScreenHost["view.gui.selection.impl.ExclusiveScreenHost"]
+        Menu["view.gui.selection.impl.MainMenu"]
+        Setup["view.gui.selection.impl.GUISetup"]
+        Names["view.gui.selection.impl.PlayerNamePanel"]
     end
     subgraph ConsoleUIGroup["view.console.gameplay"]
         ConsoleUI["«component»<br/>ConsoleUI<br/>public gameplay root"]
         ConsoleTree["ConsoleUI-owned lifecycle composite"]
-        Input["ConsoleInput"]
-        Parser["ConsoleCommandParser"]
-        ConsoleRenderer["ConsoleRenderer"]
+        Input["view.console.gameplay.impl.ConsoleInput"]
+        Parser["view.console.gameplay.impl.ConsoleCommandParser"]
+        ConsoleRenderer["view.console.gameplay.impl.ConsoleRenderer"]
     end
     subgraph SwingUIGroup["view.gui.gameplay"]
         SwingUI["«component»<br/>MonopolyGUI<br/>public gameplay root"]
         SwingTree["MonopolyGUI-owned lifecycle composite"]
-        BoardPanel["BoardPanel"]
-        PlayerPanel["PlayerPanel"]
-        Actions["GameActionPanel"]
+        BoardPanel["view.gui.gameplay.impl.BoardPanel"]
+        PlayerPanel["view.gui.gameplay.impl.PlayerPanel"]
+        Actions["view.gui.gameplay.impl.GameActionPanel"]
     end
     subgraph GuiInfrastructureGroup["view.gui — shared GUI infrastructure"]
         GuiInfrastructure["«component»<br/>view.gui"]
-        SwingWindow["SwingWindow"]
+        SwingWindow["view.gui.impl.SwingWindow"]
     end
     subgraph GUIThemeGroup["view.gui.theme — GUITheme styling component"]
         GUITheme["«component»<br/>GUITheme companion<br/>standard theme factory"]
         GUIThemeAPI(("«interface»<br/>GUITheme<br/>public theme contract"))
-        StandardGUITheme["view.gui.theme.StandardGUITheme<br/>private[theme] implementation"]
+        StandardGUITheme["view.gui.theme.impl.StandardGUITheme<br/>private[theme] implementation"]
     end
     subgraph ViewInfrastructureGroup["view — shared contracts and infrastructure"]
         ViewInfrastructure["«component»<br/>view"]
-        Lifecycle["ManagedLifecycle / CompositeLifecycle"]
-        PresentedUI["PresentedGameUI"]
-        Composite["CompositeRenderer"]
-        Presenter["GamePresenter / UiScheduler"]
-        CommandAdapter["ControllerCommandAdapter"]
+        Lifecycle["view.impl.ManagedLifecycle / CompositeLifecycle"]
+        PresentedUI["view.impl.PresentedGameUI"]
+        Composite["view.impl.CompositeRenderer"]
+        Presenter["view.impl.GamePresenter / UiScheduler"]
+        CommandAdapter["view.impl.ControllerCommandAdapter"]
         CommandHandlerAPI(("«interface»<br/>CommandHandler<br/>private[view]"))
         CommandAPI(("«interface»<br/>Command<br/>private[view]"))
         StateRendererAPI(("«interface»<br/>StateRenderer<br/>private[view]"))
@@ -71,45 +75,45 @@ flowchart LR
     ViewState(("«interface»<br/>controller.ViewState"))
 
     subgraph GameControllerGroup["controller — implementation component"]
-        GameController["«component»<br/>GameController"]
+        GameController["«component»<br/>controller.impl.GameController<br/>private[controller] implementation"]
         ObservableAPI(("«interface»<br/>Observable<br/>private[controller]"))
-        ViewStateSnapshot["ViewState.Snapshot<br/>private[controller]"]
+        ViewStateSnapshot["controller.impl.ViewStateSnapshot<br/>private[controller]"]
     end
 
     subgraph GameSetupGroup["model.setup"]
-        GameSetup["«component»<br/>model.setup<br/>DefaultGameSetup (private[setup])"]
+        GameSetup["«component»<br/>model.setup<br/>impl.DefaultGameSetup (private[setup])"]
         GameSetupAPI(("«interface»<br/>GameSetup"))
     end
     subgraph GameStateGroup["model.state"]
-        GameState["«component»<br/>model.state<br/>GameState"]
+        GameState["«component»<br/>model.state<br/>impl.GameState (selected by State.apply)"]
         StateAPI(("«interface»<br/>State"))
     end
     subgraph GameDataGroup["model.data"]
         GameData["«component»<br/>model.data"]
-        PlayerData["Player"]
+        PlayerData["Player / impl.GamePlayer (private[data] implementation)"]
         ResultStatusType["«enumeration»<br/>ResultStatus"]
     end
     subgraph BoardModelGroup["model.board"]
-        BoardModel["«component»<br/>model.board<br/>Board / StandardBoard / GameBoard (private[board]) / field variants"]
+        BoardModel["«component»<br/>model.board<br/>Board / impl.StandardBoard / impl.GameBoard (private[board]) / field variants"]
     end
     subgraph TurnRulesGroup["model.turn"]
-        TurnRules["«component»<br/>model.turn<br/>TurnState / AwaitingRollState (private[model]) / AwaitingActionState (private[model])"]
+        TurnRules["«component»<br/>model.turn<br/>TurnState / impl.AwaitingRollState / impl.AwaitingActionState (private[model])"]
     end
     subgraph EventHandlersGroup["model.events"]
-        EventHandlers["«component»<br/>model.events<br/>EventHandlerChain / standard singleton / concrete handlers"]
+        EventHandlers["«component»<br/>model.events<br/>impl.EventHandlerChain / standard singleton / concrete handlers"]
     end
     subgraph EconomyGroup["model.economy"]
-        Economy["«component»<br/>model.economy<br/>MoneyCalculator / RentContext / RentStrategy"]
+        Economy["«component»<br/>model.economy<br/>impl.MoneyCalculator / RentContext / RentStrategy"]
     end
     subgraph ModelCommandsGroup["model.command"]
-        ModelCommands["«component»<br/>model.command<br/>GameCommand / SnapshotCommand / roll, buy, end-turn"]
+        ModelCommands["«component»<br/>model.command<br/>GameCommand / SnapshotCommand / RollDiceCommand / BuyPropertyCommand / EndTurnCommand"]
     end
     subgraph UndoManagerGroup["model.undo"]
-        UndoManager["«component»<br/>model.undo<br/>UndoManager implementation"]
+        UndoManager["«component»<br/>model.undo<br/>impl.UndoManager"]
         UndoHistoryAPI(("«interface»<br/>UndoHistory"))
     end
     subgraph DiceProvidersGroup["model.dice"]
-        DiceProviders["«component»<br/>model.dice<br/>RandomDice (private[dice]) / FixedDice"]
+        DiceProviders["«component»<br/>model.dice<br/>impl.RandomDice (private[dice]) / FixedDice"]
         DiceAPI(("«interface»<br/>Dice"))
     end
 
@@ -118,13 +122,26 @@ flowchart LR
     LifecycleAPI(("«interface»<br/>Lifecycle"))
     ControllerAPI(("«interface»<br/>controller.Controller"))
     ObserverAPI(("«interface»<br/>controller.Observer"))
-    EventHandlerAPI(("«interface»<br/>EventHandler<br/>private[model]"))
+    EventHandlerAPI(("«interface»<br/>model.events.EventHandler"))
 
     Main --> App
+    Main -. "imports configured defaults" .-> Configuration
+    Configuration -. "application and root factories / component references" .-> App
+    Configuration -. "configured EventHandler.Factory" .-> EventHandlerAPI
+    Configuration -. "configured Dice.Factory" .-> DiceAPI
+    Configuration -. "configured UndoHistory.Factory" .-> UndoHistoryAPI
+    Configuration -. "configured GameSetup and Player.Factory" .-> GameSetupAPI
+    Configuration -. "Board.Layout and Board.Factory" .-> BoardModel
+    Configuration -. "configured State.Factory" .-> StateAPI
+    Configuration -. "configured Controller.Factory" .-> ControllerAPI
     App --> SelectionSession
     App --> Launcher
+    Launcher -. "creates per-game Dice" .-> DiceAPI
+    Launcher -. "invokes configured EventHandler.Factory" .-> EventHandlerAPI
+    Launcher -. "creates per-game undo history" .-> UndoHistoryAPI
     Launcher --> GameSession
-    Launcher --> GameController
+    Launcher -. "creates state through State.Factory" .-> StateAPI
+    Launcher -. "passes state, Dice, history, and handler to Controller.Factory" .-> ControllerAPI
     SelectionSession -. "extends" .-> ManagedSession
     GameSession -. "extends" .-> ManagedSession
     ManagedSession -. "manages" .-> PlayerSelectionAPI
@@ -136,8 +153,9 @@ flowchart LR
     PlayerSelectionAPI -. "provided by" .-> ConsoleSelect
     PlayerSelectionAPI -. "provided by" .-> GUIApp
     App -. "wires selection roots" .-> PlayerSelectionAPI
-    App -. "creates and injects" .-> GameSetupAPI
-    Main -. "injects shared GUI theme" .-> GUIThemeAPI
+    Configuration -. "supplies shared GUI theme" .-> GUIThemeAPI
+    Configuration -. "supplies configured reader and scheduler" .-> ConsoleUI
+    Configuration -. "supplies configured scheduler" .-> SwingUI
     ConsoleSelect -. "uses" .-> GameSetupAPI
     Setup -. "uses" .-> GameSetupAPI
     GameSetupAPI -. "provided by" .-> GameSetup
@@ -210,10 +228,12 @@ flowchart LR
     GameController --> ModelCommands
     GameController -. "requires" .-> UndoHistoryAPI
     GameController -. "requires" .-> DiceAPI
+    GameController -. "retains supplied handler" .-> EventHandlerAPI
     DiceProviders -. "provides" .-> DiceAPI
     GameController -. "uses" .-> StateAPI
     ModelCommands -. "uses" .-> StateAPI
-    Launcher -. "constructs" .-> GameState
+    Launcher -. "uses configured State.Factory" .-> StateAPI
+    Launcher -. "uses Board.Factory and Board.Layout" .-> BoardModel
     GameState -. "implements" .-> StateAPI
     EventHandlers -. "provides" .-> EventHandlerAPI
     GameState -. "uses" .-> EventHandlerAPI
@@ -279,50 +299,88 @@ mutable presenter. Public contracts remain visible at the component boundaries,
 while package-internal contracts such as `StateRenderer` and `Observable` are
 grouped with their owning component.
 
+Concrete component implementations and internal helpers live in an `impl`
+subpackage beneath their owning package and remain package-scoped wherever
+possible. Public contracts remain in their owning packages, and companion
+objects such as `Controller`, `State`, `Board`, and `Player` keep responsibility
+for constructing their implementations. `DefaultConfiguration` is imported by
+`monopoly.scala`, supplies the selection/gameplay root factories and existing
+collaborator defaults, and provides replaceable callback defaults for those
+public component factories. Its `Application.Factory` assembles the configured
+roots and runtime dependencies, and `monopoly.scala` invokes that factory to
+start the application. The default selection roots use the configured
+`GameSetup`, which creates players through `Player.Factory`; application-level
+local givens can substitute alternatives without exposing implementation
+classes or making lower-level model packages depend on configuration.
+The default selection-root order is `GUIApplication`, then
+`ConsolePlayerSelection`; gameplay-root order is `ConsoleUI`, then
+`MonopolyGUI`.
+`Application.SelectionUIFactory` and `Application.GameUIFactory` name the two
+root callback contracts. The configured gameplay factory resolves
+`ConsoleInputReader`, `ConsolePresenterScheduler`, `GUITheme`, and
+`SwingPresenterScheduler` contextually and passes them to the console and GUI
+roots, so application-level overrides reach both implementations.
+`UndoHistory.Factory` creates a fresh mutable history for each game, and
+`Dice.Factory` creates a fresh `Dice` for each game launch; the default factory
+delegates to `Dice.apply`. `EventHandler.Factory` is evaluated during game
+startup, and the resulting `EventHandler` instance is passed to the controller
+for roll processing. The standard factory returns the model event component's
+shared chain singleton. Every `Controller.apply` construction path requires an
+explicit `EventHandler` rather than selecting one implicitly.
+
 `view.application` is the application component package. Its public composition
-entry point is `GameApplication`; `GameLauncher`, `GameSession`,
-`PlayerSelectionSession`, and `ManagedSession` are implementation details scoped
-to the `view` tree. `GameApplication` wires selection and gameplay roots to their
-respective sessions; multiple implementations of each role can be attached at
-once. `GameLauncher` creates controllers through `Controller.apply`, which
-returns the public `controller.Controller` contract while hiding the
-package-private `GameController` implementation. `GameSession` supplies that
-contract to game UI factories. `Controller` extends
+contract is `Application`; `GameApplication`, `GameLauncher`, `GameSession`,
+`PlayerSelectionSession`, and `ManagedSession` are package-scoped implementation
+details in `view.application.impl`. `GameApplication` wires selection and
+gameplay roots to their respective sessions; multiple implementations of each
+role can be attached at once. `GameLauncher` uses the configured `State`,
+`Board`, and `Controller` factory callbacks, using the configured board layout
+(defaulting to `StandardBoard.fields`) independently of `Board.Factory`, and
+invokes the Dice, undo-history, and event-handler factories for each launch.
+`GameSession` supplies the public
+controller contract to game UI factories. `Controller` extends
 the `private[controller]` `Observable` support, which supplies observer
 registration operations; `Observer` is a public contract. `GameController` is
 the implementation component for state and command coordination, and creates
-the private concrete snapshot returned through the public `ViewState` contract.
+the private `controller.impl.ViewStateSnapshot` returned through the public
+`ViewState` contract.
 
 The public adapter roots are `view.console.selection.ConsolePlayerSelection`,
 `view.console.gameplay.ConsoleUI`, `view.gui.selection.GUIApplication`, and
 `view.gui.gameplay.MonopolyGUI`. Their shared public role contracts are
 `Lifecycle`, `PlayerSelection`, and `GameUI`; `controller.ViewState` is also
-public because the controller returns it. `CommandHandler`, `StateRenderer`,
-presenters, renderers, and lifecycle implementations are `private[view]`, remaining
-available to the console and GUI adapters without being exported as application
-APIs. Console input and GUI actions dispatch all user-issued gameplay commands
-through `CommandHandler` and `ControllerCommandAdapter`; presenters separately
-observe the controller and render the `ViewState` contract. `State` is the model
-contract for game state, implemented currently by `GameState`, which depends on board/field,
+public because the controller returns it. `Command`, `CommandHandler`,
+`StateRenderer`, presenters, renderers, and lifecycle implementations are
+view-internal, remaining available to the console and GUI adapters without
+being exported as application APIs. Console input and GUI actions dispatch all
+user-issued gameplay commands through `CommandHandler` and the internal
+`view.impl.ControllerCommandAdapter`; presenters separately observe the
+controller and render the `ViewState` contract. `State` is the model
+contract for game state, implemented currently by `model.state.impl.GameState`, which depends on board/field,
 turn-state, event, and money/rent behavior. `GameController` works with the
 `State` contract while coordinating model commands, undo/redo, and dice through
-the `UndoHistory` contract. State transitions and mutation helpers, the
-`EventHandler` contract, and selected rent-calculation helpers are
-`private[model]`; `EventHandlerChain` and the concrete event handlers are
-`private[events]`. The controller uses the public state queries and
-delegates gameplay changes through model commands rather than calling those
-internals directly. `State.movePlayer(rolled)` uses `EventHandler.apply()` to
-obtain the standard handler singleton, while its handler-accepting overload
-allows event dispatch to be injected. `GameState` applies the supplied handler
-to each event collected during movement; the chain returns the first handled
-state, and leaves an event unchanged when no handler handles it. The standard
-chain processes money, chest, chance, and go-to-jail events in that order.
+the `UndoHistory` contract. State transitions and mutation helpers and selected
+rent-calculation helpers are `private[model]`; the public `EventHandler`
+contract exposes a factory seam, while `EventHandlerChain` and the concrete
+event handlers are `private[events]`. `GameLauncher` evaluates the configured
+`EventHandler.Factory` during game startup and passes the resulting instance to
+the controller; roll processing uses that handler through
+`State.movePlayer(rolled)(using eventHandler)`. The default factory selects the
+model-scoped standard chain.
+`GameState` and the standard jail handler use
+`Player.apply` directly for replacement players; the configured `Player.Factory`
+is currently used by initial `GameSetup` creation. The controller uses public state queries
+and delegates gameplay changes through model commands rather than calling those
+internals directly. `GameState` applies the supplied handler to each event
+collected during movement; the chain returns the first handled state, and
+leaves an event unchanged when no handler handles it. The standard chain
+processes money, chest, chance, and go-to-jail events in that order.
 
 `PlayerSelectionSession` and `GameSession` attach only their respective UI-role
 roots and can manage multiple roots at once. Console input, parsing, and
-rendering are private to `view.console.gameplay`. GUI selection collaborators
-are private to `view.gui.selection`, and gameplay panels are private to
-`view.gui.gameplay`. `view.gui.SwingWindow` is `private[gui]` because both
+rendering are in `view.console.gameplay.impl`. GUI selection collaborators
+are in `view.gui.selection.impl`, and gameplay panels are in
+`view.gui.gameplay.impl`. `view.gui.impl.SwingWindow` is `private[gui]` because both
 selection screens and gameplay use it, but it remains an implementation detail
 of the GUI adapter. Each gameplay root owns a `CompositeLifecycle` that starts
 the presenter before its input/window child and stops that child first. The GUI
@@ -333,30 +391,31 @@ interface directly.
 
 | Component / contract | Current responsibility and included parts |
 |---|---|
-| `view.application.GameApplication` | The only public application-package entry point; wires `PlayerSelection` and `GameUI` role roots. `monopoly.scala` supplies GUI and console implementations together. |
-| `PlayerSelectionSession` / `GameSession` | View-internal application helpers that attach UI-role roots; the first valid selection stops selection components and starts the game flow. |
-| `GameLauncher` / `ManagedSession` | View-internal application helpers; the launcher creates controllers through `Controller.apply`, while `ManagedSession` coordinates attached lifecycles. |
-| Lifecycle infrastructure | Public `Lifecycle` contract plus view-internal `ManagedLifecycle` and `CompositeLifecycle`; composites start children in order and stop them in reverse order. `PresentedGameUI` uses a composite for each gameplay root. |
-| `view.gui.selection.GUIApplication` / `ExclusiveScreenHost` | Public selection root owns a screen host that stops the active menu/setup screen before starting its replacement and shuts it down with the root; it passes the injected `GameSetup` to the setup screen. |
-| `view.gui.selection.MainMenu` / `GUISetup` / `PlayerNamePanel` | Package-scoped menu and setup internals; the setup screen owns the editable player-name panel and uses injected `GameSetup` to validate and create players. |
-| `view.console.selection.ConsolePlayerSelection` | Public `PlayerSelection` role root; uses injected `GameSetup` to validate console player counts and create players before submitting a selection. |
-| `view.console.gameplay.ConsoleUI` / `ConsoleInput` / `ConsoleCommandParser` / `ConsoleRenderer` | Public `GameUI` root owns a lifecycle composite containing the presenter and package-scoped input. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
-| `CommandHandler` / `ControllerCommandAdapter` | View-internal command path from console and Swing actions into the game; the adapter maps shared view commands to `Controller` operations. |
+| `view.application.Application` / `view.application.impl.GameApplication` | Public application contract and `Application.Factory`; `Application.SelectionUIFactory` and `Application.GameUIFactory` name its root callbacks. The package-scoped implementation wires `PlayerSelection` and `GameUI` roots, with gameplay collaborators resolved contextually by the configured factory. `DefaultConfiguration` assembles the configured application, and `monopoly.scala` starts it. |
+| `PlayerSelectionSession` / `GameSession` | `view.application.impl` helpers that attach UI-role roots; the first valid selection stops selection components and starts the game flow. |
+| `GameLauncher` / `ManagedSession` | `view.application.impl` helpers; the launcher uses configured board-layout data and `Board`, `State`, and `Controller` factory callbacks and requests Dice, undo history, and an EventHandler through their factories for each launch; the default EventHandler factory returns a shared singleton. `ManagedSession` coordinates attached lifecycles. |
+| Lifecycle infrastructure | Public `Lifecycle` contract plus `view.impl.ManagedLifecycle` and `CompositeLifecycle`; composites start children in order and stop them in reverse order. `view.impl.PresentedGameUI` uses a composite for each gameplay root. |
+| `view.gui.selection.GUIApplication` / `view.gui.selection.impl.ExclusiveScreenHost` | Public selection root owns a package-scoped screen host that stops the active menu/setup screen before starting its replacement and shuts it down with the root; it passes the injected `GameSetup` and theme to the setup screen. |
+| `view.gui.selection.impl.MainMenu` / `GUISetup` / `PlayerNamePanel` | Package-scoped menu and setup internals; the setup screen owns the editable player-name panel and uses injected `GameSetup` to validate and create players. |
+| `view.console.selection.ConsolePlayerSelection` | Public `PlayerSelection` role root; uses injected `GameSetup` and `ConsoleSelectionReader` to validate console player counts and create players before submitting a selection. |
+| `view.console.gameplay.ConsoleUI` / `view.console.gameplay.impl` | Public `GameUI` root owns a lifecycle composite containing the presenter and package-scoped input, parser, and renderer. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
+| `CommandHandler` / `view.impl.ControllerCommandAdapter` | View-internal command path from console and Swing actions into the game; the adapter maps shared view commands to `Controller` operations. |
 | `view.gui.gameplay.MonopolyGUI` | Public `GameUI` root owns a lifecycle composite containing its presenter and window lifecycle. |
-| `view.gui.SwingWindow` | `private[gui]` window lifecycle helper shared by GUI selection screens and gameplay. |
-| `view.gui.theme.GUITheme` | Standalone styling component with its public contract and factory at `src/main/scala/view/gui/theme/GUITheme.scala` and standard implementation at `src/main/scala/view/gui/theme/StandardGUITheme.scala`; shared by selection and gameplay. `GUITheme.standard` creates the `private[theme]` implementation, and `monopoly.main` injects one theme into both `GUIApplication` and `MonopolyGUI.apply`, which pass it to their child screens and panels. |
-| `view.CompositeRenderer` / `view.gui.gameplay.BoardPanel` / `PlayerPanel` / `GameActionPanel` | The view-internal renderer fans out `ViewState` to board, player, and action renderers in the GUI gameplay component; action controls use `CommandHandler`. |
-| `GamePresenter` / `ViewState` / `StateRenderer` | The view-internal presenter observes the controller contract, obtains its public `ViewState` snapshot with undo/redo availability, and renders through the internal interface; console and Swing implementations provide `StateRenderer`. |
-| `controller.Controller` / `controller.GameController` / `controller.Observer` / `controller.ViewState` / `controller.Observable` | `Controller`, `Observer`, and `ViewState` are public contracts; `Controller.apply` is the public factory for the package-private `GameController` implementation. Package-private `Observable` and the private snapshot implementation are grouped with `GameController`; it executes model commands, maintains state, notifies observers, and coordinates history. |
-| `model.setup` | The public `GameSetup` contract validates player count and names and creates player records; `GameSetup.apply()` returns the package-private `DefaultGameSetup` implementation, which the application composition root injects into selection front ends. |
-| `model.state` / `model.data` | `model.state.State` is the model contract for game snapshots and public queries; `GameState` is its current case-class implementation. State transitions and mutation helpers are `private[model]` and invoked from model commands and turn rules. `Player` is a public player-data contract created through `Player.apply`, which hides the `PlayerRecord` implementation; `ResultStatus` is already a closed enum contract for purchase outcomes, so it needs no additional interface layer. |
-| `model.board` | `Board` and `Field` contracts, `StandardBoard`, and event, property, money, and rent field variants. `Board.apply(fields)` creates a `Board` backed by the package-private `GameBoard`; the board provides size, position wrapping, lookup, and event collection. |
-| `model.turn` | The `TurnState` contract and its `private[model]` `AwaitingRollState` and `AwaitingActionState` implementations decide which roll, end-turn, and undo transitions are currently allowed. |
-| `model.events` | The `private[model]` `EventHandler` contract abstracts dispatch. `State.movePlayer` defaults to the standard `EventHandlerChain` singleton; `GameState` accepts an injected handler. The `private[events]` chain tries handlers in order and returns the first handled state; package-scoped `MoneyHandler`, `ChestHandler`, `ChanceHandler`, and `GoToJailHandler` provide the standard behavior. |
-| `model.economy` | `MoneyCalculator`, `DefaultRentFunctions`, and `RentContext.createMap` are package-internal helpers; `RentContext`, `RentFunctions`, `RentStrategy`, `StreetRentStrategy`, `StationRentStrategy`, `UtilityRentStrategy`, `RentStructure`, and `DevelopmentLevel` support field-payment calculations. |
-| `model.command` | `GameCommand`, `SnapshotCommand`, `RollDiceCommand`, `BuyPropertyCommand`, and `EndTurnCommand` represent model actions. |
-| `model.undo` | `UndoHistory` is the controller-facing contract; the package-scoped `UndoManager` implementation stores model-command history and coordinates undo/redo. |
-| `model.dice` | The public `Dice` rolling contract is created by `Dice.apply()`, which returns a package-private `RandomDice`. `FixedDice` is public and provides deterministic rolls for tests. The controller and model commands depend on `Dice`, not a concrete provider. |
+| `view.gui.impl.SwingWindow` | `private[gui]` window lifecycle helper shared by GUI selection screens and gameplay. |
+| `view.gui.theme.GUITheme` | Standalone styling component with its public contract and standard implementation at `src/main/scala/view/gui/theme/impl/StandardGUITheme.scala`; shared by selection and gameplay. `GUITheme.standard` creates the `private[theme]` implementation, and the composition root provides one theme to both `GUIApplication` and `MonopolyGUI.apply`, which pass it to their child screens and panels. |
+| `view.impl.CompositeRenderer` / `view.gui.gameplay.impl` | The view-internal renderer fans out `ViewState` to board, player, and action renderers in the GUI gameplay component; action controls use `CommandHandler`. |
+| `view.impl.GamePresenter` / `ViewState` / `StateRenderer` | The view-internal presenter observes the controller contract, obtains its public `ViewState` snapshot with undo/redo availability, and renders through the internal interface; console and Swing implementations provide `StateRenderer`. |
+| `configuration.DefaultConfiguration` | Composition root for existing collaborator defaults, selection/gameplay roots, `Application.Factory`, and replaceable factory callbacks for the `Player`, `Board`, `State`, `Controller`, and `EventHandler` contracts. It also provides the replaceable `Board.Layout`, defaulting to `StandardBoard.fields`; application-level local givens may replace these choices. |
+| `controller.Controller` / `controller.impl.GameController` / `controller.Observer` / `controller.ViewState` / `controller.Observable` | `Controller`, `Observer`, and `ViewState` are public contracts; `Controller.apply` constructs package-scoped `controller.impl.GameController` with its launch's Dice, fresh undo history, and EventHandler instance. Package-private `Observable` and `ViewStateSnapshot` remain grouped with that implementation; it executes model commands, maintains state, notifies observers, and coordinates history. |
+| `model.setup` | The public `GameSetup` contract validates player count and names and creates player records through the configured `Player.Factory` callback, whose standard default delegates to `Player.apply`; `GameSetup.default` creates the package-scoped `model.setup.impl.DefaultGameSetup`. |
+| `model.state` / `model.data` | `model.state.State` is the model contract for game snapshots and public queries; `State.apply` constructs `model.state.impl.GameState`, whose internal player replacements use the standard `Player` companion. State transitions and mutation helpers are `private[model]` and invoked from model commands and turn rules. `Player` is a public player-data contract; `Player.apply` constructs package-scoped `model.data.impl.GamePlayer`. `ResultStatus` remains a closed enum contract for purchase outcomes. |
+| `model.board` | `Board` and `Field` contracts, the `Board.Layout` field-data type, `StandardBoard`, and event, property, money, and rent field variants. `Board.apply` constructs package-scoped `model.board.impl.GameBoard`; predefined field data remains in `model.board.impl.StandardBoard`, exposed through the package-level `StandardBoard` value and selected by default configuration. |
+| `model.turn` | The `TurnState` contract and its `private[model]` `model.turn.impl.AwaitingRollState` and `AwaitingActionState` implementations decide which roll, end-turn, and undo transitions are currently allowed. |
+| `model.events` | The public `EventHandler` contract abstracts dispatch and exposes `EventHandler.Factory`; `DefaultConfiguration` supplies the replaceable factory, which `GameLauncher` evaluates once during game startup and passes as an instance to the controller for rolls. Its default selects the standard `model.events.impl.EventHandlerChain` singleton, while the chain and concrete handlers remain `private[events]`. The chain tries handlers in order and returns the first handled state; the jail handler creates replacement players directly through `Player.apply`. |
+| `model.economy` | `model.economy.impl.MoneyCalculator`, `DefaultRentFunctions`, and `RentContextCalculator` are package-internal helpers; `RentContext`, `RentFunctions`, `RentStrategy`, `StreetRentStrategy`, `StationRentStrategy`, `UtilityRentStrategy`, `RentStructure`, and `DevelopmentLevel` support field-payment calculations. |
+| `model.command` | `GameCommand` is the action contract; `SnapshotCommand`, `RollDiceCommand`, `BuyPropertyCommand`, and `EndTurnCommand` are directly in `model.command` for use by the controller and other consumers. |
+| `model.undo` | `UndoHistory` is the controller-facing contract; the package-scoped `model.undo.impl.UndoManager` stores model-command history and coordinates undo/redo. `UndoHistory.Factory` gives each controller a fresh history. |
+| `model.dice` | The public `Dice` rolling contract is created by `Dice.apply()`, which returns package-scoped `model.dice.impl.RandomDice`; `Dice.Factory` delegates to this companion by default and creates one instance per game launch. `FixedDice` is public and provides deterministic rolls for tests. Controllers and model commands receive a `Dice` instance, not the factory. |
 
 ## Turn Execution
 
@@ -373,6 +432,7 @@ sequenceDiagram
     participant T as TurnState
     participant D as Dice
     participant S as State
+    participant E as EventHandler
     participant P as GamePresenter
     participant R as StateRenderer
 
@@ -385,7 +445,11 @@ sequenceDiagram
     M->>D: roll()
     D-->>M: (3, 4)
     M->>T: roll(state, diceRoll)
-    T->>S: movePlayer((3, 4))
+    T->>S: movePlayer((3, 4))(using E)
+    loop For each event collected during movement
+        S->>E: handle(event, state)
+        E-->>S: updated state or no handler
+    end
     S-->>T: Updated state in AwaitingAction
     T-->>M: Updated state
     M-->>U: Updated state
@@ -455,12 +519,15 @@ index to display the player who rolled, including after a turn change.
 ## Integration with the Board and Field Implementation
 
 `State` and controller APIs use the `Board` and `Field` contracts, so a custom
-board can be supplied when constructing the default implementation:
-`GameState(players = players, board = actualBoard)`. `Board.apply(fields)`
-creates the package-private `GameBoard` implementation, while `StandardBoard`
-is the predefined board. `GameState` currently defaults to `StandardBoard`; the
-application entry point uses this default. Tests also rely on the placeholder
-layout and prices.
+board can be supplied through the public factories:
+`val actualBoard = Board(fields)` followed by
+`State(players = players, board = actualBoard)`. `Board.apply(fields)` creates
+the package-private `model.board.impl.GameBoard` implementation, while
+the predefined board implementation lives in `model.board.impl.StandardBoard`
+behind the package-level `StandardBoard` value. `State.apply` defaults to
+`StandardBoard`; application startup instead uses `Board.Factory` with the
+configured layout, which defaults to `StandardBoard.fields`. Tests also rely on
+the placeholder layout and prices.
 
 ## Testing and Build
 
@@ -482,11 +549,14 @@ guarantee that all edge cases and game rules have been tested.
 
 ## Remaining Work and Known Limitations
 
-- Implement rent, rewards for crossing Start, field events, taxes, jail,
-  vacation and the three-consecutive-doubles rule.
-- Connect bankruptcy and game-over handling to gameplay. `checkGameOver` counts
-  non-bankrupt players, but the controller never calls it, actions do not check
-  `isGameOver`, and turn changes do not skip bankrupt players.
+- Complete Chance and Community Chest effects, full jail/vacation rules, and the
+  three-consecutive-doubles rule. Rent, Start rewards, taxes, and Go To Jail
+  movement are handled; the Chance and Community Chest handlers are currently
+  no-ops, and the jail handler moves the player to Jail and sets `inJail` but
+  implements no further jail rules.
+- Complete the game-over UI flow. Bankruptcy updates `isGameOver` and turn
+  changes skip bankrupt players; the console reports results, but the Swing
+  gameplay root has no equivalent result or shutdown path.
 - Display purchase failure messages; the UI currently ignores `ResultStatus`.
 - Validate player identity and state inputs, and clarify the `lastRoll` contract.
 - Validate initial `FixedDice` values consistently with `setValues`.

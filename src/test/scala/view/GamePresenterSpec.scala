@@ -1,5 +1,8 @@
 package view
 
+import configuration.DefaultConfiguration.given
+import view.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -21,18 +24,21 @@ import javax.swing.SwingUtilities
 import scala.collection.mutable.ArrayBuffer
 
 class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
+  given Dice                               = Dice()
+  private given eventHandler: EventHandler = EventHandler()
 
   "GamePresenter" should:
     "send current state to each renderer and stop observing after shutdown" in:
       val controller = Controller(
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
         FixedDice((2, 3))
       )
       val boardRenderer  = RecordingStateRenderer()
       val playerRenderer = RecordingStateRenderer()
       val presenter      = GamePresenter(
         controller,
-        CompositeRenderer(Seq(boardRenderer, playerRenderer))
+        CompositeRenderer(Seq(boardRenderer, playerRenderer)),
+        ImmediateScheduler
       )
 
       presenter.start()
@@ -52,12 +58,12 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
 
     "skip queued refreshes before startup and after shutdown" in:
       val controller = Controller(
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       )
       val renderer  = RecordingStateRenderer()
       val scheduled = ArrayBuffer.empty[() => Unit]
       val scheduler = mock[UiScheduler]
-      val enqueue = (task: () => Unit) =>
+      val enqueue   = (task: () => Unit) =>
         scheduled += task
         ()
       inSequence {
@@ -83,11 +89,11 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
     "preserve an initial render failure and suppress observer cleanup failures" in:
       val renderError  = new IllegalStateException("render failed")
       val cleanupError = new IllegalArgumentException("observer cleanup failed")
-      val viewState     = Controller(
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+      val viewState    = Controller(
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       ).getViewState
       val controller = mock[Controller]
-      val renderer = mock[StateRenderer]
+      val renderer   = mock[StateRenderer]
       inSequence {
         controller.addObserver.expects(*).once()
         (() => controller.getViewState).expects().returning(viewState).once()
@@ -95,7 +101,7 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
         controller.removeObserver.expects(*).once().throws(cleanupError)
       }
 
-      val presenter = GamePresenter(controller, renderer)
+      val presenter = GamePresenter(controller, renderer, ImmediateScheduler)
 
       val thrown = intercept[IllegalStateException]:
         presenter.start()
@@ -105,13 +111,13 @@ class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
 
     "remove itself from the controller when initial rendering fails" in:
       val controller = Controller(
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
         FixedDice((2, 3))
       )
       val renderError = new IllegalStateException("render failed")
-      val renderer = mock[StateRenderer]
+      val renderer    = mock[StateRenderer]
       renderer.render.expects(*).once().throws(renderError)
-      val presenter = GamePresenter(controller, renderer)
+      val presenter = GamePresenter(controller, renderer, ImmediateScheduler)
 
       intercept[IllegalStateException]:
         presenter.start()

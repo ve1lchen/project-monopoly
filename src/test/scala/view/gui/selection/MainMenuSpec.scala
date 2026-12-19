@@ -1,5 +1,8 @@
 package view.gui.selection
 
+import configuration.DefaultConfiguration.given
+import view.gui.selection.impl.*
+
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec

@@ -1,5 +1,8 @@
 package view.console.gameplay
 
+import configuration.DefaultConfiguration.given
+import view.console.gameplay.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -21,10 +24,11 @@ import java.util.concurrent.TimeUnit
 import scala.collection.mutable.ArrayBuffer
 
 class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newController(): Controller =
     Controller(
-      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       new FixedDice((2, 3))
     )
 
@@ -33,7 +37,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
     (() => controller.getState)
       .expects()
       .returning(
-        GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
       )
       .anyNumberOfTimes()
     controller

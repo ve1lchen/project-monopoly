@@ -1,13 +1,15 @@
 package model.turn
 
 import model.state.State
+import model.turn.TurnState
+import model.events.EventHandler
 
 private[model] object AwaitingRollState extends TurnState:
 
   override def roll(
       state: State,
       diceRoll: (Int, Int)
-  ): Option[State] =
+  )(using eventHandler: EventHandler): Option[State] =
     if state.isGameOver || state.getCurrentPlayer.isBankrupt then None
     else Some(state.movePlayer(diceRoll))
 
@@ -33,7 +35,10 @@ private[model] object AwaitingRollState extends TurnState:
 
 private[model] object AwaitingActionState extends TurnState:
 
-  override def roll(state: State, diceRoll: (Int, Int)): Option[State] =
+  override def roll(
+      state: State,
+      diceRoll: (Int, Int)
+  )(using eventHandler: EventHandler): Option[State] =
     None
 
   override def undoRoll(

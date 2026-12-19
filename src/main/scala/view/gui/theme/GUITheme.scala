@@ -3,6 +3,7 @@ package view.gui.theme
 import java.awt.{Color, Dimension, Font}
 import javax.swing.JScrollBar
 import scala.swing.{Button, ComboBox, Label, TextField}
+import view.gui.theme.impl.StandardGUITheme
 
 trait GUITheme:
   def background: Color

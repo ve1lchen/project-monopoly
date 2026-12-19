@@ -9,12 +9,14 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.turn.*
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class GameStateSpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   val players: Vector[Player] = Vector(
     Player("Bob"),
@@ -63,12 +65,12 @@ class GameStateSpec extends AnyWordSpec with Matchers:
       val bankruptedPlayers =
         Vector(Player("Alice", isBankrupt = true), Player("Bob"))
       val stateBankrupts =
-        GameState(players = bankruptedPlayers, propertyMap = Map.empty)
+        State(players = bankruptedPlayers, propertyMap = Map.empty)
       val updated = stateBankrupts.checkGameOver
       updated.isGameOver shouldBe true
 
     "keep the game going while at least two players are solvent" in:
-      val stateWithTwoActivePlayers = GameState(
+      val stateWithTwoActivePlayers = State(
         players = Vector(
           Player("Alice"),
           Player("Bob"),
