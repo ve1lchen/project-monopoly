@@ -38,7 +38,7 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
     "apply an injected theme to its menu, setup screen, and player-name panel" in:
       val background  = new Color(1, 2, 3)
       val surface     = new Color(4, 5, 6)
-      given GUITheme = new DelegatingGUITheme(background, surface)
+      given GUITheme  = new DelegatingGUITheme(background, surface)
       val application = new GUIApplication(_ => ())
 
       application.mainMenu.menuPanel.background shouldBe background

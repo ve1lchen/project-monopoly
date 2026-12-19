@@ -23,6 +23,7 @@ import view.{Command, CommandHandler}
 import java.awt.Dimension
 
 class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newController(): Controller =
     Controller(

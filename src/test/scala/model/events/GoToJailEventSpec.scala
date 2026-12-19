@@ -17,6 +17,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class GoToJailEventSpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   private val fields = Vector(
     StartField(1),

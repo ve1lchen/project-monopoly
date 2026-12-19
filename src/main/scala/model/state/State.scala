@@ -50,6 +50,19 @@ trait State:
   ): State
 
 object State:
+  type Factory = (
+      Vector[Player],
+      Int,
+      Boolean,
+      Map[Int, Int],
+      Map[Int, DevelopmentLevel],
+      Board,
+      Option[(Int, (Int, Int))],
+      TurnState
+  ) => State
+
+  val defaultTurnState: TurnState = AwaitingRollState
+
   def apply(
       players: Vector[Player],
       currentPlayerIndex: Int = 0,

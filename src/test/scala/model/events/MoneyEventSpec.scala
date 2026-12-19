@@ -16,6 +16,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class MoneyEventSpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def initialState(position: Int = 0): GameState =
     GameState(

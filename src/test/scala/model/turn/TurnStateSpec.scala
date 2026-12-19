@@ -16,6 +16,7 @@ import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
 class TurnStateSpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def initialState: GameState =
     GameState(

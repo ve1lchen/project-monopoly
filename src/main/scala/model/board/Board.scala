@@ -22,5 +22,8 @@ trait Board:
   require(fields.nonEmpty, "A board cannot be empty.")
 
 object Board:
-  def apply(fields: Vector[Field]): Board =
+  type Layout  = Vector[Field]
+  type Factory = Layout => Board
+
+  def apply(fields: Layout): Board =
     impl.GameBoard(fields)

@@ -32,10 +32,10 @@ object MonopolyGUI:
   ): MonopolyGUI =
     val commandHandler = CommandHandler(controller)
 
-    val board            = new BoardPanel(using theme)
-    val players          = new PlayerPanel(using theme)
-    val actions          = new GameActionPanel(commandHandler)(using theme)
-    val presenter        = new GamePresenter(
+    val board     = new BoardPanel(using theme)
+    val players   = new PlayerPanel(using theme)
+    val actions   = new GameActionPanel(commandHandler)(using theme)
+    val presenter = new GamePresenter(
       controller,
       new CompositeRenderer(Seq(board, players, actions)),
       scheduler

@@ -19,6 +19,7 @@ import java.io.{ByteArrayInputStream, ByteArrayOutputStream, PrintStream}
 import java.nio.charset.StandardCharsets.UTF_8
 
 class ConsoleUISpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newState(): GameState =
     GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))

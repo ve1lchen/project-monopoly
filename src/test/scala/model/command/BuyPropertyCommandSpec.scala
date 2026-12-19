@@ -4,12 +4,16 @@ import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.board.*
 import model.data.*
+import model.dice.Dice
+import model.events.EventHandler
 import model.state.*
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
+  given Dice                               = Dice()
+  private given eventHandler: EventHandler = EventHandler()
 
   "BuyPropertyCommand" should:
     "execute without changing the state when the current field cannot be purchased" in:

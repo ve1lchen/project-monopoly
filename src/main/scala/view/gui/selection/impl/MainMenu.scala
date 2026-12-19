@@ -11,7 +11,8 @@ import scala.swing.event.ButtonClicked
 final private[selection] class MainMenu(
     onNewGame: () => Unit,
     onExit: () => Unit = () => ()
-)(using private val theme: GUITheme) extends ManagedLifecycle:
+)(using private val theme: GUITheme)
+    extends ManagedLifecycle:
 
   private[selection] val newGameButton: Button = new Button("New Game")
   private[selection] val exitButton: Button    = new Button("Exit")

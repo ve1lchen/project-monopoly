@@ -1,22 +1,36 @@
 package view.application.impl
 
 import controller.Controller
+import model.board.Board
 import model.data.Player
 import model.dice.Dice
+import model.events.EventHandler
+import model.state.State
 import model.undo.UndoHistory
 import view.application.Application
-import view.{GameUI, PlayerSelection}
+import view.application.Application.{GameUIFactory, SelectionUIFactory}
 
 final private[application] class GameApplication(
-    selectionUIFactories: (Vector[Player] => Unit, () => Unit) => Vector[
-      PlayerSelection
-    ],
-    gameUIs: Controller => Vector[GameUI]
+    selectionUIFactories: SelectionUIFactory,
+    gameUIs: GameUIFactory
 )(using
-    dice: Dice,
-    undoHistoryFactory: () => UndoHistory
+    diceFactory: Dice.Factory,
+    undoHistoryFactory: UndoHistory.Factory,
+    eventHandlerFactory: EventHandler.Factory,
+    boardLayout: Board.Layout,
+    boardFactory: Board.Factory,
+    stateFactory: State.Factory,
+    controllerFactory: Controller.Factory
 ) extends Application:
-  private val launcher = new GameLauncher(using dice, undoHistoryFactory)
+  private val launcher = new GameLauncher(using
+    boardLayout,
+    boardFactory,
+    stateFactory,
+    controllerFactory,
+    diceFactory,
+    undoHistoryFactory,
+    eventHandlerFactory
+  )
 
   private val selectionSession =
     new PlayerSelectionSession(startGame)

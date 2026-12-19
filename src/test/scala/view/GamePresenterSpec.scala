@@ -24,6 +24,8 @@ import javax.swing.SwingUtilities
 import scala.collection.mutable.ArrayBuffer
 
 class GamePresenterSpec extends AnyWordSpec with Matchers with MockFactory:
+  given Dice                               = Dice()
+  private given eventHandler: EventHandler = EventHandler()
 
   "GamePresenter" should:
     "send current state to each renderer and stop observing after shutdown" in:

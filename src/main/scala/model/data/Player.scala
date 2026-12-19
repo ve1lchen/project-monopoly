@@ -14,6 +14,8 @@ trait Player:
   def changePosition(newPosition: Int): Player
 
 object Player:
+  type Factory = (String, Int, Int, Boolean, Boolean, Boolean, Int) => Player
+
   def apply(
       name: String,
       money: Int = 1500,

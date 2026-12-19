@@ -34,8 +34,8 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
   private def render(panel: PlayerPanel, state: State): Unit =
     panel.render(new ViewState:
       override def gameState: State = state
-      override def canUndo   = false
-      override def canRedo   = false)
+      override def canUndo          = false
+      override def canRedo          = false)
 
   "PlayerPanel" should:
     "show each player in order with the current player highlighted without a turn glyph" in:

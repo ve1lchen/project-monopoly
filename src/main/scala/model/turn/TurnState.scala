@@ -1,12 +1,13 @@
 package model.turn
 
 import model.state.State
+import model.events.EventHandler
 
 trait TurnState:
   def roll(
       state: State,
       diceRoll: (Int, Int)
-  ): Option[State]
+  )(using eventHandler: EventHandler): Option[State]
 
   def endTurn(
       state: State

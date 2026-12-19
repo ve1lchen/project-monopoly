@@ -6,6 +6,8 @@ trait Dice:
   def roll: (Int, Int)
 
 object Dice:
+  type Factory = () => Dice
+
   def apply(): Dice =
     RandomDice()
 

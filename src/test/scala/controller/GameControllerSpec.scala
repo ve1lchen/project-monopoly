@@ -16,6 +16,8 @@ import org.scalatest.wordspec.AnyWordSpec
 import java.util.concurrent.{CountDownLatch, TimeUnit}
 
 class GameControllerSpec extends AnyWordSpec with Matchers:
+  given Dice                               = Dice()
+  private given eventHandler: EventHandler = EventHandler()
 
   private def shouldBlockOnControllerMonitor(
       controller: GameController,
@@ -43,10 +45,38 @@ class GameControllerSpec extends AnyWordSpec with Matchers:
     completed.getCount shouldBe 0
 
   "A controller.GameController" should:
+    "use the supplied event handler through its convenience factories" in:
+      var handlerCalls  = 0
+      val customHandler = new EventHandler:
+        override def handle(event: Field, state: State): Option[State] =
+          handlerCalls += 1
+          Some(state)
+      val state = State(
+        Vector(Player("Alice")),
+        board = Board(Vector(StartField(1), ChanceField, FreeParkingField))
+      )
+
+      val publicController =
+        Controller(state, FixedDice((3, 4)), UndoHistory())(using
+          customHandler
+        )
+      val implementationController =
+        GameController(state, FixedDice((3, 4)))(using
+          summon[UndoHistory.Factory],
+          customHandler
+        )
+
+      publicController.rollDice()
+      val callsAfterPublicController = handlerCalls
+      implementationController.rollDice()
+
+      callsAfterPublicController should be > 0
+      handlerCalls should be > callsAfterPublicController
+
     "create a separate undo history for each controller" in:
-      given Dice = FixedDice((2, 3))
-      var historiesCreated = 0
-      given undoHistoryFactory: Function0[UndoHistory] = () =>
+      given Dice                                    = FixedDice((2, 3))
+      var historiesCreated                          = 0
+      given undoHistoryFactory: UndoHistory.Factory = () =>
         historiesCreated += 1
         UndoHistory()
       val state = State(

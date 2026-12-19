@@ -12,4 +12,6 @@ trait UndoHistory:
   def canRedo: Boolean
 
 object UndoHistory:
+  type Factory = () => UndoHistory
+
   def apply(): UndoHistory = new UndoManager

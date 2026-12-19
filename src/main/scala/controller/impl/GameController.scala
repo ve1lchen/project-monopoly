@@ -9,6 +9,7 @@ import model.command.{
 }
 import model.data.ResultStatus
 import model.dice.Dice
+import model.events.EventHandler
 import model.state.State
 import model.undo.UndoHistory
 import scala.annotation.targetName
@@ -16,7 +17,8 @@ import scala.annotation.targetName
 private[controller] case class GameController(
     protected val initialState: State,
     override val dice: Dice,
-    protected val undoManager: UndoHistory
+    protected val undoManager: UndoHistory,
+    eventHandler: EventHandler
 ) extends Controller
     with Observable:
 
@@ -45,7 +47,7 @@ private[controller] case class GameController(
         newState
 
   override def rollDice(): Unit =
-    executeCommand(RollDiceCommand(dice))
+    executeCommand(RollDiceCommand(dice, eventHandler))
 
   override def endTurn(): Unit =
     executeCommand(EndTurnCommand())
@@ -79,12 +81,24 @@ private[controller] case class GameController(
 private[controller] object GameController:
   def apply(initialState: State)(using
       dice: Dice,
-      undoHistoryFactory: () => UndoHistory
+      undoHistoryFactory: UndoHistory.Factory,
+      eventHandler: EventHandler
   ): GameController =
-    new GameController(initialState, dice, undoHistoryFactory())
+    new GameController(
+      initialState,
+      dice,
+      undoHistoryFactory(),
+      eventHandler
+    )
 
   @targetName("applyWithDice")
   def apply(initialState: State, dice: Dice)(using
-      undoHistoryFactory: () => UndoHistory
+      undoHistoryFactory: UndoHistory.Factory,
+      eventHandler: EventHandler
   ): GameController =
-    new GameController(initialState, dice, undoHistoryFactory())
+    new GameController(
+      initialState,
+      dice,
+      undoHistoryFactory(),
+      eventHandler
+    )

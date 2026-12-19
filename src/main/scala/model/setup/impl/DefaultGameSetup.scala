@@ -3,7 +3,8 @@ package model.setup.impl
 import model.data.Player
 import model.setup.GameSetup
 
-private[setup] class DefaultGameSetup extends GameSetup:
+private[setup] class DefaultGameSetup(using playerFactory: Player.Factory)
+    extends GameSetup:
   def isValidPLayerCount(count: Int): Boolean =
     count >= 2 && count <= 4
 
@@ -15,6 +16,6 @@ private[setup] class DefaultGameSetup extends GameSetup:
     else
       Right(
         names.zipWithIndex.map { case (name, id) =>
-          Player(name = name, id = id)
+          playerFactory(name, 1500, 0, false, false, false, id)
         }
       )

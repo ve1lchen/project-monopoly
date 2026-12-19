@@ -54,8 +54,8 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
   private def viewState(state: State): ViewState =
     new ViewState:
       override def gameState: State = state
-      override def canUndo   = false
-      override def canRedo   = false
+      override def canUndo          = false
+      override def canRedo          = false
 
   "BoardPanel" should:
     "place all 40 board tiles at the correct corners and edges" in:

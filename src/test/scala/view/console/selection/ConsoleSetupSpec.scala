@@ -58,10 +58,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
     val selected = new CountDownLatch(1)
 
     var players   = Vector.empty[Player]
-    val selection = newSelection(
-      result =>
-        players = result
-        selected.countDown()
+    val selection = newSelection(result =>
+      players = result
+      selected.countDown()
     )
 
     scala.Console.withIn(in) {
