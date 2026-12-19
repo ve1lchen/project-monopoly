@@ -7,6 +7,14 @@ import model.economy.*
 import model.events.EventHandler
 import model.turn.*
 
+/** Immutable implementation of the game state.
+  *
+  * Implements game rules, movement, property ownership, financial transactions,
+  * and bankruptcy handling.
+  *
+  * State transitions produce updated snapshots through copy(), preserving
+  * previous states for undo and redo operations.
+  */
 case class GameState(
     players: Vector[Player],
     currentPlayerIndex: Int = 0,
@@ -14,26 +22,37 @@ case class GameState(
     propertyMap: Map[Int, Int] = Map.empty,         // FieldId: PlayerID
     levels: Map[Int, DevelopmentLevel] = Map.empty, // FieldId, Level
     board: Board = StandardBoard,
-    lastRoll: Option[(Int, (Int, Int))] = None, // PlayerID, rolled
+    lastRoll: Option[(Int, (Int, Int))] = None, // Player index, dice values
     turnState: TurnState = AwaitingRollState
 ) extends State:
 
+  /** Lazily computes rent contexts from the current state.
+    *
+    * Each game state snapshot maintains its own derived context, avoiding the
+    * need to update rent data separately.
+    */
   private lazy val rentContexts: Map[Int, RentContext] =
     RentContext.createMap(this)
 
   private[model] def getRentContext(playerId: Int): RentContext =
     rentContexts.getOrElse(playerId, RentContext())
 
-  /** The game is over if there`s only 1 not bankrupted player left
+  /** Marks the game as over when at most one non-bankrupt player remains.
     */
   private[model] def checkGameOver: State =
     copy(
       isGameOver = players.count(!_.isBankrupt) <= 1
     )
 
-  /** Changes to the next Player and changes turnState = AwaitingRollState
+  /** Selects the next eligible player in cyclic order.
+    *
+    * A double allows a non-bankrupt player to take another turn. Otherwise,
+    * bankrupt players are skipped. Completed games remain unchanged.
+    *
     * @param isDouble
-    *   both dice have the same number
+    *   whether both dice have the same value
+    * @return
+    *   the resulting state
     */
   private[model] def nextTurn(isDouble: Boolean): State =
     if isGameOver then this
@@ -56,9 +75,20 @@ case class GameState(
     else (currentPlayerIndex - 1 + players.length) % players.length
     copy(currentPlayerIndex = prevIndex, turnState = AwaitingActionState)
 
-  /** Changes player`s position and sets turnState = AwaitingActionState
+  /** Moves the current player and processes collected board events.
+    *
+    * Creates an intermediate state with the updated position, records the dice
+    * roll, and enters the action phase. Events are then applied sequentially to
+    * that state.
+    *
+    * Unhandled events leave the accumulated state unchanged.
+    *
     * @param rolled
-    *   the dice roll
+    *   the two dice values
+    * @param eventHandler
+    *   the event processing strategy
+    * @return
+    *   the state after movement and event processing
     */
   private[model] def movePlayer(
       rolled: (Int, Int),
@@ -99,6 +129,17 @@ case class GameState(
       turnState = AwaitingRollState
     )
 
+  /** Validates and performs a property purchase.
+    *
+    * A successful purchase deducts the price from the player's balance and
+    * assigns ownership of the field to that player. Failed purchases leave the
+    * original state unchanged.
+    *
+    * The supplied player index and field index must be valid.
+    *
+    * @return
+    *   the updated state on success, or a failure status
+    */
   private[model] def buyProperty(
       playerIndex: Int,
       fieldId: Int
@@ -134,12 +175,6 @@ case class GameState(
             case _ =>
               Left(NotPurchasable)
 
-  /** Adds a new field:player relation to the map
-    * @param fieldId
-    *   the id of the field
-    * @param playerId
-    *   the id of the player
-    */
   private[model] def updatePropertyMap(fieldId: Int, playerId: Int): State =
     val updatedMap = propertyMap + (fieldId -> playerId)
     copy(propertyMap = updatedMap)
@@ -194,6 +229,14 @@ case class GameState(
       case Some(player) => updatePlayer(player.receive(amount))
       case None         => this
 
+  /** Collects a payment without a player creditor.
+    *
+    * Insufficient funds result in bankruptcy. Unknown or bankrupt players are
+    * ignored.
+    *
+    * @throws IllegalArgumentException
+    *   if the amount is negative
+    */
   private[model] def debitPlayer(playerId: Int, amount: Int): State =
     require(amount >= 0)
 
@@ -204,6 +247,18 @@ case class GameState(
 
       case _ => this
 
+  /** Transfers money between two non-bankrupt players.
+    *
+    * If the sender cannot cover the full payment, the receiver obtains the
+    * sender's remaining non-negative balance and becomes the creditor in the
+    * bankruptcy process.
+    *
+    * Self-transfers and transfers involving unknown or bankrupt players leave
+    * the state unchanged.
+    *
+    * @throws IllegalArgumentException
+    *   if the amount is negative
+    */
   private[model] def transferMoney(
       fromId: Int,
       toId: Int,
@@ -227,6 +282,19 @@ case class GameState(
 
         case _ => this
 
+  /** Processes bankruptcy and redistributes the player's assets.
+    *
+    * If a creditor is specified, property ownership is transferred to the
+    * creditor and development levels are preserved.
+    *
+    * Otherwise, properties become unowned and their development levels are
+    * removed.
+    *
+    * The bankrupt player's balance is set to zero, and the game-over condition
+    * is re-evaluated.
+    *
+    * Unknown player identifiers leave the state unchanged.
+    */
   private[model] def bankruptPlayer(
       playerId: Int,
       creditorId: Option[Int] = None
