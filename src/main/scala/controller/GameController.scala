@@ -14,7 +14,7 @@ import model.undo.UndoHistory
 
 /** Default implementation of the controller interface.
   *
-  * Coordinates command execution, immutable state transitions, command history
+  * Coordinates command execution, immutable state transitions, command history,
   * and observer notifications.
   *
   * Synchronizes state access and command execution to support concurrent
@@ -49,7 +49,7 @@ private[controller] case class GameController(
     * @param command
     *   the command to execute
     * @return
-    *   the updated state, or None if no change occured
+    *   the updated state, or None if no change occurred
     */
   private def executeCommand(
       command: GameCommand

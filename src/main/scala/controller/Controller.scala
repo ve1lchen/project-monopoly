@@ -33,7 +33,7 @@ trait Controller extends Observable:
   /** Ends the current turn if permitted by the game rules. */
   def endTurn(): Unit
 
-  /** Attempts to puchase the current player`s field
+  /** Attempts to purchase the current player's field
     *
     * @return
     *   the result of the purchase attempt
@@ -42,7 +42,6 @@ trait Controller extends Observable:
 
   /** Restores the previous game state if undo is available. */
   def undo(): Unit
-
   def canUndo: Boolean
 
   /** Restores the result of the most recently undone command, if available

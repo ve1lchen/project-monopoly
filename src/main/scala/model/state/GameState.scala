@@ -249,7 +249,7 @@ case class GameState(
 
   /** Transfers money between two non-bankrupt players.
     *
-    * If the sender cannot cover the full payment, the receiver obtains the
+    * If the sender cannot cover the full payment, the receiver gets the
     * sender's remaining non-negative balance and becomes the creditor in the
     * bankruptcy process.
     *
