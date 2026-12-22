@@ -1,18 +1,21 @@
 package model.command
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.data.Player
 import model.dice.FixedDice
-import model.state.GameState
+import model.events.EventHandler
+import model.state.State
 import model.turn.{AwaitingActionState, AwaitingRollState}
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
 class EndTurnCommandSpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   "EndTurnCommand" should:
     "end the current player's turn" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice"), Player("Renee")),
         turnState = AwaitingActionState
       )

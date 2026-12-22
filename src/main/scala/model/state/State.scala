@@ -1,10 +1,11 @@
 package model.state
 
-import model.board.{Board, Field}
+import model.board.{Board, Field, StandardBoard}
 import model.data.{Player, ResultStatus}
 import model.economy.{DevelopmentLevel, RentContext}
 import model.events.EventHandler
 import model.turn.TurnState
+import model.turn.AwaitingRollState
 
 /** Contract representing an immutable game state.
   *
@@ -43,32 +44,27 @@ trait State:
   /** Advances the turn, accounting for doubles and bankrupt players. */
   private[model] def nextTurn(isDouble: Boolean): State
 
-  /** Reverses the truth transition without restoring a full snapshot. */
+  /** Reverses the turn transition without restoring a full snapshot. */
   private[model] def undoNextTurn(isDouble: Boolean): State
 
-  /** Moves the active player using the standard event handler. */
-  private[model] def movePlayer(rolled: (Int, Int)): State =
-    movePlayer(rolled, EventHandler())
-
   /** Moves the active player and processes movement-related events using the
-    * supplied event handler.
+    * context-provided event handler.
     *
     * @param rolled
     *   the two dice values
     * @param eventHandler
     *   the handler responsible for board events
-    *
     * @return
     *   the resulting game state
     */
   private[model] def movePlayer(
-      rolled: (Int, Int),
-      eventHandler: EventHandler
-  ): State
+      rolled: (Int, Int)
+  )(using eventHandler: EventHandler): State
 
   /** Reverses player movement without restoring monetary effects or a complete
     * game state snapshot.
     */
+
   private[model] def undoMovePlayer(diceRoll: (Int, Int)): State
 
   /** Attempts to purchase field for the specified player.
@@ -94,14 +90,14 @@ trait State:
   def getCurrentPlayer: Player
   def getCurrentField(player: Player = getCurrentPlayer): Field
 
-  /** Returns the development level of the player's current field, if an
-    * associated player exists.
+  /** Returns the development level of the player's current field if one has
+    * been recorded.
     */
   private[model] def getCurrentLevel(
       player: Player = getCurrentPlayer
   ): Option[DevelopmentLevel]
 
-  /** Returns the owner of the active player's current field, if an associated
+  /** Returns the owner of the active player's current field if an associated
     * player exists.
     */
   def getCurrentFieldOwner: Option[Player]
@@ -129,7 +125,7 @@ trait State:
   private[model] def debitPlayer(playerId: Int, amount: Int): State
 
   /** Transfers money between players and handles bankruptcy if the sender
-    * cannot cover the requested amound
+    * cannot cover the requested amount
     */
   private[model] def transferMoney(fromId: Int, toId: Int, amount: Int): State
 
@@ -140,3 +136,38 @@ trait State:
       playerId: Int,
       creditorId: Option[Int]
   ): State
+
+object State:
+  type Factory = (
+      Vector[Player],
+      Int,
+      Boolean,
+      Map[Int, Int],
+      Map[Int, DevelopmentLevel],
+      Board,
+      Option[(Int, (Int, Int))],
+      TurnState
+  ) => State
+
+  val defaultTurnState: TurnState = AwaitingRollState
+
+  def apply(
+      players: Vector[Player],
+      currentPlayerIndex: Int = 0,
+      isGameOver: Boolean = false,
+      propertyMap: Map[Int, Int] = Map.empty,
+      levels: Map[Int, DevelopmentLevel] = Map.empty,
+      board: Board = StandardBoard,
+      lastRoll: Option[(Int, (Int, Int))] = None,
+      turnState: TurnState = AwaitingRollState
+  ): State =
+    impl.GameState(
+      players,
+      currentPlayerIndex,
+      isGameOver,
+      propertyMap,
+      levels,
+      board,
+      lastRoll,
+      turnState
+    )

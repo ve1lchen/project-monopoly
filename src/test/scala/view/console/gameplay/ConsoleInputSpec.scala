@@ -1,5 +1,8 @@
 package view.console.gameplay
 
+import configuration.DefaultConfiguration.given
+import view.console.gameplay.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -11,6 +14,7 @@ import model.setup.*
 import model.state.*
 import model.turn.*
 import model.undo.*
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.{Command, CommandHandler}
@@ -19,13 +23,24 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import scala.collection.mutable.ArrayBuffer
 
-class ConsoleInputSpec extends AnyWordSpec with Matchers:
+class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newController(): Controller =
     Controller(
-      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       new FixedDice((2, 3))
     )
+
+  private def mockController(): Controller =
+    val controller = mock[Controller]
+    (() => controller.getState)
+      .expects()
+      .returning(
+        State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+      )
+      .anyNumberOfTimes()
+    controller
 
   "ConsoleCommandParser" should:
     "map every supported input to its command" in:
@@ -43,12 +58,10 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       val inputs         = Iterator("", "1", "0")
       val finished       = new CountDownLatch(1)
       val workerNames    = ArrayBuffer.empty[String]
-      val dispatched     = ArrayBuffer.empty[Command]
-      val commandHandler = new CommandHandler:
-        override def execute(command: Command): Unit =
-          dispatched += command
+      val commandHandler = mock[CommandHandler]
+      commandHandler.execute.expects(Command.Roll).once()
       val input = ConsoleInput(
-        newController(),
+        mockController(),
         commandHandler,
         () => finished.countDown(),
         () =>
@@ -63,16 +76,13 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
 
       workerNames should not be empty
       workerNames.distinct shouldBe Vector("Monopoly-Console")
-      dispatched.toVector shouldBe Vector(Command.Roll)
 
     "dispatch commands through the injected CommandHandler interface" in:
-      val controller     = newController()
+      val controller     = mockController()
       val inputs         = Iterator("1", "0")
-      val dispatched     = ArrayBuffer.empty[Command]
       val finished       = new CountDownLatch(1)
-      val commandHandler = new CommandHandler:
-        override def execute(command: Command): Unit =
-          dispatched += command
+      val commandHandler = mock[CommandHandler]
+      commandHandler.execute.expects(Command.Roll).once()
       val input = ConsoleInput(
         controller,
         commandHandler,
@@ -84,9 +94,6 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       finished.await(5, TimeUnit.SECONDS) shouldBe true
       input.awaitTermination()
       input.stop()
-
-      dispatched.toVector shouldBe Vector(Command.Roll)
-      controller.getState shouldBe newController().getState
 
     "dispatch parsed commands and finish cleanly on exit" in:
       val controller = newController()
@@ -108,11 +115,12 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       inputs.toList shouldBe List("2")
 
     "finish cleanly when input reaches end of file" in:
-      val controller = newController()
-      val finished   = new CountDownLatch(1)
-      val input      = ConsoleInput(
-        controller,
-        CommandHandler(controller),
+      val finished       = new CountDownLatch(1)
+      val commandHandler = mock[CommandHandler]
+      commandHandler.execute.expects(*).never()
+      val input = ConsoleInput(
+        mockController(),
+        commandHandler,
         () => finished.countDown(),
         () => null
       )
@@ -122,15 +130,14 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       input.awaitTermination()
       input.stop()
 
-      controller.getState shouldBe newController().getState
-
     "stop cleanly while waiting for input" in:
-      val controller = newController()
-      val waiting    = new CountDownLatch(1)
-      val finished   = new CountDownLatch(1)
-      val input      = ConsoleInput(
-        controller,
-        CommandHandler(controller),
+      val waiting        = new CountDownLatch(1)
+      val finished       = new CountDownLatch(1)
+      val commandHandler = mock[CommandHandler]
+      commandHandler.execute.expects(*).never()
+      val input = ConsoleInput(
+        mockController(),
+        commandHandler,
         () => finished.countDown(),
         () =>
           waiting.countDown()
@@ -146,16 +153,14 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
 
     "stop on its worker without interrupting itself or reading another command" in:
       val finished            = new CountDownLatch(1)
-      val dispatched          = ArrayBuffer.empty[Command]
       val interruptStatus     = ArrayBuffer.empty[Boolean]
       var readCount           = 0
       var input: ConsoleInput = null
-      val commandHandler      = new CommandHandler:
-        override def execute(command: Command): Unit =
-          dispatched += command
+      val commandHandler      = mock[CommandHandler]
+      commandHandler.execute.expects(Command.Roll).once()
 
       input = ConsoleInput(
-        newController(),
+        mockController(),
         commandHandler,
         () =>
           interruptStatus += Thread.currentThread().isInterrupted
@@ -174,5 +179,4 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers:
       input.awaitTermination()
 
       readCount shouldBe 1
-      dispatched.toVector shouldBe Vector(Command.Roll)
       interruptStatus.toVector shouldBe Vector(false)

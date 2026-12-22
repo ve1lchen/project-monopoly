@@ -1,19 +1,23 @@
 package model.command
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.board.*
-import model.command.BuyPropertyCommand
 import model.data.*
+import model.dice.Dice
+import model.events.EventHandler
 import model.state.*
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
+  given Dice                               = Dice()
+  private given eventHandler: EventHandler = EventHandler()
 
   "BuyPropertyCommand" should:
     "execute without changing the state when the current field cannot be purchased" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
       )
 
@@ -21,7 +25,7 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
 
     "buy property for the correct player when players are equal" in:
       val player = Player("Anne", position = 1)
-      val state  = GameState(Vector(player, player), currentPlayerIndex = 1)
+      val state  = State(Vector(player, player), currentPlayerIndex = 1)
 
       val players = BuyPropertyCommand().execute(state).get.players
 
@@ -30,7 +34,7 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
         StandardBoard.get(1).asInstanceOf[PropertyField].price
 
     "restore the complete game state on undo and redo" in:
-      val initialState = GameState(
+      val initialState = State(
         players = Vector(
           Player("Alice", position = 1, id = 0),
           Player("Bob", id = 1)
@@ -53,7 +57,7 @@ class BuyPropertyCommandSpec extends AnyWordSpec with Matchers:
       controller.getState shouldBe purchasedState
 
     "not record a failed repeated purchase" in:
-      val initialState = GameState(
+      val initialState = State(
         players = Vector(
           Player("Alice", position = 1, id = 0),
           Player("Bob", id = 1)

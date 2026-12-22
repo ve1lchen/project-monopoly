@@ -1,26 +1,72 @@
 package view.gui.gameplay
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.data.Player
-import model.state.GameState
+import model.dice.Dice
+import model.events.EventHandler
+import model.state.State
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import view.application.Application
+import view.console.gameplay.{ConsoleInputReader, ConsoleUI}
 import view.gui.DelegatingGUITheme
 import view.gui.theme.GUITheme
+import view.{ConsolePresenterScheduler, SwingPresenterScheduler}
 
 import java.awt.{Component, Container}
 import javax.swing.{AbstractButton, JFrame, JLabel, JScrollPane, SwingUtilities}
+import java.util.concurrent.{CountDownLatch, TimeUnit}
 import scala.swing.Swing
 
 class MonopolyGUISpec extends AnyWordSpec with Matchers:
+  given Dice                               = Dice()
+  private given eventHandler: EventHandler = EventHandler()
 
   "MonopolyGUI" should:
+    "receive configured gameplay dependencies through the application factory" in:
+      val inputRead   = new CountDownLatch(1)
+      val background  = new java.awt.Color(4, 5, 6)
+      var consoleRuns = 0
+      var swingRuns   = 0
+      given ConsoleInputReader with
+        override def read(): String =
+          inputRead.countDown()
+          "0"
+      given ConsolePresenterScheduler with
+        override def execute(task: () => Unit): Unit =
+          consoleRuns += 1
+          task()
+      given GUITheme = new DelegatingGUITheme(background)
+      given SwingPresenterScheduler with
+        override def execute(task: () => Unit): Unit =
+          swingRuns += 1
+          Swing.onEDTWait(task())
+
+      val roots = summon[Application.GameUIFactory](
+        Controller(State(Vector(Player("Alice", id = 0))))
+      )
+      val consoleUI   = roots.collectFirst { case ui: ConsoleUI => ui }.get
+      val monopolyGUI = roots.collectFirst { case ui: MonopolyGUI => ui }.get
+
+      consoleUI.start()
+      try
+        inputRead.await(5, TimeUnit.SECONDS) shouldBe true
+        consoleRuns should be > 0
+      finally consoleUI.stop()
+
+      try
+        monopolyGUI.start()
+        componentsUnder(monopolyGUI.frame.peer).exists(
+          _.getBackground == background
+        ) shouldBe true
+        swingRuns should be > 0
+      finally monopolyGUI.stop()
+
     "apply an injected theme throughout the gameplay window" in:
       val background = new java.awt.Color(1, 2, 3)
-      val gui        = MonopolyGUI(
-        Controller(GameState(Vector(Player("Alice", id = 0)))),
-        new DelegatingGUITheme(background)
-      )
+      given GUITheme = new DelegatingGUITheme(background)
+      val gui = MonopolyGUI(Controller(State(Vector(Player("Alice", id = 0)))))
 
       componentsUnder(gui.frame.peer).exists(
         _.getBackground == background
@@ -29,7 +75,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
     "show the game window with its title and configured size" in:
       val gui = MonopolyGUI(
         Controller(
-          GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
+          State(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
         )
       )
       gui.start()
@@ -50,7 +96,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
 
     "show the complete standard board at the default window size" in:
       val gui = MonopolyGUI(
-        Controller(GameState(Vector(Player("Alice", id = 0))))
+        Controller(State(Vector(Player("Alice", id = 0))))
       )
       gui.start()
 
@@ -78,7 +124,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
         val players = Vector.tabulate(playerCount)(index =>
           Player(s"Player ${index + 1}", id = index)
         )
-        val gui = MonopolyGUI(Controller(GameState(players)))
+        val gui = MonopolyGUI(Controller(State(players)))
         gui.start()
 
         try
@@ -101,7 +147,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
     "show every player row and action within the minimum-size window" in:
       val players =
         Vector.tabulate(4)(index => Player(s"Player ${index + 1}", id = index))
-      val gui = MonopolyGUI(Controller(GameState(players)))
+      val gui = MonopolyGUI(Controller(State(players)))
       gui.start()
 
       try
@@ -154,7 +200,7 @@ class MonopolyGUISpec extends AnyWordSpec with Matchers:
               frame.getContentPane
             )
             bounds.y should be >= 0
-            bounds.y + bounds.height should be <= frame.getContentPane.getHeight
+            assert(bounds.y + bounds.height <= frame.getContentPane.getHeight)
           }
         }
       finally

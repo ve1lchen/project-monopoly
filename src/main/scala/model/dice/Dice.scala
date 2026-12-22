@@ -1,15 +1,15 @@
 package model.dice
 
+import model.dice.impl.RandomDice
+
 trait Dice:
   def roll: (Int, Int)
 
 object Dice:
+  type Factory = () => Dice
+
   def apply(): Dice =
     RandomDice()
-
-private[dice] class RandomDice extends Dice:
-  def roll: (Int, Int) =
-    (scala.util.Random.between(1, 7), scala.util.Random.between(1, 7))
 
 class FixedDice(initValues: (Int, Int)) extends Dice:
   private var values = initValues

@@ -40,9 +40,12 @@ trait Player:
 /** Factory for creating immutable player records. */
 object Player:
 
+  /** Function type for injecting player creation into other components. */
+  type Factory = (String, Int, Int, Boolean, Boolean, Boolean, Int) => Player
+
   /** Creates a player with the supplied initial attributes.
     *
-    * By default, the player starts with 1500 money, at position zero and
+    * By default, the player starts with 1500 money units, at position zero and
     * without an assigned identifier.
     */
   def apply(
@@ -54,25 +57,4 @@ object Player:
       isBankrupt: Boolean = false,
       id: Int = -1
   ): Player =
-    GamePlayer(name, money, position, inJail, onVacation, isBankrupt, id)
-
-/** Internal immutable implementation of the player contract. */
-private[data] case class GamePlayer(
-    name: String,
-    money: Int = 1500,
-    position: Int = 0,
-    inJail: Boolean = false,
-    onVacation: Boolean = false,
-    isBankrupt: Boolean = false,
-    id: Int = -1
-) extends Player:
-  def pay(amount: Int): Player =
-    if amount > 0 then copy(money = money - amount)
-    else this
-
-  def receive(amount: Int): Player =
-    if amount > 0 then copy(money = money + amount)
-    else this
-
-  def changePosition(newPosition: Int): Player =
-    copy(position = newPosition)
+    impl.GamePlayer(name, money, position, inJail, onVacation, isBankrupt, id)

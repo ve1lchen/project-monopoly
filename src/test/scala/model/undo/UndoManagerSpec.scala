@@ -1,50 +1,53 @@
 package model.undo
 
-import model.board.*
 import model.command.*
-import model.data.*
-import model.dice.*
-import model.economy.*
-import model.events.*
-import model.setup.*
 import model.state.*
-import model.turn.*
 import model.undo.*
-
-import model.command.GameCommand
+import model.undo.impl.UndoManager
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
-class UndoManagerSpec extends AnyWordSpec with Matchers:
+class UndoManagerSpec extends AnyWordSpec with Matchers with MockFactory:
 
-  private val initialState: State = GameState(Vector.empty)
+  private val initialState: State = State(Vector.empty)
 
   private def createCommand(
-      executeResult: Option[State] = Some(GameState(Vector.empty)),
-      undoResult: Option[State] = Some(GameState(Vector.empty)),
-      redoResult: Option[State] = Some(GameState(Vector.empty)),
+      executeResult: Option[State] = Some(State(Vector.empty)),
+      undoResult: Option[State] = Some(State(Vector.empty)),
+      redoResult: Option[State] = Some(State(Vector.empty)),
       changed: Boolean = true,
       undoable: Boolean = true,
       onExecute: () => Unit = () => (),
       onUndo: () => Unit = () => (),
       onRedo: () => Unit = () => ()
   ): GameCommand =
-    new GameCommand:
-      override def execute(state: State): Option[State] =
+    val command = mock[GameCommand]
+    command.execute
+      .expects(*)
+      .onCall { _ =>
         onExecute()
         executeResult
-
-      override def undo(): Option[State] =
+      }
+      .anyNumberOfTimes()
+    (() => command.undo())
+      .expects()
+      .onCall { () =>
         onUndo()
         undoResult
-
-      override def redo(): Option[State] =
+      }
+      .anyNumberOfTimes()
+    (() => command.redo())
+      .expects()
+      .onCall { () =>
         onRedo()
         redoResult
+      }
+      .anyNumberOfTimes()
+    (() => command.hasChanged).expects().returning(changed).anyNumberOfTimes()
+    (() => command.isUndoable).expects().returning(undoable).anyNumberOfTimes()
 
-      override def hasChanged: Boolean = changed
-
-      override def isUndoable: Boolean = undoable
+    command
 
   "An UndoManager" should:
 
@@ -61,7 +64,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
 
     "return the updated game state after successful execution" in:
       val manager      = new UndoManager
-      val updatedState = GameState(Vector.empty)
+      val updatedState = State(Vector.empty)
 
       val command = createCommand(
         executeResult = Some(updatedState)
@@ -418,7 +421,7 @@ class UndoManagerSpec extends AnyWordSpec with Matchers:
       manager.canRedo shouldBe false
 
     "provide true as the default value for isUndoable" in:
-      val command = createCommand()
+      val command = EndTurnCommand()
 
       command.isUndoable shouldBe true
 

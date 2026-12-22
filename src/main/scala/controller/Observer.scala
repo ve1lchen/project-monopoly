@@ -7,7 +7,7 @@ package controller
   */
 trait Observer:
 
-  /** Calles when the observed component reports a change. */
+  /** Called when the observed component reports a change. */
   def update(): Unit
 
 /** Provides observer registration and notification.
@@ -18,7 +18,7 @@ trait Observer:
 private[controller] trait Observable:
   private var observers: Vector[Observer] = Vector.empty
 
-  /** Registers an observer to retrieve future notifications.
+  /** Registers an observer to receive future notifications.
     *
     * Repeated registration of the same observer is allowed.
     */
@@ -29,10 +29,10 @@ private[controller] trait Observable:
   def removeObserver(observer: Observer): Unit =
     observers = observers.filterNot(_ == observer)
 
-  /** Notifies all registered observers dsynnchronously.
+  /** Notifies all registered observers synchronously.
     *
-    * Each observer is responcible for retrieving updated data and scheduling
-    * its own UI updates if neccessary.
+    * Each observer is responsible for retrieving updated data and scheduling
+    * its own UI updates if necessary.
     */
   protected def notifyObservers(): Unit =
     observers.foreach(_.update())

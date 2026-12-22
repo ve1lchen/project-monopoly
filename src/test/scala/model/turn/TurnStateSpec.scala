@@ -8,6 +8,7 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.turn.*
 import model.undo.*
 
@@ -15,6 +16,7 @@ import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers
 
 class TurnStateSpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def initialState: GameState =
     GameState(

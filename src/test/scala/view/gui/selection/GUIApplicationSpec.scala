@@ -1,34 +1,33 @@
 package view.gui.selection
 
-import model.setup.GameSetup
+import configuration.DefaultConfiguration.given
+import view.gui.selection.impl.*
+
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import view.ManagedLifecycle
+import view.Lifecycle
 import view.gui.DelegatingGUITheme
+import view.gui.theme.GUITheme
 
 import java.awt.Color
-import scala.collection.mutable.ArrayBuffer
 import scala.swing.{Button, MainFrame, Swing}
 
-class GUIApplicationSpec extends AnyWordSpec with Matchers:
-
-  private class RecordingScreen(
-      name: String,
-      events: ArrayBuffer[String]
-  ) extends ManagedLifecycle:
-
-    override protected def doStart(): Unit =
-      events += s"$name.start"
-
-    override protected def doStop(): Unit =
-      events += s"$name.stop"
+class GUIApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "ExclusiveScreenHost" should:
     "stop each active screen before starting the next and stop the final screen" in:
-      val events     = ArrayBuffer.empty[String]
-      val mainMenu   = RecordingScreen("menu", events)
-      val setup      = RecordingScreen("setup", events)
+      val mainMenu   = mock[Lifecycle]
+      val setup      = mock[Lifecycle]
       val screenHost = ExclusiveScreenHost(() => mainMenu, () => setup)
+      inSequence {
+        (() => mainMenu.start()).expects().once()
+        (() => mainMenu.stop()).expects().once()
+        (() => setup.start()).expects().once()
+        (() => setup.stop()).expects().once()
+        (() => mainMenu.start()).expects().once()
+        (() => mainMenu.stop()).expects().once()
+      }
 
       screenHost.start()
       screenHost.showMainMenu()
@@ -36,35 +35,22 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
       screenHost.showMainMenu()
       screenHost.stop()
 
-      events.toVector shouldBe Vector(
-        "menu.start",
-        "menu.stop",
-        "setup.start",
-        "setup.stop",
-        "menu.start",
-        "menu.stop"
-      )
-
-  "GUIApplication" should:
     "apply an injected theme to its menu, setup screen, and player-name panel" in:
       val background  = new Color(1, 2, 3)
       val surface     = new Color(4, 5, 6)
-      val application = new GUIApplication(
-        _ => (),
-        GameSetup(),
-        theme = new DelegatingGUITheme(background, surface)
-      )
+      given GUITheme  = new DelegatingGUITheme(background, surface)
+      val application = new GUIApplication(_ => ())
 
       application.mainMenu.menuPanel.background shouldBe background
       application.setup.mainPanel.background shouldBe background
       application.setup.playerNamePanel.component.background shouldBe surface
 
     "switch between menu and setup and invoke the exit callback" in:
-      var exited      = false
+      val exited = mockFunction[Unit, Unit]
+      exited.expects(()).once()
       val application = new GUIApplication(
         _ => (),
-        GameSetup(),
-        () => exited = true
+        () => exited(())
       )
       val mainMenu = application.mainMenu
       val setup    = application.setup
@@ -82,11 +68,10 @@ class GUIApplicationSpec extends AnyWordSpec with Matchers:
         isVisible(mainMenu.frame) shouldBe true
 
         click(mainMenu.exitButton)
-        exited shouldBe true
       finally application.stop()
 
     "allow the default exit callback to be invoked" in:
-      val application = new GUIApplication(_ => (), GameSetup())
+      val application = new GUIApplication(_ => ())
       val mainMenu    = application.mainMenu
       application.start()
 

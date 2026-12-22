@@ -1,5 +1,8 @@
 package view.gui.gameplay
 
+import configuration.DefaultConfiguration.given
+import view.gui.gameplay.impl.*
+
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -11,6 +14,7 @@ import model.setup.*
 import model.state.*
 import model.turn.*
 import model.undo.*
+import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.theme.GUITheme
@@ -18,11 +22,12 @@ import view.{Command, CommandHandler}
 
 import java.awt.Dimension
 
-class GameActionPanelSpec extends AnyWordSpec with Matchers:
+class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newController(): Controller =
     Controller(
-      GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
+      State(Vector(Player("Alice", id = 0), Player("Renee", id = 1))),
       FixedDice((2, 3))
     )
 
@@ -93,15 +98,14 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers:
       }
 
     "dispatch commands through the CommandHandler abstraction" in:
-      var dispatched     = Vector.empty[Command]
-      val commandHandler = new CommandHandler:
-        override def execute(command: Command): Unit =
-          dispatched :+= command
+      val commandHandler = mock[CommandHandler]
+      inSequence {
+        commands.foreach: command =>
+          commandHandler.execute.expects(command).once()
+      }
       val panel = GameActionPanel(commandHandler)
 
       commands.foreach(command => panel.buttons(command).peer.doClick())
-
-      dispatched shouldBe commands
 
     "bind each button to its command" in:
       val controller = newController()

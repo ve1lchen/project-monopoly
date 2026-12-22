@@ -19,14 +19,14 @@ class RentContextSpec extends AnyWordSpec with Matchers:
   "RentContext" should:
 
     "return an empty context for a player without properties" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice", id = 1))
       )
 
       state.getRentContext(1) shouldBe RentContext()
 
     "count owned stations and utilities" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice", id = 1)),
         propertyMap = Map(5 -> 1, 15 -> 1, 12 -> 1)
       )
@@ -34,7 +34,7 @@ class RentContextSpec extends AnyWordSpec with Matchers:
       state.getRentContext(1) shouldBe RentContext(2, 1)
 
     "distinguish properties owned by different players" in:
-      val state = GameState(
+      val state = State(
         players = Vector(
           Player("Alice", id = 1),
           Player("Bob", id = 2)
@@ -46,7 +46,7 @@ class RentContextSpec extends AnyWordSpec with Matchers:
       state.getRentContext(2) shouldBe RentContext(1, 1)
 
     "ignore properties that are neither stations nor utilities" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice", id = 1)),
         propertyMap = Map(1 -> 1)
       )
@@ -54,7 +54,7 @@ class RentContextSpec extends AnyWordSpec with Matchers:
       state.getRentContext(1) shouldBe RentContext()
 
     "update the context after acquiring a property" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice", id = 1))
       )
 
@@ -66,7 +66,7 @@ class RentContextSpec extends AnyWordSpec with Matchers:
       state.getRentContext(1) shouldBe RentContext()
 
     "update the context after removing a property" in:
-      val state = GameState(
+      val state = State(
         players = Vector(Player("Alice", id = 1)),
         propertyMap = Map(5 -> 1)
       )

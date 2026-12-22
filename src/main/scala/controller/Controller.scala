@@ -3,8 +3,10 @@ package controller
 import controller.ViewState
 import model.data.ResultStatus
 import model.dice.Dice
+import model.events.EventHandler
 import model.state.State
 import model.undo.UndoHistory
+import scala.annotation.targetName
 
 /** Public interface of the game controller component
   *
@@ -20,7 +22,7 @@ trait Controller extends Observable:
   /** Dice provider used for rolls. */
   def dice: Dice
 
-  /** Return the current game state snapshot. */
+  /** Returns the current game state snapshot. */
   def getState: State
 
   /** Rolls the dice if permitted by the current turn state.
@@ -54,23 +56,68 @@ trait Controller extends Observable:
     */
   def getViewState: ViewState
 
-/** Factory for creating controller instances. */
+/** Factory for creating controller instances.
+  *
+  * Supports explicit dependency injection and context-provided dependencies
+  * through Scala 3 using clauses.
+  */
 object Controller:
 
-  /** Creates a controller with supplied dependencies
+  /** Function type for constructing a fully configured controller. */
+  type Factory = (State, Dice, UndoHistory, EventHandler) => Controller
+
+  /** Creates a controller using context-provided dependencies.
     *
-    * @param initialState
-    *   the initial game state
-    * @param dice
-    *   the dice provider
-    * @param undoManager
-    *   the command history implementation
-    * @return
-    *   a controller exposed through its public interface
+    * The command history is obtained from the supplied history factory.
     */
+  def apply(initialState: State)(using
+      dice: Dice,
+      undoHistoryFactory: UndoHistory.Factory,
+      eventHandler: EventHandler
+  ): Controller =
+    impl.GameController(
+      initialState,
+      dice,
+      undoHistoryFactory(),
+      eventHandler
+    )
+
+  /** Creates a controller with an explicitly supplied dice provider. */
+  @targetName("applyWithDice")
+  def apply(initialState: State, dice: Dice)(using
+      undoHistoryFactory: UndoHistory.Factory,
+      eventHandler: EventHandler
+  ): Controller =
+    impl.GameController(
+      initialState,
+      dice,
+      undoHistoryFactory(),
+      eventHandler
+    )
+
+  /** Creates a controller with an explicitly supplied command history. */
+  def apply(initialState: State, undoManager: UndoHistory)(using
+      dice: Dice,
+      eventHandler: EventHandler
+  ): Controller =
+    impl.GameController(initialState, dice, undoManager, eventHandler)
+
+  /** Creates a controller with explicit dice and history dependencies, using a
+    * context-provided event handler.
+    */
+  @targetName("applyWithUndoHistoryAndEventHandler")
   def apply(
       initialState: State,
-      dice: Dice = Dice(),
-      undoManager: UndoHistory = UndoHistory()
+      dice: Dice,
+      undo: UndoHistory
+  )(using eventHandler: EventHandler): Controller =
+    impl.GameController(initialState, dice, undo, eventHandler)
+
+  /** Creates a controller with all dependencies supplied explicitly. */
+  def apply(
+      initialState: State,
+      dice: Dice,
+      undo: UndoHistory,
+      eventHandler: EventHandler
   ): Controller =
-    GameController(initialState, dice, undoManager)
+    impl.GameController(initialState, dice, undo, eventHandler)

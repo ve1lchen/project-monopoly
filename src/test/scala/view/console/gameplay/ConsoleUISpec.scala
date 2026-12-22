@@ -1,5 +1,6 @@
 package view.console.gameplay
 
+import configuration.DefaultConfiguration.given
 import controller.Controller
 import model.board.*
 import model.command.*
@@ -9,6 +10,7 @@ import model.economy.*
 import model.events.*
 import model.setup.*
 import model.state.*
+import model.state.impl.GameState
 import model.undo.*
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -17,6 +19,7 @@ import java.io.{ByteArrayInputStream, ByteArrayOutputStream, PrintStream}
 import java.nio.charset.StandardCharsets.UTF_8
 
 class ConsoleUISpec extends AnyWordSpec with Matchers:
+  private given eventHandler: EventHandler = EventHandler()
 
   private def newState(): GameState =
     GameState(Vector(Player("Alice", id = 0), Player("Renee", id = 1)))
@@ -61,6 +64,24 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       .toLowerCase
 
   "ConsoleUI" should:
+
+    "use a locally supplied contextual input reader" in:
+      var reads = 0
+      given ConsoleInputReader with
+        override def read(): String =
+          reads += 1
+          "0"
+
+      val ui      = ConsoleUI(Controller(newState(), new FixedDice((2, 3))))
+      val output  = new ByteArrayOutputStream()
+      val printer = new PrintStream(output, true, UTF_8)
+
+      scala.Console.withOut(printer):
+        ui.start()
+        ui.awaitInputTermination()
+
+      reads shouldBe 1
+      output.toString(UTF_8) should include("MONOPOLY")
 
     "display the ui" in:
       val (_, text) = runUi("0\n")
