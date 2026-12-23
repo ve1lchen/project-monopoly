@@ -4,6 +4,19 @@ import model.dice.Dice
 import model.events.EventHandler
 import model.state.State
 
+/** Executes a dice roll using the supplied dependencies.
+  *
+  * Dice values are evaluated lazily and cached for the lifetime of the command
+  * instance.
+  *
+  * A successful state-changing roll creates a story barrier to prevent
+  * manipulation or random outcomes.
+  *
+  * @param dice
+  *   the dice provider used for the roll
+  * @param eventHandler
+  *   the handler used to process movement events
+  */
 class RollDiceCommand(
     dice: Dice,
     eventHandler: EventHandler

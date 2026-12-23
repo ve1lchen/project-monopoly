@@ -4,21 +4,21 @@ import model.command.GameCommand
 import model.state.State
 import model.undo.UndoHistory
 
-/** Manages command history and coordinates undo and redo operations.
+/** Stack-based implementation of command history.
   *
-  * Non-undoable commands act as history barriers. Commands that do not change
-  * the game state are not recorded.
+  * Uses two LIFO stacks containing command objects rather than game states
+  * directly.
+  *
+  * Non-undoable state changes act as history barriers.
+  *
+  * History operations are not independently synchronized. Concurrent access
+  * must be coordinated by the caller.
   */
 private[undo] class UndoManager extends UndoHistory:
 
   private var undoStack: List[GameCommand] = Nil
   private var redoStack: List[GameCommand] = Nil
 
-  /** Executes a command and records it only if it changes the game state.
-    *
-    * @return
-    *   true if the game state has changed
-    */
   override def doStep(command: GameCommand, state: State): Option[State] =
     command.execute(state) match
       case Some(updatedState) if command.hasChanged =>
@@ -70,6 +70,9 @@ private[undo] class UndoManager extends UndoHistory:
     undoStack = command :: undoStack
     redoStack = Nil
 
+  /** Discards history that must no longer be accessible after a successful
+    * non-undoable action.
+    */
   private def recordBarrier(): Unit =
     undoStack = Nil
     redoStack = Nil
