@@ -4,6 +4,13 @@ import model.state.State
 import model.turn.TurnState
 import model.events.EventHandler
 
+/** Turn phase in which the active player is expected to roll.
+  *
+  * Rejects attempts to end the turn before rolling. Rolling is also rejected
+  * when the game is over or the active player is bankrupt.
+  *
+  * A permitted roll delegates movement and event processing to the game state.
+  */
 private[model] object AwaitingRollState extends TurnState:
 
   override def roll(
@@ -33,6 +40,12 @@ private[model] object AwaitingRollState extends TurnState:
 
     Some(state.undoNextTurn(isDouble))
 
+/** Turn phase entered after rolling the dice.
+  *
+  * Prevents repeated rolls during the same turn. Ending the turn delegates
+  * player selection to the game state, taking the previous dice result into
+  * account.
+  */
 private[model] object AwaitingActionState extends TurnState:
 
   override def roll(
