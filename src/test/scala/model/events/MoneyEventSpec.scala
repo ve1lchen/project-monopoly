@@ -36,6 +36,20 @@ class MoneyEventSpec extends AnyWordSpec with Matchers:
 
   "Money events" should:
 
+    "create default rent functions from the current state" in:
+      val state = initialState().copy(
+        levels = Map(0 -> DevelopmentLevel.Hotel),
+        lastRoll = Some((1, (3, 4)))
+      )
+      val rentFunctions = RentFunctions.apply(state)
+
+      rentFunctions.developmentLevel shouldBe DevelopmentLevel.Hotel
+      rentFunctions.diceRoll shouldBe 7
+
+      val defaults = RentFunctions.apply(initialState())
+      defaults.developmentLevel shouldBe DevelopmentLevel.Undeveloped
+      defaults.diceRoll shouldBe 0
+
     "not reward a player for leaving Start" in:
       val result = initialState().movePlayer((2, 3))
 

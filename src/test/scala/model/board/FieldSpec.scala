@@ -5,7 +5,6 @@ import model.command.*
 import model.data.*
 import model.dice.*
 import model.economy.*
-import model.economy.impl.DefaultRentFunctions
 import model.events.*
 import model.setup.*
 import model.state.*
@@ -16,7 +15,10 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class FieldSpec extends AnyWordSpec with Matchers:
 
-  val rentF = DefaultRentFunctions(() => DevelopmentLevel.Undeveloped, () => 7)
+  val rentF: RentFunctions = new RentFunctions:
+    override def developmentLevel: DevelopmentLevel =
+      DevelopmentLevel.Undeveloped
+    override def diceRoll: Int = 7
 
   "A normal field" should:
     "have the default name Field" in:

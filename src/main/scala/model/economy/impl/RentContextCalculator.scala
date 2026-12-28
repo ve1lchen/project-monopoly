@@ -4,7 +4,7 @@ import model.board.{StationField, UtilityField}
 import model.economy.RentContext
 import model.state.State
 
-private[model] object RentContextCalculator:
+private[economy] object RentContextCalculator:
   def createMap(state: State): Map[Int, RentContext] =
     state.propertyMap.foldLeft(Map.empty[Int, RentContext]):
       case (acc, (fieldId, playerId)) =>

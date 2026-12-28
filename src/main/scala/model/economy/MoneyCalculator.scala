@@ -14,3 +14,7 @@ object RentContext:
 trait RentFunctions:
   def developmentLevel: DevelopmentLevel
   def diceRoll: Int
+
+object RentFunctions:
+  def apply(state: State): RentFunctions =
+    new impl.DefaultRentFunctions(state)
