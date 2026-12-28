@@ -30,12 +30,12 @@ class ArchitectureSpec extends AnyWordSpec:
       .definedBy("controller..")
       .layer("View")
       .definedBy("view..")
-      .whereLayer("Model")
-      .mayNotAccessAnyLayer()
-      .whereLayer("Controller")
-      .mayOnlyAccessLayers("Model")
       .whereLayer("View")
-      .mayOnlyAccessLayers("Controller", "Model")
+      .mayNotBeAccessedByAnyLayer()
+      .whereLayer("Controller")
+      .mayOnlyBeAccessedByLayers("View")
+      .whereLayer("Model")
+      .mayOnlyBeAccessedByLayers("Controller")
 
   private val componentArchitecture =
     classes()
