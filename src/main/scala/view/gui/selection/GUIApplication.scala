@@ -1,16 +1,15 @@
 package view.gui.selection
 
-import model.data.Player
-import model.setup.GameSetup
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import view.gui.theme.GUITheme
 import view.{ManagedLifecycle, PlayerSelection}
 import view.gui.selection.impl.{ExclusiveScreenHost, GUISetup, MainMenu}
 
 final class GUIApplication(
-    onPlayersSelected: Vector[Player] => Unit,
+    onPlayersSelected: SelectedPlayersHandle => Unit,
     onExit: () => Unit = () => ()
 )(using
-    gameSetup: GameSetup,
+    playerSetup: PlayerSetup,
     theme: GUITheme
 ) extends ManagedLifecycle,
       PlayerSelection:
@@ -25,7 +24,7 @@ final class GUIApplication(
     new GUISetup(
       onPlayersSelected = onPlayersSelected,
       onBack = () => screenHost.showMainMenu()
-    )(using gameSetup, theme)
+    )(using playerSetup, theme)
 
   private lazy val screenHost = new ExclusiveScreenHost(
     () => mainMenu,

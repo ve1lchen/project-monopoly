@@ -1,10 +1,10 @@
 package view.gui.selection
 
 import configuration.DefaultConfiguration.given
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import view.gui.selection.impl.*
 
 import model.data.Player
-import model.setup.GameSetup
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -15,14 +15,18 @@ import javax.swing.{JDialog, JFrame, JLabel, Timer}
 import scala.swing.{BoxPanel, Swing, TextField}
 
 class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
-  private val gameSetup = GameSetup()
+  private val playerSetup = PlayerSetup()
 
   private def newSetup(
       onPlayersSelected: Vector[Player] => Unit,
       onBack: () => Unit,
-      setup: GameSetup = gameSetup
+      setup: PlayerSetup = playerSetup
   ): GUISetup =
-    new GUISetup(onPlayersSelected, onBack)(using setup, GUITheme.standard)
+    new GUISetup(
+      players =>
+        onPlayersSelected(SelectedPlayersHandle.toModelPlayers(players)),
+      onBack
+    )(using setup, GUITheme.standard)
 
   "GUISetup" should:
 
@@ -116,10 +120,12 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val expectedPlayers = expectedNames.zipWithIndex.map { case (name, id) =>
         Player(name = name, id = id)
       }
-      val injectedGameSetup = mock[GameSetup]
-      injectedGameSetup.createPlayers
+      val injectedPlayerSetup = mock[PlayerSetup]
+      injectedPlayerSetup.createPlayers
         .expects(expectedNames)
-        .returning(Right(expectedPlayers))
+        .returning(
+          Right(SelectedPlayersHandle.fromModelPlayers(expectedPlayers))
+        )
         .once()
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(expectedPlayers).once()
@@ -127,7 +133,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val setup = newSetup(
         selected,
         () => (),
-        injectedGameSetup
+        injectedPlayerSetup
       )
       setup.start()
 
@@ -156,7 +162,7 @@ class GUISetupSpec extends AnyWordSpec with Matchers with MockFactory:
       finally setup.stop()
 
     "show validation feedback and not submit invalid names" in:
-      val invalidSetup = mock[GameSetup]
+      val invalidSetup = mock[PlayerSetup]
       invalidSetup.createPlayers
         .expects(Vector("", "Player 2"))
         .returning(Left("Player names must not be empty."))

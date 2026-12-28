@@ -10,7 +10,6 @@ import model.data.*
 import model.dice.*
 import model.economy.*
 import model.events.*
-import model.setup.*
 import model.state.*
 import model.turn.*
 import model.undo.*
@@ -34,6 +33,10 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private def mockController(): Controller =
     val controller = mock[Controller]
+    (() => controller.isGameOver)
+      .expects()
+      .returning(false)
+      .anyNumberOfTimes()
     (() => controller.getState)
       .expects()
       .returning(

@@ -3,14 +3,14 @@ package view.gui.gameplay
 import configuration.DefaultConfiguration.given
 import view.gui.gameplay.impl.*
 
-import controller.ViewState
+import controller.Controller
+import controller.viewstate.ViewState
 import model.board.*
 import model.command.*
 import model.data.*
 import model.dice.*
 import model.economy.*
 import model.events.*
-import model.setup.*
 import model.state.*
 import model.state.impl.GameState
 import model.turn.*
@@ -52,10 +52,7 @@ class BoardPanelSpec extends AnyWordSpec with Matchers:
       (1 until last).map(row => (row, last))
 
   private def viewState(state: State): ViewState =
-    new ViewState:
-      override def gameState: State = state
-      override def canUndo          = false
-      override def canRedo          = false
+    Controller(state, Dice(), UndoHistory(), EventHandler()).getViewState
 
   "BoardPanel" should:
     "place all 40 board tiles at the correct corners and edges" in:

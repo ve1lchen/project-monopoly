@@ -1,6 +1,6 @@
 package view.impl
 
-import controller.ViewState
+import controller.viewstate.ViewState
 import view.StateRenderer
 
 final private[view] class CompositeRenderer(

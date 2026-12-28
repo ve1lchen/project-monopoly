@@ -1,7 +1,6 @@
 package view.gui.selection.impl
 
-import model.data.Player
-import model.setup.GameSetup
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import view.ManagedLifecycle
 import view.gui.impl.SwingWindow
 import view.gui.theme.GUITheme
@@ -11,10 +10,10 @@ import scala.swing.*
 import scala.swing.event.{ButtonClicked, SelectionChanged}
 
 final private[selection] class GUISetup(
-    onPlayersSelected: Vector[Player] => Unit,
+    onPlayersSelected: SelectedPlayersHandle => Unit,
     onBack: () => Unit
 )(using
-    gameSetup: GameSetup,
+    playerSetup: PlayerSetup,
     private val theme: GUITheme
 ) extends ManagedLifecycle:
 
@@ -99,7 +98,7 @@ final private[selection] class GUISetup(
       case ButtonClicked(`startButton`) =>
         val names = playerNamePanel.playerNames
 
-        gameSetup.createPlayers(names) match
+        playerSetup.createPlayers(names) match
           case Right(players) =>
             onPlayersSelected(players)
 

@@ -2,12 +2,7 @@ package view.application
 
 import scala.annotation.targetName
 import controller.Controller
-import model.board.Board
-import model.data.Player
-import model.dice.Dice
-import model.events.EventHandler
-import model.state.State
-import model.undo.UndoHistory
+import controller.setup.SelectedPlayersHandle
 import view.{GameUI, PlayerSelection}
 import view.application.impl.GameApplication
 
@@ -17,43 +12,23 @@ trait Application:
 
 object Application:
   type Factory            = () => Application
-  type SelectionUIFactory = (Vector[Player] => Unit, () => Unit) => Vector[
-    PlayerSelection
-  ]
+  type SelectionUIFactory =
+    (SelectedPlayersHandle => Unit, () => Unit) => Vector[
+      PlayerSelection
+    ]
   type GameUIFactory = Controller => Vector[GameUI]
+  type GameFactory   = SelectedPlayersHandle => Controller
 
   @targetName("applyConfigured")
   def apply()(using
       selectionUIFactories: SelectionUIFactory,
       gameUIs: GameUIFactory,
-      diceFactory: Dice.Factory,
-      undoHistoryFactory: UndoHistory.Factory,
-      eventHandlerFactory: EventHandler.Factory,
-      boardLayout: Board.Layout,
-      boardFactory: Board.Factory,
-      stateFactory: State.Factory,
-      controllerFactory: Controller.Factory
+      gameFactory: GameFactory
   ): Application =
     apply(selectionUIFactories, gameUIs)
 
   def apply(
       selectionUIFactories: SelectionUIFactory,
       gameUIs: GameUIFactory
-  )(using
-      diceFactory: Dice.Factory,
-      undoHistoryFactory: UndoHistory.Factory,
-      eventHandlerFactory: EventHandler.Factory,
-      boardLayout: Board.Layout,
-      boardFactory: Board.Factory,
-      stateFactory: State.Factory,
-      controllerFactory: Controller.Factory
-  ): Application =
-    GameApplication(selectionUIFactories, gameUIs)(using
-      diceFactory,
-      undoHistoryFactory,
-      eventHandlerFactory,
-      boardLayout,
-      boardFactory,
-      stateFactory,
-      controllerFactory
-    )
+  )(using gameFactory: GameFactory): Application =
+    GameApplication(selectionUIFactories, gameUIs)(using gameFactory)

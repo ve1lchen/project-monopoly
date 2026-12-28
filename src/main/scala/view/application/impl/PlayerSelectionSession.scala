@@ -1,13 +1,13 @@
 package view.application.impl
 
-import model.data.Player
+import controller.setup.SelectedPlayersHandle
 import view.PlayerSelection
 
 private enum SelectionSessionStatus:
   case Created, Running, Completed, Stopped
 
 final private[application] class PlayerSelectionSession(
-    onSelected: Vector[Player] => Unit
+    onSelected: SelectedPlayersHandle => Unit
 ) extends ManagedSession[PlayerSelection, SelectionSessionStatus](
       SelectionSessionStatus.Created,
       SelectionSessionStatus.Running,
@@ -20,7 +20,7 @@ final private[application] class PlayerSelectionSession(
       }
     ):
 
-  def submit(players: Vector[Player]): Unit =
+  def submit(players: SelectedPlayersHandle): Unit =
     terminateAs(SelectionSessionStatus.Completed)
       .foreach: current =>
         current.foreach(_.stop())

@@ -28,7 +28,7 @@ final class ConsoleUI(
   override protected def frontendLifecycle: Lifecycle = input
 
   private def inputFinished(): Unit =
-    if controller.getState.isGameOver then
+    if controller.isGameOver then
       ConsoleRenderer.renderResults(controller.getViewState)
 
     stop()

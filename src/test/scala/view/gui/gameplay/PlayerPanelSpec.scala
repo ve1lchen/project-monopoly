@@ -3,9 +3,12 @@ package view.gui.gameplay
 import configuration.DefaultConfiguration.given
 import view.gui.gameplay.impl.*
 
-import controller.ViewState
+import controller.Controller
 import model.data.Player
+import model.dice.Dice
+import model.events.EventHandler
 import model.state.State
+import model.undo.UndoHistory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import view.gui.theme.GUITheme
@@ -32,10 +35,9 @@ class PlayerPanelSpec extends AnyWordSpec with Matchers:
       case _ => Vector.empty)
 
   private def render(panel: PlayerPanel, state: State): Unit =
-    panel.render(new ViewState:
-      override def gameState: State = state
-      override def canUndo          = false
-      override def canRedo          = false)
+    panel.render(
+      Controller(state, Dice(), UndoHistory(), EventHandler()).getViewState
+    )
 
   "PlayerPanel" should:
     "show each player in order with the current player highlighted without a turn glyph" in:

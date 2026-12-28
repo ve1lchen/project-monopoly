@@ -1,6 +1,7 @@
 package controller.impl
 
-import controller.{Controller, Observable, ViewState}
+import controller.{Controller, Observable}
+import controller.viewstate.ViewState
 import model.command.{
   BuyPropertyCommand,
   EndTurnCommand,
@@ -28,6 +29,10 @@ private[controller] case class GameController(
   override def getState: State =
     synchronized:
       state
+
+  override def isGameOver: Boolean =
+    synchronized:
+      state.isGameOver
 
   private def updateState(newState: State): Unit =
     state = newState
