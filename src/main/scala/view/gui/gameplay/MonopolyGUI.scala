@@ -3,9 +3,8 @@ package view.gui.gameplay
 import controller.Controller
 import view.*
 import view.gui.gameplay.impl.{BoardPanel, GameActionPanel, PlayerPanel}
-import view.gui.impl.SwingWindow
+import view.gui.SwingWindow
 import view.gui.theme.GUITheme
-import view.impl.{CompositeRenderer, GamePresenter, PresentedGameUI}
 
 import java.awt.Dimension
 import scala.swing.*
@@ -15,14 +14,13 @@ final class MonopolyGUI private (
     board: BoardPanel,
     players: PlayerPanel,
     actions: GameActionPanel,
-    presenter: GamePresenter,
-    private[gameplay] val frame: MainFrame,
-    window: SwingWindow
-) extends PresentedGameUI(
-      presenter
-    ):
+    presentation: GameUI,
+    private[gameplay] val frame: MainFrame
+) extends GameUI:
 
-  override protected def frontendLifecycle: Lifecycle = window
+  override def start(): Unit = presentation.start()
+
+  override def stop(): Unit = presentation.stop()
 
 object MonopolyGUI:
 
@@ -32,14 +30,9 @@ object MonopolyGUI:
   ): MonopolyGUI =
     val commandHandler = CommandHandler(controller)
 
-    val board     = new BoardPanel(using theme)
-    val players   = new PlayerPanel(using theme)
-    val actions   = new GameActionPanel(commandHandler)(using theme)
-    val presenter = new GamePresenter(
-      controller,
-      new CompositeRenderer(Seq(board, players, actions)),
-      scheduler
-    )
+    val board            = new BoardPanel(using theme)
+    val players          = new PlayerPanel(using theme)
+    val actions          = new GameActionPanel(commandHandler)(using theme)
     val playerCount      = controller.getViewState.gameState.players.size
     val playerListHeight = players.setPlayerCount(playerCount)
     val minimumHeight    = 454 + theme.rowGap + playerListHeight
@@ -67,14 +60,19 @@ object MonopolyGUI:
         layout(board) = BorderPanel.Position.Center
         layout(side) = BorderPanel.Position.East
 
-    val window = new SwingWindow(frame)
+    val window       = SwingWindow(frame)
+    val presentation = GamePresentation(
+      controller,
+      Seq(board, players, actions),
+      scheduler,
+      window
+    )
 
     new MonopolyGUI(
       controller,
       board,
       players,
       actions,
-      presenter,
-      frame,
-      window
+      presentation,
+      frame
     )

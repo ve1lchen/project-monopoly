@@ -2,7 +2,7 @@ package view.gui.selection.impl
 
 import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import view.ManagedLifecycle
-import view.gui.impl.SwingWindow
+import view.gui.SwingWindow
 import view.gui.theme.GUITheme
 
 import java.awt.Dimension
@@ -77,7 +77,7 @@ final private[selection] class GUISetup(
       resizable = false
       contents = mainPanel
 
-  private val window = new SwingWindow(frame)
+  private val window = SwingWindow(frame)
 
   initialize()
 

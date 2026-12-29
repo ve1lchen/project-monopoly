@@ -53,6 +53,7 @@ flowchart LR
     end
     subgraph GuiInfrastructureGroup["view.gui — shared GUI infrastructure"]
         GuiInfrastructure["«component»<br/>view.gui"]
+        SwingWindowFactory(("«factory»<br/>view.gui.SwingWindow<br/>private[gui]"))
         SwingWindow["view.gui.impl.SwingWindow"]
     end
     subgraph GUIThemeGroup["view.gui.theme — GUITheme styling component"]
@@ -62,7 +63,8 @@ flowchart LR
     end
     subgraph ViewInfrastructureGroup["view — shared contracts and infrastructure"]
         ViewInfrastructure["«component»<br/>view"]
-        Lifecycle["view.impl.ManagedLifecycle / CompositeLifecycle"]
+        Lifecycle["view.ManagedLifecycle / view.impl.CompositeLifecycle"]
+        GamePresentation(("«factory»<br/>view.GamePresentation<br/>private[view]"))
         PresentedUI["view.impl.PresentedGameUI"]
         Composite["view.impl.CompositeRenderer"]
         Presenter["view.impl.GamePresenter / UiScheduler"]
@@ -173,8 +175,10 @@ flowchart LR
     ScreenHost --> Menu
     ScreenHost --> Setup
     Setup --> Names
-    Menu --> SwingWindow
-    Setup --> SwingWindow
+    Menu -. "creates window through" .-> SwingWindowFactory
+    Setup -. "creates window through" .-> SwingWindowFactory
+    SwingWindowFactory --> SwingWindow
+    SwingWindow --> Lifecycle
     GUIApp --> Lifecycle
     ConsoleSelect --> Lifecycle
     GUITheme -. "creates" .-> StandardGUITheme
@@ -191,14 +195,17 @@ flowchart LR
     GameUIAPI -. "provided by" .-> SwingUI
     App -. "wires gameplay roots" .-> GameUIAPI
 
-    ConsoleUI -. "extends" .-> PresentedUI
-    SwingUI -. "extends" .-> PresentedUI
+    ConsoleUI -. "creates presentation through" .-> GamePresentation
+    SwingUI -. "creates presentation through" .-> GamePresentation
+    GamePresentation --> PresentedUI
+    GamePresentation --> Presenter
+    GamePresentation --> Composite
     PresentedUI --> Lifecycle
     ConsoleUI --> ConsoleTree
     SwingUI --> SwingTree
     ConsoleTree --> Input
     ConsoleTree --> Presenter
-    SwingTree --> SwingWindow
+    SwingTree --> SwingWindowFactory
     SwingTree --> Presenter
     BoardPanel -. "uses" .-> GUIThemeAPI
     PlayerPanel -. "uses" .-> GUIThemeAPI
@@ -208,7 +215,6 @@ flowchart LR
     Input -. "dispatches commands through" .-> CommandHandlerAPI
     CommandHandlerAPI -. "accepts" .-> CommandAPI
     Input -. "reads game-over status from" .-> ControllerAPI
-    SwingUI --> Composite
     Composite --> BoardPanel
     Composite --> PlayerPanel
     Composite --> Actions
@@ -299,8 +305,10 @@ handle. `GUITheme` is also modeled as a standalone styling component within
 `view.gui.theme`; its public trait is the injectable
 theme contract and its companion object factory creates the `private[theme]`
 `StandardGUITheme` implementation.
-`SwingWindow` remains an internal helper of the shared GUI infrastructure
-component. The selection and gameplay adapter components
+`view.gui.SwingWindow` is the package-level factory for the internal
+`view.gui.impl.SwingWindow`. Gameplay roots use the `view.GamePresentation`
+factory to assemble their internal presenter, renderer composition, and
+lifecycle. The selection and gameplay adapter components
 correspond to their package boundaries; shared view contracts and infrastructure
 remain in `view`. Solid arrows show ownership/composition or model usage, and
 dashed arrows show interface dependencies, provided interfaces, or observer
@@ -326,11 +334,14 @@ View, and View has no direct Model dependencies. Selection uses the controller
 composition callback translates that handle into model players when creating a
 game.
 
-Concrete component implementations and internal helpers live in an `impl`
-subpackage beneath their owning package and remain package-scoped wherever
-possible. Public contracts remain in their owning packages, and companion
-objects such as `Controller`, `State`, `Board`, and `Player` keep responsibility
-for constructing their implementations. `DefaultConfiguration` is imported by
+Concrete component implementations live in an `impl` subpackage beneath their
+owning package and remain package-scoped wherever possible. Shared
+package-internal infrastructure such as `view.ManagedLifecycle` stays at the
+component root, and cross-package access to shared implementation classes goes
+through package-level factories. Public contracts remain in their owning
+packages, and companion objects such as `Controller`, `State`, `Board`, and
+`Player` keep responsibility for constructing their implementations.
+`DefaultConfiguration` is imported by
 `monopoly.scala`, supplies the selection/gameplay root factories and existing
 collaborator defaults, and provides replaceable callback defaults for those
 public component factories. Its `Application.Factory` assembles the configured
@@ -413,10 +424,10 @@ processes money, chest, chance, and go-to-jail events in that order.
 roots and can manage multiple roots at once. Console input, parsing, and
 rendering are in `view.console.gameplay.impl`. GUI selection collaborators
 are in `view.gui.selection.impl`, and gameplay panels are in
-`view.gui.gameplay.impl`. `view.gui.impl.SwingWindow` is `private[gui]` because both
-selection screens and gameplay use it, but it remains an implementation detail
-of the GUI adapter. Each gameplay root owns a `CompositeLifecycle` that starts
-the presenter before its input/window child and stops that child first. The GUI
+`view.gui.gameplay.impl`. `view.gui.SwingWindow` is the package-level factory
+for the shared `private[gui]` window helper. Gameplay roots use
+`view.GamePresentation` to assemble the presenter, renderer composition, and
+lifecycle, starting the presenter before their input/window child. The GUI
 screen host owns exactly one menu/setup screen. `ConsoleInput` delegates
 console-key parsing to `ConsoleCommandParser` and sends shared commands through
 `CommandHandler`; Swing actions dispatch those same commands through that
@@ -427,14 +438,14 @@ interface directly.
 | `view.application.Application` / `view.application.impl.GameApplication` | Public application contract and `Application.Factory`; `Application.SelectionUIFactory` and `Application.GameUIFactory` name its root callbacks. The package-scoped implementation wires `PlayerSelection` and `GameUI` roots, with gameplay collaborators resolved contextually by the configured factory. `DefaultConfiguration` assembles the configured application, and `monopoly.scala` starts it. |
 | `PlayerSelectionSession` / `GameSession` | `view.application.impl` helpers that attach UI-role roots; the first valid selection stops selection components and starts the game flow. |
 | `GameLauncher` / `ManagedSession` | `view.application.impl` helpers; the launcher passes opaque selected-player data to the configured `GameFactory`, which assembles a controller from configured board-layout data and `Board`, `State`, `Controller`, Dice, undo-history, and EventHandler factories. The default EventHandler factory returns a shared singleton. `ManagedSession` coordinates attached lifecycles. |
-| Lifecycle infrastructure | Public `Lifecycle` contract plus `view.impl.ManagedLifecycle` and `CompositeLifecycle`; composites start children in order and stop them in reverse order. `view.impl.PresentedGameUI` uses a composite for each gameplay root. |
+| Lifecycle infrastructure | Public `Lifecycle` contract and package-internal `view.ManagedLifecycle`; `view.impl.CompositeLifecycle` starts children in order and stops them in reverse order. The `view.GamePresentation` factory assembles `view.impl.PresentedGameUI`, the presenter, and renderer composite for each gameplay root. |
 | `view.gui.selection.GUIApplication` / `view.gui.selection.impl.ExclusiveScreenHost` | Public selection root owns a package-scoped screen host that stops the active menu/setup screen before starting its replacement and shuts it down with the root; it passes the injected `controller.setup.PlayerSetup` contract and theme to the setup screen. |
 | `view.gui.selection.impl.MainMenu` / `GUISetup` / `PlayerNamePanel` | Package-scoped menu and setup internals; the setup screen owns the editable player-name panel and uses injected `controller.setup.PlayerSetup` to validate and create opaque selected-player data. |
 | `view.console.selection.ConsolePlayerSelection` | Public `PlayerSelection` role root; uses injected `controller.setup.PlayerSetup` and `ConsoleSelectionReader` to validate console player counts and create opaque selected-player data before submitting a selection. |
-| `view.console.gameplay.ConsoleUI` / `view.console.gameplay.impl` | Public `GameUI` root owns a lifecycle composite containing the presenter and package-scoped input, parser, and renderer. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
+| `view.console.gameplay.ConsoleUI` / `view.console.gameplay.impl` | Public `GameUI` root delegates presenter, renderer composition, and lifecycle assembly to `view.GamePresentation`; it owns package-scoped input, parser, and renderer components. Input parses keys `1`–`5`, dispatches commands, and stops on exit, EOF, or game over. |
 | `CommandHandler` / `view.impl.ControllerCommandAdapter` | View-internal command path from console and Swing actions into the game; the adapter maps shared view commands to `Controller` operations. |
-| `view.gui.gameplay.MonopolyGUI` | Public `GameUI` root owns a lifecycle composite containing its presenter and window lifecycle. |
-| `view.gui.impl.SwingWindow` | `private[gui]` window lifecycle helper shared by GUI selection screens and gameplay. |
+| `view.gui.gameplay.MonopolyGUI` | Public `GameUI` root delegates presenter, renderer composition, and lifecycle assembly to `view.GamePresentation`; it obtains the window lifecycle through `view.gui.SwingWindow`. |
+| `view.gui.SwingWindow` / `view.gui.impl.SwingWindow` | The package-level factory constructs the `private[gui]` window lifecycle helper shared by GUI selection screens and gameplay. |
 | `view.gui.theme.GUITheme` | Standalone styling component with its public contract and standard implementation at `src/main/scala/view/gui/theme/impl/StandardGUITheme.scala`; shared by selection and gameplay. `GUITheme.standard` creates the `private[theme]` implementation, and the composition root provides one theme to both `GUIApplication` and `MonopolyGUI.apply`, which pass it to their child screens and panels. |
 | `view.impl.CompositeRenderer` / `view.gui.gameplay.impl` | The view-internal renderer fans out `ViewState` to board, player, and action renderers in the GUI gameplay component; action controls use `CommandHandler`. |
 | `view.impl.GamePresenter` / `controller.viewstate.ViewState` / `StateRenderer` | The view-internal presenter observes the controller contract, obtains its public view-state snapshot with undo/redo availability, and renders through the internal interface; console and Swing implementations provide `StateRenderer`. |
