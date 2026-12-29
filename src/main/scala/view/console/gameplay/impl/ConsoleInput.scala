@@ -50,7 +50,9 @@ final private[gameplay] class ConsoleInput(
               case other =>
                 ConsoleCommandParser.parse(other) match
                   case Some(command) =>
-                    commandHandler.execute(command)
+                    commandHandler
+                      .execute(command)
+                      .foreach(println)
 
                   case None => ()
 

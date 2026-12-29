@@ -40,10 +40,10 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "GameActionPanel" should:
     "label each command button" in:
-      val panel = GameActionPanel((command: Command) => ())
+      val panel = GameActionPanel((command: Command) => None)
 
     "style action buttons with consistent colors and sizing" in:
-      val panel = GameActionPanel((_: Command) => ())
+      val panel = GameActionPanel((_: Command) => None)
       val colors: Map[Command, java.awt.Color] = Map(
         Command.Roll    -> GUITheme.standard.accent,
         Command.Buy     -> GUITheme.standard.secondary,
@@ -68,7 +68,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
       )
 
     "show the complete Buy property label at the side-panel width" in:
-      val panel = GameActionPanel((_: Command) => ())
+      val panel = GameActionPanel((_: Command) => None)
       panel.peer.setSize(new Dimension(292, panel.preferredSize.height))
       panel.peer.doLayout()
 
@@ -83,7 +83,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
       textWidth should be <= availableTextWidth
 
     "keep every action button within the available side-panel height" in:
-      val panel         = GameActionPanel((_: Command) => ())
+      val panel         = GameActionPanel((_: Command) => None)
       val availableSize = new Dimension(292, panel.preferredSize.height)
 
       panel.peer.setSize(availableSize)
@@ -100,7 +100,7 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
       val commandHandler = mock[CommandHandler]
       inSequence {
         commands.foreach: command =>
-          commandHandler.execute.expects(command).once()
+          commandHandler.execute.expects(command).returning(None).once()
       }
       val panel = GameActionPanel(commandHandler)
 
@@ -129,6 +129,15 @@ class GameActionPanelSpec extends AnyWordSpec with Matchers with MockFactory:
       panel.render(controller.getViewState)
       panel.buttons(Command.Redo).peer.doClick()
       controller.getState.currentPlayerIndex shouldBe 1
+
+    "show feedback when a property purchase is rejected" in:
+      val controller = newController()
+      val panel      = GameActionPanel(CommandHandler(controller))
+
+      panel.buttons(Command.Buy).enabled = true
+      panel.buttons(Command.Buy).peer.doClick()
+
+      panel.statusLabel.text shouldBe "This space cannot be purchased."
 
     "enable controls from the current view state" in:
       val controller = newController()

@@ -88,6 +88,11 @@ class ConsoleUISpec extends AnyWordSpec with Matchers:
       text should include("monopoly")
       text should include(">>")
 
+    "show the reason when a property purchase is rejected" in:
+      val (_, text) = runUi("2\n0\n")
+
+      text should include("this space cannot be purchased")
+
     "clear the screen before displaying the ui" in:
       val controller = Controller(newState(), new FixedDice((2, 3)))
       val ui         = ConsoleUI(controller)

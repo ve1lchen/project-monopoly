@@ -15,6 +15,8 @@ trait Controller extends Observable:
   def rollDice(): Unit
   def endTurn(): Unit
   def buyProperty(): ResultStatus
+  def buyPropertyFeedback(): Option[String] =
+    PurchaseFeedback.message(buyProperty())
   def undo(): Unit
   def canUndo: Boolean
   def redo(): Unit
@@ -69,3 +71,16 @@ object Controller:
       eventHandler: EventHandler
   ): Controller =
     impl.GameController(initialState, dice, undo, eventHandler)
+
+object PurchaseFeedback:
+  import model.data.ResultStatus.*
+
+  def message(status: ResultStatus): Option[String] =
+    status match
+      case Success           => None
+      case NotPurchasable    => Some("This space cannot be purchased.")
+      case OwnerIsYou        => Some("You already own this property.")
+      case AlreadyOwned      => Some("Another player owns this property.")
+      case InsufficientFunds => Some("Not enough money to buy this property.")
+      case PlayerBankrupt    => Some("Bankrupt players cannot buy property.")
+      case GameOver => Some("The game is over; no property can be purchased.")

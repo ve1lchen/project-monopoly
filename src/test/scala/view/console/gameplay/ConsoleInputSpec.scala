@@ -62,7 +62,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
       val finished       = new CountDownLatch(1)
       val workerNames    = ArrayBuffer.empty[String]
       val commandHandler = mock[CommandHandler]
-      commandHandler.execute.expects(Command.Roll).once()
+      commandHandler.execute.expects(Command.Roll).returning(None).once()
       val input = ConsoleInput(
         mockController(),
         commandHandler,
@@ -85,7 +85,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
       val inputs         = Iterator("1", "0")
       val finished       = new CountDownLatch(1)
       val commandHandler = mock[CommandHandler]
-      commandHandler.execute.expects(Command.Roll).once()
+      commandHandler.execute.expects(Command.Roll).returning(None).once()
       val input = ConsoleInput(
         controller,
         commandHandler,
@@ -160,7 +160,7 @@ class ConsoleInputSpec extends AnyWordSpec with Matchers with MockFactory:
       var readCount           = 0
       var input: ConsoleInput = null
       val commandHandler      = mock[CommandHandler]
-      commandHandler.execute.expects(Command.Roll).once()
+      commandHandler.execute.expects(Command.Roll).returning(None).once()
 
       input = ConsoleInput(
         mockController(),

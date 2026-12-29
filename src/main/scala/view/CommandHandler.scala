@@ -12,7 +12,7 @@ private[view] object Command:
   case object Redo    extends Command
 
 private[view] trait CommandHandler:
-  def execute(command: Command): Unit
+  def execute(command: Command): Option[String]
 
 private[view] object CommandHandler:
   def apply(controller: Controller): CommandHandler =
