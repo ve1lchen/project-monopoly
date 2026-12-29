@@ -32,6 +32,10 @@ final private[gameplay] class GameActionPanel(
 
   private[gameplay] val buttons: Map[Command, Button] = buttonEntries.toMap
 
+  private[gameplay] val statusLabel = new Label("")
+  theme.styleBodyLabel(statusLabel)
+  statusLabel.foreground = theme.secondary
+
   private val buttonColors = Map(
     Command.Roll    -> theme.accent,
     Command.Buy     -> theme.secondary,
@@ -44,10 +48,13 @@ final private[gameplay] class GameActionPanel(
     theme.styleButton(button, buttonColors(command), new Dimension(130, 40))
 
     button.reactions += { case ButtonClicked(_) =>
-      commandHandler.execute(command)
+      commandHandler
+        .execute(command)
+        .foreach(statusLabel.text = _)
     }
     peer.add(button.peer)
   }
+  peer.add(statusLabel.peer)
 
   override def render(viewState: ViewState): Unit =
     val state = viewState.gameState

@@ -269,7 +269,6 @@ The build workflow (`.github/workflows/build.yml`) runs `xvfb-run -a sbt clean c
 | Special fields | Implement Chance and Community Chest effects (handlers currently do nothing). Jail entry works; release, jail turns, three-consecutive-doubles and vacation rules are incomplete. Free Parking is eventless. |
 | Property development | Integrate purchase/sale of houses and hotels and complete related rules; current model already represents development levels. |
 | Game-over presentation | The model detects game over and the console renders results when its input loop finishes. Swing has no dedicated result screen or equivalent automatic shutdown path. |
-| Purchase feedback | `Controller.buyProperty()` returns `ResultStatus`, but `ControllerCommandAdapter` currently discards it, so neither gameplay adapter presents the reason for a rejected purchase. |
 | Contract hardening | Enforce unique player IDs and valid state inputs where appropriate; clarify the `lastRoll` index contract and validate initial `FixedDice` values like `setValues` does. Decide whether purchase should be restricted to the action phase. |
 | Extensibility | Ensure the configured player factory applies to replacements if that seam is required. Add regression tests for remaining rule and integration edge cases. |
 
