@@ -1,6 +1,6 @@
 package view
 
-import controller.ViewState
+import controller.viewstate.ViewState
 
 final class RecordingStateRenderer extends StateRenderer:
   private var rendered = Vector.empty[ViewState]

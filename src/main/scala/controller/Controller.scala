@@ -1,6 +1,6 @@
 package controller
 
-import controller.ViewState
+import controller.viewstate.ViewState
 import model.data.ResultStatus
 import model.dice.Dice
 import model.events.EventHandler
@@ -11,6 +11,7 @@ import scala.annotation.targetName
 trait Controller extends Observable:
   def dice: Dice
   def getState: State
+  def isGameOver: Boolean
   def rollDice(): Unit
   def endTurn(): Unit
   def buyProperty(): ResultStatus

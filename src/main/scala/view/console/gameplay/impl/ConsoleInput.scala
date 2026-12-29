@@ -34,7 +34,7 @@ final private[gameplay] class ConsoleInput(
 
   private def run(): Unit =
     try
-      while running && !controller.getState.isGameOver do
+      while running && !controller.isGameOver do
         readInput() match
           case null =>
             running = false

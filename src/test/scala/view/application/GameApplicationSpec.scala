@@ -4,6 +4,7 @@ import configuration.DefaultConfiguration.given
 import view.application.impl.*
 
 import controller.Controller
+import controller.setup.SelectedPlayersHandle
 import model.board.{Board, ChestField, StartField}
 import model.data.Player
 import model.dice.{Dice, FixedDice}
@@ -20,25 +21,22 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
   private val players =
     Vector(Player("Alice", id = 0), Player("Renee", id = 1))
+  private val selectedPlayers = SelectedPlayersHandle.fromModelPlayers(players)
 
   "GameApplication" should:
     "use the configured event-handler factory for gameplay rolls" in:
-      var eventHandlerFactoryCalls               = 0
-      var eventHandlerCalls                      = 0
-      var submitPlayers: Vector[Player] => Unit  = _ => ()
-      var launchedController: Option[Controller] = None
-      given Dice.Factory                         = () => FixedDice((1, 1))
-      given eventBoardFactory: Board.Factory     =
+      var eventHandlerFactoryCalls                     = 0
+      var eventHandlerCalls                            = 0
+      var submitPlayers: SelectedPlayersHandle => Unit = _ => ()
+      var launchedController: Option[Controller]       = None
+      given Dice.Factory                               = () => FixedDice((1, 1))
+      given eventBoardFactory: Board.Factory           =
         _ => Board(Vector(StartField(1), StartField(2), ChestField))
       given customEventHandlerFactory: EventHandler.Factory = () =>
         eventHandlerFactoryCalls += 1
-        new EventHandler:
-          override def handle(
-              event: model.board.Field,
-              state: State
-          ): Option[State] =
-            eventHandlerCalls += 1
-            Some(state)
+        (event: model.board.Field, state: State) =>
+          eventHandlerCalls += 1
+          Some(state)
 
       val application = Application(
         selectionUIFactories = (submit, _onExit) =>
@@ -51,7 +49,7 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       )
 
       application.start()
-      submitPlayers(players)
+      submitPlayers(selectedPlayers)
       eventHandlerFactoryCalls shouldBe 1
       launchedController.get.rollDice()
 
@@ -61,9 +59,9 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
     "start multiple role roots after completing player selection" in:
       val selectionRoots = Vector(mock[PlayerSelection], mock[PlayerSelection])
       val gameRoots      = Vector(mock[GameUI], mock[GameUI])
-      var submitPlayers: Vector[Player] => Unit  = _ => ()
-      var suppliedController: Option[Controller] = None
-      given Dice.Factory                         = () => FixedDice((2, 3))
+      var submitPlayers: SelectedPlayersHandle => Unit = _ => ()
+      var suppliedController: Option[Controller]       = None
+      given Dice.Factory                               = () => FixedDice((2, 3))
 
       inSequence {
         (() => selectionRoots(0).start()).expects().once()
@@ -86,12 +84,12 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
       application.start()
 
-      submitPlayers(players)
+      submitPlayers(selectedPlayers)
 
       suppliedController.map(_.getState.players) shouldBe Some(players)
       suppliedController.map(_.dice.roll) shouldBe Some((2, 3))
 
-      submitPlayers(players)
+      submitPlayers(selectedPlayers)
 
   "GameSession" should:
     "stop each attached game UI when the session stops" in:
@@ -114,10 +112,10 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
   "PlayerSelectionSession" should:
     "stop selection roots once and ignore submissions after completion or cancellation" in:
-      val selected    = mockFunction[Vector[Player], Unit]
+      val selected    = mockFunction[SelectedPlayersHandle, Unit]
       val completed   = new PlayerSelectionSession(selected)
       val selectionUI = mock[PlayerSelection]
-      selected.expects(players).once()
+      selected.expects(selectedPlayers).once()
       inSequence {
         (() => selectionUI.start()).expects().once()
         (() => selectionUI.stop()).expects().once()
@@ -127,15 +125,15 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       completed.isCompleted shouldBe false
       completed.isStopped shouldBe false
       completed.start()
-      completed.submit(players)
-      completed.submit(Vector.empty)
+      completed.submit(selectedPlayers)
+      completed.submit(SelectedPlayersHandle.fromModelPlayers(Vector.empty))
       completed.stop()
 
       completed.isCompleted shouldBe true
       completed.isStopped shouldBe false
       completed.isTerminal shouldBe true
 
-      val cancelledCallback = mockFunction[Vector[Player], Unit]
+      val cancelledCallback = mockFunction[SelectedPlayersHandle, Unit]
       cancelledCallback.expects(*).never()
       val cancelledUI = mock[PlayerSelection]
       inSequence {
@@ -146,16 +144,16 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
       cancelled.attach(cancelledUI)
       cancelled.start()
       cancelled.stop()
-      cancelled.submit(players)
+      cancelled.submit(selectedPlayers)
 
       cancelled.isStopped shouldBe true
       cancelled.isCompleted shouldBe false
 
   "GameApplication" should:
     "stop the selection session when a selection UI exits" in:
-      val selection                             = mock[PlayerSelection]
-      var submitPlayers: Vector[Player] => Unit = _ => ()
-      var exitSelection: () => Unit             = () => ()
+      val selection                                    = mock[PlayerSelection]
+      var submitPlayers: SelectedPlayersHandle => Unit = _ => ()
+      var exitSelection: () => Unit                    = () => ()
       val gameUIs = mockFunction[Controller, Vector[GameUI]]
       gameUIs.expects(*).never()
       inSequence {
@@ -174,4 +172,4 @@ class GameApplicationSpec extends AnyWordSpec with Matchers with MockFactory:
 
       application.start()
       exitSelection()
-      submitPlayers(players)
+      submitPlayers(selectedPlayers)

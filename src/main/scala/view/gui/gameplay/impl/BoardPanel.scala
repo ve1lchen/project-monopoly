@@ -1,8 +1,6 @@
 package view.gui.gameplay.impl
 
-import controller.ViewState
-import model.board.{ChanceField, Field, PropertyField, TaxField}
-import model.state.State
+import controller.viewstate.{ViewField, ViewFieldKind, ViewGameState, ViewState}
 import view.StateRenderer
 import view.gui.theme.GUITheme
 
@@ -43,7 +41,7 @@ final private[gameplay] class BoardPanel(using
   override def render(viewState: ViewState): Unit =
     render(viewState.gameState)
 
-  private def render(state: State): Unit =
+  private def render(state: ViewGameState): Unit =
     val fields = state.board.fields
     if tileButtons.size != fields.size then rebuildGrid(fields.size)
 
@@ -55,9 +53,9 @@ final private[gameplay] class BoardPanel(using
     }
 
   private def tilePresentation(
-      field: Field,
+      field: ViewField,
       index: Int,
-      state: State
+      state: ViewGameState
   ): TilePresentation =
     val playerMarkers =
       state.players
@@ -65,16 +63,18 @@ final private[gameplay] class BoardPanel(using
         .map(_.name.take(1).toUpperCase)
         .mkString(" ")
 
-    val price = field match
-      case p: PropertyField if !state.propertyMap.contains(index) =>
-        s"$$${p.price}"
-      case _ => ""
+    val price =
+      if field.kind == ViewFieldKind.Property && !state.propertyMap.contains(
+          index
+        )
+      then s"$$${field.price.getOrElse(0)}"
+      else ""
 
-    val background = field match
-      case _: PropertyField => theme.tileProperty
-      case ChanceField      => theme.tileChance
-      case _: TaxField      => theme.tileTax
-      case _                => theme.tileNeutral
+    val background = field.kind match
+      case ViewFieldKind.Property => theme.tileProperty
+      case ViewFieldKind.Chance   => theme.tileChance
+      case ViewFieldKind.Tax      => theme.tileTax
+      case ViewFieldKind.Other    => theme.tileNeutral
 
     TilePresentation(
       s"<html><center>${field.name}<br><small>$price</small><br><b>$playerMarkers</b></center></html>",

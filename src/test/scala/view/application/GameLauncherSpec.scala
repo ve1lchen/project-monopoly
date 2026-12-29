@@ -2,6 +2,7 @@ package view.application
 
 import configuration.DefaultConfiguration.given
 import controller.Controller
+import controller.setup.SelectedPlayersHandle
 import model.board.{Board, ChestField, StandardBoard, StartField}
 import model.data.Player
 import model.dice.{Dice, FixedDice}
@@ -20,7 +21,10 @@ class GameLauncherSpec extends AnyWordSpec with Matchers:
       given Dice.Factory = () => FixedDice((1, 1))
 
       val players = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
-      val session = new GameLauncher().launch(players)
+      val session =
+        new GameLauncher().launch(
+          SelectedPlayersHandle.fromModelPlayers(players)
+        )
 
       session.controller.getState.players shouldBe players
       session.controller.getState.board.fields shouldBe StandardBoard.fields
@@ -31,7 +35,10 @@ class GameLauncherSpec extends AnyWordSpec with Matchers:
       given Board.Layout = layout
 
       val players = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
-      val session = new GameLauncher().launch(players)
+      val session =
+        new GameLauncher().launch(
+          SelectedPlayersHandle.fromModelPlayers(players)
+        )
 
       session.controller.getState.board.fields shouldBe layout
 
@@ -71,7 +78,10 @@ class GameLauncherSpec extends AnyWordSpec with Matchers:
           Controller(state, dice, undoHistory, eventHandler)
 
       val players = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
-      val session = new GameLauncher().launch(players)
+      val session =
+        new GameLauncher().launch(
+          SelectedPlayersHandle.fromModelPlayers(players)
+        )
 
       boardFactoryCalls shouldBe 1
       stateFactoryCalls shouldBe 1
@@ -87,16 +97,15 @@ class GameLauncherSpec extends AnyWordSpec with Matchers:
         _ => Board(Vector(StartField(1), StartField(2), ChestField))
       given customEventHandlerFactory: EventHandler.Factory = () =>
         eventHandlerFactoryCalls += 1
-        new EventHandler:
-          override def handle(
-              event: model.board.Field,
-              state: State
-          ): Option[State] =
-            eventHandlerCalls += 1
-            Some(state)
+        (event: model.board.Field, state: State) =>
+          eventHandlerCalls += 1
+          Some(state)
 
       val players = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
-      val session = new GameLauncher().launch(players)
+      val session =
+        new GameLauncher().launch(
+          SelectedPlayersHandle.fromModelPlayers(players)
+        )
 
       eventHandlerFactoryCalls shouldBe 1
       session.controller.rollDice()
@@ -112,8 +121,9 @@ class GameLauncherSpec extends AnyWordSpec with Matchers:
 
       val players  = Vector(Player("Alice", id = 0), Player("Bob", id = 1))
       val launcher = new GameLauncher()
-      val first    = launcher.launch(players)
-      val second   = launcher.launch(players)
+      val selected = SelectedPlayersHandle.fromModelPlayers(players)
+      val first    = launcher.launch(selected)
+      val second   = launcher.launch(selected)
 
       diceFactoryCalls shouldBe 2
       first.controller.dice should not be theSameInstanceAs(

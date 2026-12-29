@@ -3,20 +3,13 @@ package view.console.gameplay
 import controller.Controller
 import view.*
 import view.console.gameplay.impl.{ConsoleInput, ConsoleRenderer}
-import view.impl.{CompositeRenderer, GamePresenter, PresentedGameUI}
 
 final class ConsoleUI(
     controller: Controller
 )(using
     consoleInputReader: ConsoleInputReader,
     scheduler: ConsolePresenterScheduler
-) extends PresentedGameUI(
-      new GamePresenter(
-        controller,
-        new CompositeRenderer(Seq(ConsoleRenderer)),
-        scheduler
-      )
-    ):
+) extends GameUI:
 
   private val input = new ConsoleInput(
     controller,
@@ -25,10 +18,15 @@ final class ConsoleUI(
     () => consoleInputReader.read()
   )
 
-  override protected def frontendLifecycle: Lifecycle = input
+  private lazy val presentation =
+    GamePresentation(controller, Seq(ConsoleRenderer), scheduler, input)
+
+  override def start(): Unit = presentation.start()
+
+  override def stop(): Unit = presentation.stop()
 
   private def inputFinished(): Unit =
-    if controller.getState.isGameOver then
+    if controller.isGameOver then
       ConsoleRenderer.renderResults(controller.getViewState)
 
     stop()

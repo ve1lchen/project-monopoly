@@ -8,7 +8,6 @@ import model.data.*
 import model.dice.*
 import model.economy.*
 import model.events.*
-import model.setup.*
 import model.state.*
 import model.state.impl.GameState
 import model.undo.*

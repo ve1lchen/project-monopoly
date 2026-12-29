@@ -1,8 +1,8 @@
 package view.console.selection
 
 import configuration.DefaultConfiguration.given
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import model.data.Player
-import model.setup.GameSetup
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -19,32 +19,46 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
-  private val gameSetup = GameSetup()
+  private val playerSetup = PlayerSetup()
 
   private def newSelection(
       onPlayersSelected: Vector[Player] => Unit,
-      setup: GameSetup = gameSetup
+      setup: PlayerSetup = playerSetup
   ): ConsolePlayerSelection =
-    new ConsolePlayerSelection(onPlayersSelected)(using
+    new ConsolePlayerSelection(players =>
+      onPlayersSelected(SelectedPlayersHandle.toModelPlayers(players))
+    )(using
       setup,
       summon[ConsoleSelectionReader]
     )
 
+  private def newSelection(
+      onPlayersSelected: Vector[Player] => Unit,
+      setup: PlayerSetup,
+      readInput: String => String
+  ): ConsolePlayerSelection =
+    new ConsolePlayerSelection(
+      players =>
+        onPlayersSelected(SelectedPlayersHandle.toModelPlayers(players)),
+      setup,
+      readInput
+    )
+
   private def setupThatStopsSelection(
       selection: () => ConsolePlayerSelection
-  ): GameSetup =
-    val setup = mock[GameSetup]
+  ): PlayerSetup =
+    val setup = mock[PlayerSetup]
     inSequence {
-      setup.isValidPLayerCount
+      setup.isValidPlayerCount
         .expects(*)
         .onCall { count =>
-          gameSetup.isValidPLayerCount(count)
+          playerSetup.isValidPlayerCount(count)
         }
         .once()
       setup.createPlayers
         .expects(*)
         .onCall { names =>
-          val result = gameSetup.createPlayers(names)
+          val result = playerSetup.createPlayers(names)
           selection().stop()
           result
         }
@@ -91,18 +105,20 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val inputs          = Iterator("4", "Alice", "Bob", "Charlie", "Diana")
       var prompts         = Vector.empty[String]
       val selected        = mockFunction[Vector[Player], Unit]
-      val expectedPlayers = gameSetup
-        .createPlayers(Vector("Alice", "Bob", "Charlie", "Diana"))
-        .toOption
-        .get
+      val expectedPlayers = SelectedPlayersHandle.toModelPlayers(
+        playerSetup
+          .createPlayers(Vector("Alice", "Bob", "Charlie", "Diana"))
+          .toOption
+          .get
+      )
       selected
         .expects(
           expectedPlayers
         )
         .once()
-      val selection = new ConsolePlayerSelection(
+      val selection = newSelection(
         selected,
-        gameSetup,
+        playerSetup,
         prompt =>
           prompts :+= prompt
           inputs.next()
@@ -120,19 +136,21 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       )
 
     "use the injected setup service to validate and create players" in:
-      val injectedSetup   = mock[GameSetup]
+      val injectedSetup   = mock[PlayerSetup]
       val expectedPlayers = Vector(Player("Alice", 0), Player("Renee", 1))
       inSequence {
-        injectedSetup.isValidPLayerCount.expects(2).returning(true).once()
+        injectedSetup.isValidPlayerCount.expects(2).returning(true).once()
         injectedSetup.createPlayers
           .expects(Vector("Alice", "Renee"))
-          .returning(Right(expectedPlayers))
+          .returning(
+            Right(SelectedPlayersHandle.fromModelPlayers(expectedPlayers))
+          )
           .once()
       }
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(expectedPlayers).once()
       val inputs    = Iterator("2", "Alice", "Renee")
-      val selection = new ConsolePlayerSelection(
+      val selection = newSelection(
         selected,
         injectedSetup,
         _ => inputs.next()
@@ -144,12 +162,12 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
     "run selection on a daemon worker with the expected name" in:
       val inputs                            = Iterator("2", "Alice", "Renee")
       var worker: Option[(String, Boolean)] = None
-      val selection                         = new ConsolePlayerSelection(
+      val selection                         = newSelection(
         _ =>
           worker = Some(
             (Thread.currentThread().getName, Thread.currentThread().isDaemon)
           ),
-        gameSetup,
+        playerSetup,
         _ => inputs.next()
       )
 
@@ -163,9 +181,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       var prompts   = Vector.empty[String]
       var selected  = Vector.empty[Player]
       val output    = new ByteArrayOutputStream()
-      val selection = new ConsolePlayerSelection(
+      val selection = newSelection(
         players => selected = players,
-        gameSetup,
+        playerSetup,
         prompt =>
           prompts :+= prompt
           inputs.next()
@@ -196,7 +214,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
         output should include("Enter players count from 2 to 4.")
 
     "reject empty names during setup validation" in:
-      gameSetup.createPlayers(Vector("", "Renee")) shouldBe
+      playerSetup.createPlayers(Vector("", "Renee")) shouldBe
         Left("Player names must not be empty.")
 
     "report invalid names without submitting a selection" in:
@@ -222,7 +240,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
       val stoppingSetup = setupThatStopsSelection(() => selection)
-      selection = new ConsolePlayerSelection(
+      selection = newSelection(
         selected,
         stoppingSetup,
         _ => inputs.next()
@@ -238,7 +256,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
       val stoppingSetup = setupThatStopsSelection(() => selection)
-      selection = new ConsolePlayerSelection(
+      selection = newSelection(
         selected,
         stoppingSetup,
         _ => inputs.next()
@@ -267,9 +285,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
           output.write(bytes, start, length)
           selection.stop()
 
-      selection = new ConsolePlayerSelection(
+      selection = newSelection(
         selected,
-        gameSetup,
+        playerSetup,
         _ => "invalid"
       )
 
@@ -285,9 +303,9 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
-      selection = new ConsolePlayerSelection(
+      selection = newSelection(
         selected,
-        gameSetup,
+        playerSetup,
         _ =>
           selection.stop()
           "invalid"
@@ -305,8 +323,8 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
       val selected = mockFunction[Vector[Player], Unit]
       selected.expects(*).never()
       var selection: ConsolePlayerSelection = null
-      val stoppingSetup                     = mock[GameSetup]
-      stoppingSetup.isValidPLayerCount
+      val stoppingSetup                     = mock[PlayerSetup]
+      stoppingSetup.isValidPlayerCount
         .expects(1)
         .onCall { _ =>
           selection.stop()
@@ -315,7 +333,7 @@ class ConsoleSetupSpec extends AnyWordSpec with Matchers with MockFactory:
         .once()
       stoppingSetup.createPlayers.expects(*).never()
 
-      selection = new ConsolePlayerSelection(
+      selection = newSelection(
         selected,
         stoppingSetup,
         _ => "1"

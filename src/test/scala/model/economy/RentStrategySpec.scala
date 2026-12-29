@@ -5,10 +5,8 @@ import model.command.*
 import model.data.*
 import model.dice.*
 import model.economy.*
-import model.economy.impl.DefaultRentFunctions
 import model.economy.DevelopmentLevel.*
 import model.events.*
-import model.setup.*
 import model.state.*
 import model.turn.*
 import model.undo.*
@@ -17,7 +15,15 @@ import org.scalatest.wordspec.AnyWordSpec
 
 class RentStrategySpec extends AnyWordSpec with Matchers:
 
-  val rentF = DefaultRentFunctions(() => DevelopmentLevel.Undeveloped, () => 7)
+  private def rentFunctions(
+      level: DevelopmentLevel = Undeveloped,
+      roll: Int = 7
+  ): RentFunctions =
+    new RentFunctions:
+      override def developmentLevel: DevelopmentLevel = level
+      override def diceRoll: Int                      = roll
+
+  val rentF: RentFunctions = rentFunctions()
 
   "A rent structure" when:
     "set with number" should:
@@ -61,27 +67,27 @@ class RentStrategySpec extends AnyWordSpec with Matchers:
     "return constructor values" in:
       street.calculateRent(
         RentContext(),
-        DefaultRentFunctions(() => Undeveloped, () => rentF.diceRoll)
+        rentFunctions(Undeveloped, rentF.diceRoll)
       ) shouldBe Some(rent.baseRent)
       street.calculateRent(
         RentContext(),
-        DefaultRentFunctions(() => OneHouse, () => rentF.diceRoll)
+        rentFunctions(OneHouse, rentF.diceRoll)
       ) shouldBe Some(rent.oneHouse)
       street.calculateRent(
         RentContext(),
-        DefaultRentFunctions(() => TwoHouses, () => rentF.diceRoll)
+        rentFunctions(TwoHouses, rentF.diceRoll)
       ) shouldBe Some(rent.twoHouses)
       street.calculateRent(
         RentContext(),
-        DefaultRentFunctions(() => ThreeHouses, () => rentF.diceRoll)
+        rentFunctions(ThreeHouses, rentF.diceRoll)
       ) shouldBe Some(rent.threeHouses)
       street.calculateRent(
         RentContext(),
-        DefaultRentFunctions(() => FourHouses, () => rentF.diceRoll)
+        rentFunctions(FourHouses, rentF.diceRoll)
       ) shouldBe Some(rent.fourHouses)
       street.calculateRent(
         RentContext(),
-        DefaultRentFunctions(() => Hotel, () => rentF.diceRoll)
+        rentFunctions(Hotel, rentF.diceRoll)
       ) shouldBe Some(rent.hotel)
 
   "StationRentStrategy" should:
@@ -111,14 +117,14 @@ class RentStrategySpec extends AnyWordSpec with Matchers:
         for k <- 0 until 10 do
           utility.calculateRent(
             RentContext(0, i + 1),
-            DefaultRentFunctions(() => rentF.developmentLevel, () => k)
+            rentFunctions(rentF.developmentLevel, k)
           ) shouldBe Some(vec(i) * k)
 
     "throw an IllegalArgumentException if the dice roll is negative" in:
       val negException = intercept[IllegalArgumentException]:
         UtilityRentStrategy().calculateRent(
           RentContext(),
-          DefaultRentFunctions(() => rentF.developmentLevel, () => -1)
+          rentFunctions(rentF.developmentLevel, -1)
         )
       negException.getMessage should include("A dice roll must be at least 0.")
 
@@ -126,5 +132,5 @@ class RentStrategySpec extends AnyWordSpec with Matchers:
       noException shouldBe thrownBy:
         UtilityRentStrategy().calculateRent(
           RentContext(),
-          DefaultRentFunctions(() => rentF.developmentLevel, () => 0)
+          rentFunctions(rentF.developmentLevel, 0)
         )

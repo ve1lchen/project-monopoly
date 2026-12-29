@@ -2,26 +2,9 @@ package view.impl
 
 import view.Lifecycle
 
-abstract private[view] class ManagedLifecycle extends Lifecycle:
-
-  private var started = false
-
-  protected def doStart(): Unit
-  protected def doStop(): Unit
-
-  final override def start(): Unit = synchronized:
-    if !started then
-      doStart()
-      started = true
-
-  final override def stop(): Unit = synchronized:
-    if started then
-      started = false
-      doStop()
-
 final private[view] class CompositeLifecycle(
     components: Seq[Lifecycle]
-) extends ManagedLifecycle:
+) extends view.ManagedLifecycle:
 
   private var active = Vector.empty[Lifecycle]
 

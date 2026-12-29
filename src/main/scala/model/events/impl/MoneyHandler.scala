@@ -2,8 +2,7 @@ package model.events.impl
 
 import model.board.{Field, MoneyField, RentField}
 import model.events.EventHandler
-import model.economy.{DevelopmentLevel, RentContext}
-import model.economy.impl.{DefaultRentFunctions, MoneyCalculator}
+import model.economy.{RentContext, RentFunctions}
 import model.state.State
 
 private[events] class MoneyHandler extends EventHandler:
@@ -31,10 +30,10 @@ private[events] class MoneyHandler extends EventHandler:
 
     state.getCurrentFieldOwner match
       case Some(owner) if owner.id != visitor.id =>
-        val calculator = createCalculator(state)
-        val context    = state.getRentContext(owner.id)
+        val context       = state.getRentContext(owner.id)
+        val rentFunctions = RentFunctions(state)
 
-        calculator.calculateMoney(field, context) match
+        field.money(context, rentFunctions) match
           case Some(amount) if amount < 0 =>
             state.transferMoney(visitor.id, owner.id, -amount)
 
@@ -48,10 +47,10 @@ private[events] class MoneyHandler extends EventHandler:
       field: MoneyField,
       state: State
   ): State =
-    val player     = state.getCurrentPlayer
-    val calculator = createCalculator(state)
+    val player        = state.getCurrentPlayer
+    val rentFunctions = RentFunctions(state)
 
-    calculator.calculateMoney(field, RentContext()) match
+    field.money(RentContext(), rentFunctions) match
       case Some(amount) if amount > 0 =>
         state.creditPlayer(player.id, amount)
 
@@ -60,19 +59,3 @@ private[events] class MoneyHandler extends EventHandler:
 
       case _ =>
         state
-
-  private def createCalculator(
-      state: State
-  ): MoneyCalculator =
-    MoneyCalculator(
-      DefaultRentFunctions(
-        () =>
-          state
-            .getCurrentLevel()
-            .getOrElse(DevelopmentLevel.Undeveloped),
-        () =>
-          state.lastRoll
-            .map { case (_, (first, second)) => first + second }
-            .getOrElse(0)
-      )
-    )

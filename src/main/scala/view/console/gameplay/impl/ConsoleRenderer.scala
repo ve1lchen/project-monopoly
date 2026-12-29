@@ -1,8 +1,6 @@
 package view.console.gameplay.impl
 
-import controller.ViewState
-import model.board.PropertyField
-import model.state.State
+import controller.viewstate.{ViewFieldKind, ViewGameState, ViewState}
 import view.StateRenderer
 
 private[gameplay] object ConsoleRenderer extends StateRenderer:
@@ -23,13 +21,13 @@ private[gameplay] object ConsoleRenderer extends StateRenderer:
       case Some(id, (a, b)) => s"${state.players(id).name}: $a & $b"
       case None             => "-"
 
-    val propertyInfo = currentField match
-      case property: PropertyField =>
+    val propertyInfo = currentField.kind match
+      case ViewFieldKind.Property =>
         state.getCurrentFieldOwner match
           case Some(owner) =>
             s"\nOwner: ${owner.name}"
           case None =>
-            s"\nCost: ${property.price}\nField has no owner"
+            s"\nCost: ${currentField.price.getOrElse(0)}\nField has no owner"
       case _ => ""
 
     val menu =
@@ -54,7 +52,7 @@ private[gameplay] object ConsoleRenderer extends StateRenderer:
 
     List(header, playerStats, fieldSection, footer).mkString
 
-  private def buildResultsScreen(state: State): String =
+  private def buildResultsScreen(state: ViewGameState): String =
     val header    = "============= RESULTS ============\n"
     val separator = "\n-------------------------------------\n"
 

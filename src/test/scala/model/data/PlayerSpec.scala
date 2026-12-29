@@ -7,7 +7,6 @@ import model.data.impl.GamePlayer
 import model.dice.*
 import model.economy.*
 import model.events.*
-import model.setup.*
 import model.state.*
 import model.turn.*
 import model.undo.*

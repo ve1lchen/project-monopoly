@@ -1,11 +1,11 @@
 package configuration
 
 import controller.Controller
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import model.board.{Board, StandardBoard}
 import model.data.Player
 import model.dice.Dice
 import model.events.EventHandler
-import model.setup.GameSetup
 import model.state.State
 import model.undo.UndoHistory
 import view.console.gameplay.ConsoleUI
@@ -16,14 +16,18 @@ import view.gui.gameplay.MonopolyGUI
 import view.gui.selection.GUIApplication
 import view.gui.theme.GUITheme
 import view.application.Application
-import view.application.Application.{GameUIFactory, SelectionUIFactory}
+import view.application.Application.{
+  GameFactory,
+  GameUIFactory,
+  SelectionUIFactory
+}
 import view.{ConsolePresenterScheduler, SwingPresenterScheduler}
 
 object DefaultConfiguration:
   given playerFactory: Player.Factory = Player.apply
 
-  given gameSetup(using playerFactory: Player.Factory): GameSetup =
-    GameSetup.default
+  given playerSetup(using playerFactory: Player.Factory): PlayerSetup =
+    PlayerSetup()
 
   given guiTheme: GUITheme = GUITheme.standard
 
@@ -46,15 +50,15 @@ object DefaultConfiguration:
     SwingPresenterScheduler.default
 
   given selectionUIFactories(using
-      gameSetup: GameSetup,
+      playerSetup: PlayerSetup,
       theme: GUITheme,
       selectionReader: ConsoleSelectionReader
   ): SelectionUIFactory =
     (onPlayersSelected, onExit) =>
       Vector(
-        new GUIApplication(onPlayersSelected, onExit)(using gameSetup, theme),
+        new GUIApplication(onPlayersSelected, onExit)(using playerSetup, theme),
         new ConsolePlayerSelection(onPlayersSelected)(using
-          gameSetup,
+          playerSetup,
           selectionReader
         )
       )
@@ -78,9 +82,7 @@ object DefaultConfiguration:
 
   given controllerFactory: Controller.Factory = Controller.apply
 
-  given applicationFactory(using
-      selectionUIFactories: SelectionUIFactory,
-      gameUIs: GameUIFactory,
+  given gameFactory(using
       diceFactory: Dice.Factory,
       undoHistoryFactory: UndoHistory.Factory,
       eventHandlerFactory: EventHandler.Factory,
@@ -88,4 +90,27 @@ object DefaultConfiguration:
       boardFactory: Board.Factory,
       stateFactory: State.Factory,
       controllerFactory: Controller.Factory
+  ): GameFactory = players =>
+    val state = stateFactory(
+      SelectedPlayersHandle.toModelPlayers(players),
+      0,
+      false,
+      Map.empty,
+      Map.empty,
+      boardFactory(boardLayout),
+      None,
+      State.defaultTurnState
+    )
+
+    controllerFactory(
+      state,
+      diceFactory(),
+      undoHistoryFactory(),
+      eventHandlerFactory()
+    )
+
+  given applicationFactory(using
+      selectionUIFactories: SelectionUIFactory,
+      gameUIs: GameUIFactory,
+      gameFactory: GameFactory
   ): Application.Factory = Application.apply

@@ -1,7 +1,6 @@
 package view.console.selection
 
-import model.data.Player
-import model.setup.GameSetup
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import view.{ManagedLifecycle, PlayerSelection}
 
 import java.util.concurrent.atomic.AtomicBoolean
@@ -9,20 +8,20 @@ import scala.annotation.tailrec
 import scala.util.Try
 
 final class ConsolePlayerSelection(
-    onPlayersSelected: Vector[Player] => Unit
+    onPlayersSelected: SelectedPlayersHandle => Unit
 )(using
-    gameSetup: GameSetup,
+    playerSetup: PlayerSetup,
     selectionReader: ConsoleSelectionReader
 ) extends ManagedLifecycle
     with PlayerSelection:
 
   def this(
-      onPlayersSelected: Vector[Player] => Unit,
-      gameSetup: GameSetup,
+      onPlayersSelected: SelectedPlayersHandle => Unit,
+      playerSetup: PlayerSetup,
       readInput: String => String
   ) =
     this(onPlayersSelected)(using
-      gameSetup,
+      playerSetup,
       (prompt: String) => readInput(prompt)
     )
 
@@ -57,12 +56,12 @@ final class ConsolePlayerSelection(
     finally
       running.set(false)
 
-  private def selectPlayers(): Option[Vector[Player]] =
+  private def selectPlayers(): Option[SelectedPlayersHandle] =
     readPlayerCount() match
       case Some(count) =>
         readPlayerNames(count) match
           case Some(names) if running.get() =>
-            gameSetup.createPlayers(names) match
+            playerSetup.createPlayers(names) match
               case Right(players) =>
                 Some(players)
 
@@ -85,7 +84,7 @@ final class ConsolePlayerSelection(
       if !running.get() || input == null then None
       else
         Try(input.toInt).toOption match
-          case Some(number) if gameSetup.isValidPLayerCount(number) =>
+          case Some(number) if playerSetup.isValidPlayerCount(number) =>
             Some(number)
 
           case _ =>

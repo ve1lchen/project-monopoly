@@ -1,6 +1,6 @@
 package view.gui.gameplay.impl
 
-import controller.ViewState
+import controller.viewstate.ViewState
 import view.gui.theme.GUITheme
 import view.{Command, CommandHandler, StateRenderer}
 

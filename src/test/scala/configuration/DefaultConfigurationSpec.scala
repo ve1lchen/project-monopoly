@@ -2,11 +2,11 @@ package configuration
 
 import configuration.DefaultConfiguration.given
 import controller.Controller
+import controller.setup.{PlayerSetup, SelectedPlayersHandle}
 import model.board.{Board, StandardBoard}
 import model.data.Player
 import model.dice.{Dice, FixedDice}
 import model.events.EventHandler
-import model.setup.GameSetup
 import model.state.State
 import model.undo.UndoHistory
 import org.scalatest.matchers.should.Matchers
@@ -36,8 +36,9 @@ class DefaultConfigurationSpec extends AnyWordSpec with Matchers:
       board.fields shouldBe StandardBoard.fields
       summon[Board.Layout] shouldBe StandardBoard.fields
 
-      GameSetup()
-        .createPlayers(Vector("Charlie", "Diana")) shouldBe Right(
+      PlayerSetup()
+        .createPlayers(Vector("Charlie", "Diana"))
+        .map(SelectedPlayersHandle.toModelPlayers) shouldBe Right(
         Vector(Player("Charlie", id = 0), Player("Diana", id = 1))
       )
 
@@ -48,8 +49,9 @@ class DefaultConfigurationSpec extends AnyWordSpec with Matchers:
           playersCreated += 1
           Player(name, money, position, inJail, onVacation, isBankrupt, id)
 
-      GameSetup()
-        .createPlayers(Vector("Charlie", "Diana")) shouldBe Right(
+      PlayerSetup()
+        .createPlayers(Vector("Charlie", "Diana"))
+        .map(SelectedPlayersHandle.toModelPlayers) shouldBe Right(
         Vector(Player("Charlie", id = 0), Player("Diana", id = 1))
       )
       playersCreated shouldBe 2

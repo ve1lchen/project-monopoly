@@ -1,7 +1,7 @@
 package view.gui.selection.impl
 
 import view.ManagedLifecycle
-import view.gui.impl.SwingWindow
+import view.gui.SwingWindow
 import view.gui.theme.GUITheme
 
 import java.awt.Dimension
@@ -46,7 +46,7 @@ final private[selection] class MainMenu(
 
     contents = menuPanel
 
-  private val window = new SwingWindow(frame)
+  private val window = SwingWindow(frame)
 
   initialize()
 
