@@ -1,14 +1,285 @@
-# Monopoly — Project Architecture
+# Monopoly — Architecture
 
-## Current Scope
+[← Back to README](README.md)
 
-This university project implements Monopoly in Scala 3 with sbt and ScalaTest.
-The view layer provides console and Swing front ends, player selection, a Swing
-menu and setup flow, a rendered game board, player status, and shared command
-handling. Both game front ends use the same controller and view-state updates;
-additional game rules remain incomplete.
+This document describes the current implementation rather than an intended final design. The application is a local, turn-based game with two simultaneous front ends, one controller per game, and immutable game-state snapshots. Core game mechanics are implemented; some rules and the complete graphical end-game flow remain open.
 
-## Components and Dependencies
+## 1. Architecture at a glance
+
+The project separates **composition**, **presentation**, **coordination** and **game rules**. The model does not depend on Swing or terminal input.
+
+```mermaid
+flowchart TB
+    Entry["monopoly.main"] --> Config["DefaultConfiguration"]
+    Config --> App["Application / GameApplication"]
+    App --> Selection["PlayerSelectionSession"]
+    App --> Launcher["GameLauncher"]
+    Selection --> GuiSelect["GUIApplication"]
+    Selection --> ConsoleSelect["ConsolePlayerSelection"]
+    Launcher --> Session["GameSession"]
+    Session --> Console["ConsoleUI"]
+    Session --> Gui["MonopolyGUI"]
+    Session --> C["Controller"]
+    Console -->|CommandHandler| C
+    Gui -->|CommandHandler| C
+    C --> History["UndoHistory"]
+    History --> Commands["GameCommand"]
+    Commands --> State["State"]
+    State --> Rules["Board / TurnState"]
+    State --> Events["EventHandler / Economy"]
+    C -. "Observer notification" .-> Console
+    C -. "Observer notification" .-> Gui
+```
+
+| Layer | Key packages / contracts | Responsibility |
+|---|---|---|
+| Composition | `configuration`, `view.application` | Assemble replaceable dependencies, coordinate selection and start a game session. |
+| Presentation | `view.console`, `view.gui`, `view` | Read user input, dispatch commands, present snapshots and manage UI lifecycles. |
+| Coordination | `controller` | Hold the current state, synchronize commands, manage history and notify observers. |
+| Domain model | `model.state`, `model.data`, `model.board`, `model.turn` | Represent players, ownership, board layout and turn transitions. |
+| Domain behavior | `model.command`, `model.events`, `model.economy` | Execute validated actions, dispatch board effects and calculate money/rent. |
+| Runtime collaborators | `model.dice`, `model.undo`, `controller.setup` | Supply dice, command history and initial-player setup. |
+
+Public contracts generally live in their owning packages and concrete implementations in `impl` subpackages, with visibility restricted where practical. The turn-state objects in `model.turn.TurnStates.scala` and model commands are exceptions to the `impl` convention.
+
+## 2. Composition and application lifecycle
+
+`monopoly.main` imports the default Scala 3 `given` values and invokes `Application.Factory`. The factories in `DefaultConfiguration` determine which concrete components are used.
+
+```mermaid
+sequenceDiagram
+    participant M as monopoly.main
+    participant A as Application
+    participant S as PlayerSelectionSession
+    participant L as GameLauncher
+    participant G as GameSession
+    participant U as ConsoleUI and MonopolyGUI
+
+    M->>A: applicationFactory().start()
+    A->>S: attach and start player-selection roots
+    S->>S: accept first completed selection
+    S->>S: stop selection roots
+    S->>A: submit selected players
+    A->>L: launch(players)
+    L->>L: create board, state, dice, history, event handler
+    L->>G: create session with configured controller
+    G-->>A: game session
+    A->>U: create both game roots using session.controller
+    A->>G: attach and start roots
+```
+
+- **Player selection:** the default GUI and console roots both use `controller.setup.PlayerSetup`. The first accepted selection terminates the selection session and launches a game. The standard setup accepts 2–4 non-blank names, creates players with starting balance 1,500, position 0 and sequential IDs, and returns them through an opaque `SelectedPlayersHandle`.
+- **Game launch:** `GameLauncher` calls `Board.Factory` with the configured `Board.Layout`, constructs initial `State` and invokes the dice, undo-history and event-handler factories. The configured controller receives those instances.
+- **Shared game:** `GameSession` owns the public `Controller` provided to every gameplay root. Its UI factories create one `ConsoleUI` and one `MonopolyGUI` by default.
+- **Lifecycle:** `PlayerSelection` and `GameUI` extend `Lifecycle`. `ManagedLifecycle` makes start and stop idempotent; `CompositeLifecycle` starts children in order and stops them in reverse, including cleanup after startup failure. Each gameplay root starts its presenter before its input/window child and stops that child first. The GUI's `ExclusiveScreenHost` replaces the active menu/setup screen instead of keeping both active.
+
+### Dependency injection
+
+| Factory / configured collaborator | Default behavior |
+|---|---|
+| `Application.Factory`, `SelectionUIFactory`, `GameUIFactory` | Compose the application, the selection roots and the gameplay roots. |
+| `PlayerSetup` + `Player.Factory` | Validate setup input and construct initial players behind an opaque selection handle. |
+| `Board.Layout` + `Board.Factory` | Build a new board from the standard 40-field layout, or a supplied custom layout. |
+| `State.Factory`, `Controller.Factory` | Construct the initial state and its controller. |
+| `Dice.Factory`, `UndoHistory.Factory` | Produce a dice provider and a fresh command history for each game. |
+| `EventHandler.Factory` | Resolve the movement-event handler for the launch; the default returns the shared standard handler chain. |
+| `GUITheme` | Supply one injectable theme to the GUI selection and gameplay roots and their child components. |
+| `ConsoleSelectionReader`, `ConsoleInputReader` | Abstract terminal input so tests can substitute scripted input. |
+| `ConsolePresenterScheduler`, `SwingPresenterScheduler` | Schedule console rendering immediately and Swing rendering on the event-dispatch thread (EDT). |
+
+Scala 3 contextual parameters make these dependencies replaceable without coupling the model to `DefaultConfiguration`. For example, tests can inject deterministic dice or a custom board. The configured `Player.Factory` is currently used for initial player creation, not every player replacement in the game rules.
+
+## 3. Command flow and synchronized rendering
+
+There are two distinct command concepts:
+
+- `view.Command` is a view-internal representation of a user action (Roll, Buy, EndTurn, Undo, Redo).
+- `model.command.GameCommand` is the model-action contract. Its concrete roll, purchase and end-turn commands operate on `State`.
+
+Both front ends use `CommandHandler` and `ControllerCommandAdapter` to translate UI actions into controller operations. The controller does not need to know which UI issued the command.
+
+```mermaid
+sequenceDiagram
+    participant UI as ConsoleInput / GameActionPanel
+    participant H as ControllerCommandAdapter
+    participant C as GameController
+    participant U as UndoHistory
+    participant M as GameCommand
+    participant S as State
+    participant E as EventHandler
+    participant P as GamePresenters
+    participant R as StateRenderers
+
+    UI->>H: execute(Roll)
+    H->>C: rollDice()
+    C->>U: doStep(RollDiceCommand, state)
+    U->>M: execute(state)
+    M->>S: turnState.roll(state, diceRoll)
+    S->>S: move player and record roll and phase
+    loop Ordered movement events
+        S->>E: handle(event, state)
+        E-->>S: new State or None
+    end
+    S-->>M: updated State
+    M-->>U: result + snapshots
+    U-->>C: changed State
+    C->>C: replace state
+    C-->>P: notifyObservers()
+    P->>C: getViewState()
+    C-->>P: state + canUndo + canRedo
+    P->>R: render(ViewState)
+```
+
+`GameController` synchronizes command execution, undo/redo and state/history reads. This serializes mutations from the terminal worker and Swing EDT. A successful state change notifies registered observers; a rejected or unchanged command does not create a new state notification.
+
+Each gameplay root has its own `GamePresenter`. Presenters register as observers when started, remove themselves when stopped and obtain a fresh `ViewState` for rendering. In the console this is formatted by `ConsoleRenderer`. In Swing, `CompositeRenderer` forwards the same snapshot to `BoardPanel`, `PlayerPanel` and `GameActionPanel`. The GUI therefore does not maintain a separate game model.
+
+## 4. Domain model and turn rules
+
+`State` defines the model contract; `model.state.impl.GameState` is the case-class implementation. Internal model methods return updated copies. The controller keeps the latest state in a private variable.
+
+| State member | Meaning |
+|---|---|
+| `players: Vector[Player]` | Ordered player records, including balance, position and status flags. |
+| `currentPlayerIndex: Int` | Index of the active player in the vector. |
+| `propertyMap: Map[Int, Int]` | Board position → owner's stable **player ID**, not player index. |
+| `levels: Map[Int, DevelopmentLevel]` | Board position → house/hotel development level. |
+| `board: Board` | Current board layout and field access. |
+| `lastRoll: Option[(Int, (Int, Int))]` | Index of the player who rolled, plus two dice values; `None` before the first roll. |
+| `turnState: TurnState` | Current roll/action phase. |
+| `isGameOver: Boolean` | Set when at most one non-bankrupt player remains. |
+
+The default setup assigns distinct IDs. Custom callers must preserve unique, stable player IDs because ownership, rent and monetary transfers use them. The `lastRoll` tuple currently stores a player index even though an existing source comment on main says PlayerID.
+
+```mermaid
+stateDiagram-v2
+    [*] --> AwaitingRoll
+    AwaitingRoll --> AwaitingAction: Valid roll / movement and events
+    AwaitingAction --> AwaitingRoll: End turn / advance or stay on doubles
+    AwaitingAction --> AwaitingAction: Buy property if permitted
+    AwaitingRoll --> AwaitingRoll: Buy property if permitted by current model
+```
+
+`AwaitingRollState` accepts a roll only while the game is active and the current player is not bankrupt. `AwaitingActionState` rejects a second roll until the turn is ended. End-turn skips bankrupt players; doubles keep the same non-bankrupt player. The purchase method validates ownership, funds and game/player state, but currently does not enforce a separate turn-phase guard.
+
+## 5. Board, events and economy
+
+`Board` abstracts a non-empty vector of fields. Movement wraps with `Math.floorMod(position, board.size)`; the default `StandardBoard` has 40 fields, but custom layouts use the same contract.
+
+### Event collection and dispatch
+
+`Board.getEvents(oldPosition, distance)` returns pass events from the intervening fields, followed by an enter event on the destination when applicable. `StartField` is both an `OnPassField` and `OnEnterField`, so passing or landing on Start grants its reward. Taxes, rent and Go To Jail are enter events. Passing an owned property does not charge rent.
+
+`GameState.movePlayer` first records the moved player and dice roll, then folds over the ordered events and calls the injected `EventHandler`. For each event, `EventHandlerChain` takes the first handler that returns a state; if none handles it, the state stays unchanged.
+
+| Standard handler | Actual behavior |
+|---|---|
+| `MoneyHandler` | Credits Start rewards, debits taxes, and transfers rent from a visitor to another property owner. |
+| `ChestHandler` / `ChanceHandler` | Recognize their respective fields, but currently return the unchanged state. |
+| `GoToJailHandler` | Sets the player's jail flag and moves them to the configured Jail field. Subsequent jail release/turn rules are not implemented. |
+
+### Rent and bankruptcy
+
+Rent calculation uses the Strategy pattern:
+
+- `StreetRentStrategy` selects a rent value from `RentStructure` using the current property's `DevelopmentLevel`.
+- `StationRentStrategy` selects rent by the number of stations the owner holds.
+- `UtilityRentStrategy` multiplies the dice total by a rate based on the owner's utility count.
+- `RentContextCalculator` derives station and utility counts from the ownership map; `GameState` caches those contexts lazily for that snapshot. `MoneyCalculator` delegates monetary calculation to the field using `RentFunctions`.
+
+An unavailable or unowned property, or property owned by the visitor, does not cause a rent transfer. If a visitor cannot cover rent, the creditor receives the remaining non-negative balance and the debtor's property ownership. When a player cannot pay the bank, owned properties and their development entries are cleared. Bankruptcy marks the player, updates `isGameOver` and causes later turn selection to skip them.
+
+Development-level data exists for rent calculations; there are no build-house/hotel commands or complete property-development rules in the current front ends.
+
+## 6. Undo and redo
+
+`SnapshotCommand` captures the state before execution and the resulting state after execution. Redo returns the saved result instead of running the action again. This avoids repeating a monetary side effect or recalculating the original transition.
+
+`UndoHistory` is the public controller-facing contract; `model.undo.impl.UndoManager` owns two stacks.
+
+| Operation | History behavior |
+|---|---|
+| Successful undoable action | Push command onto undo stack, clear redo stack. |
+| Undo | Restore the saved before state; move the command to redo stack. |
+| Redo | Restore the saved after state; move the command to undo stack. |
+| Failed or unchanged action | Do not record; leave history intact. |
+| Successful roll | Clear both stacks; the random roll is non-undoable. |
+
+Example: a player rolls, buys a property, then ends their turn. Undo restores the previous turn state, then undoing the purchase restores its ownership and balance. Redo restores these same outcomes. The earlier dice roll cannot be undone. A new successful action invalidates the available redo history.
+
+## 7. Main design patterns and boundaries
+
+| Pattern / principle | Application in this project |
+|---|---|
+| Model–View–Controller (MVC) | Domain logic remains in the model; the controller coordinates actions and the views present snapshots. |
+| Command | `GameCommand` and `SnapshotCommand` encapsulate game actions; `UndoHistory` coordinates execution and reversal. |
+| Observer | Presenters subscribe to `Controller` updates and render its latest `ViewState`. |
+| State | `TurnState` dispatches valid roll/end-turn transitions to phase-specific implementations. |
+| Strategy | Rent strategies implement distinct calculation rules for streets, stations and utilities. |
+| Chain of Responsibility | `EventHandlerChain` dispatches a field event to the first matching handler. |
+| Factory and dependency injection | Public companions, factory aliases and Scala 3 givens choose replaceable implementations. |
+| Composite | UI lifecycle and rendering compositions manage related components through common interfaces. |
+
+### Source layout
+
+```text
+src/main/scala/
+├── monopoly.scala
+├── configuration/      # composition root and default givens
+├── controller/         # controller API and implementations
+│   ├── impl/           # game controller
+│   ├── setup/          # player setup and opaque selection handle
+│   └── viewstate/      # view-facing state projection
+├── model/
+│   ├── board/          # Board, fields, standard layout
+│   ├── command/        # commands and snapshots
+│   ├── data/           # Player, result status
+│   ├── dice/           # random and fixed dice
+│   ├── economy/        # rent strategies, context and calculations
+│   ├── events/         # event contract and handlers
+│   ├── state/          # state contract and transitions
+│   ├── turn/           # turn-state rules
+│   └── undo/           # undo history contract and manager
+└── view/
+    ├── application/    # game composition and sessions
+    ├── console/        # selection and gameplay adapters
+    ├── gui/            # Swing selection, gameplay, theme and window
+    └── impl/           # shared presentation and lifecycle infrastructure
+
+src/test/scala/         # mirrors production packages
+```
+
+## 8. Testing and build
+
+The tests use ScalaTest, ScalaMock and ArchUnit. Model tests cover board traversal, rent, events, bankruptcy, command snapshots and turn transitions. Controller tests cover state/history coordination and injected collaborators. UI tests cover player selection, rendering, command dispatch, lifecycle and the Swing screens; `FixedDice` makes dice outcomes deterministic. Architecture tests enforce MVC dependency direction, acyclic component dependencies and implementation boundaries.
+
+```sh
+sbt test
+sbt clean coverage test coverageReport
+sbt doc
+sbt stryker
+```
+
+The build workflow (`.github/workflows/build.yml`) runs `xvfb-run -a sbt clean coverage test coverageReport` with JDK 17 on pushes to `main` and pull requests, then uploads coverage to Coveralls and runs a SonarQube scan. Mutation testing is a separate, manually triggered workflow (`.github/workflows/mutation-testing.yml`) that runs `xvfb-run -a sbt stryker`. These checks cover what is currently implemented, not all official Monopoly rules.
+
+## Known limitations and next steps
+
+| Area | Remaining work |
+|---|---|
+| Special fields | Implement Chance and Community Chest effects (handlers currently do nothing). Jail entry works; release, jail turns, three-consecutive-doubles and vacation rules are incomplete. Free Parking is eventless. |
+| Property development | Integrate purchase/sale of houses and hotels and complete related rules; current model already represents development levels. |
+| Game-over presentation | The model detects game over and the console renders results when its input loop finishes. Swing has no dedicated result screen or equivalent automatic shutdown path. |
+| Purchase feedback | `Controller.buyProperty()` returns `ResultStatus`, but `ControllerCommandAdapter` currently discards it, so neither gameplay adapter presents the reason for a rejected purchase. |
+| Contract hardening | Enforce unique player IDs and valid state inputs where appropriate; clarify the `lastRoll` index contract and validate initial `FixedDice` values like `setValues` does. Decide whether purchase should be restricted to the action phase. |
+| Extensibility | Ensure the configured player factory applies to replacements if that seam is required. Add regression tests for remaining rule and integration edge cases. |
+
+## Appendix: Detailed component diagram
+
+<details>
+<summary>Expand full component and interface diagram</summary>
+</details>
+
+This diagram preserves the package-oriented component and interface view. Yellow groups mark component boundaries, circles represent interfaces, gray nodes mark model data, solid arrows show composition or usage and dashed arrows show contract dependencies or notifications. The repeated presenter ownership refers to two instances, not one shared presenter.
 
 ```mermaid
 flowchart LR
