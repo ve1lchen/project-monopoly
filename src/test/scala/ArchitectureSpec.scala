@@ -9,6 +9,7 @@ import com.tngtech.archunit.lang.{
 }
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.library.Architectures.layeredArchitecture
+import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import org.scalatest.wordspec.AnyWordSpec
 import scala.jdk.CollectionConverters.*
 
@@ -19,7 +20,7 @@ class ArchitectureSpec extends AnyWordSpec:
       .withImportOption((location: Location) =>
         !location.contains("/test-classes/")
       )
-      .importPackages("model", "controller", "view")
+      .importPackages("configuration", "model", "controller", "view")
 
   private val mvcArchitecture =
     layeredArchitecture()
@@ -36,6 +37,12 @@ class ArchitectureSpec extends AnyWordSpec:
       .mayOnlyBeAccessedByLayers("View")
       .whereLayer("Model")
       .mayOnlyBeAccessedByLayers("Controller")
+
+  private val componentCycles =
+    slices()
+      .matching("(*)..")
+      .should()
+      .beFreeOfCycles()
 
   private val componentArchitecture =
     classes()
@@ -68,5 +75,8 @@ class ArchitectureSpec extends AnyWordSpec:
     "follow the MVC dependency direction" in:
       mvcArchitecture.check(applicationClasses)
 
-    "use implementations only through component factories" in:
+    "have no cyclic dependencies between components" in:
+      componentCycles.check(applicationClasses)
+
+    "keep implementation dependencies inside component boundaries" in:
       componentArchitecture.check(applicationClasses)
